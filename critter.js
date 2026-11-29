@@ -1081,6 +1081,7 @@ var paintedEngine=PipPaintedEngine();
         this._onResize=()=>{if(!this._anchor){this._applySize();this._avoidCheck(true)}if(this._docked&&!this._walking){const d=this._dock();this._setPos(d[0],d[1])}};addEventListener('resize',this._onResize);
         // re-check the corner now and then: chat widgets often load a few seconds late
         if(!this._anchor)this._avT=setInterval(()=>{if(!document.hidden&&!this._hiddenByUser)this._avoidCheck()},2500);
+        if(!this._anchor&&this.showPopover)this._mdT=setInterval(()=>this._modalCheck(),400);
         if(this._anchor){if(typeof ResizeObserver!=='undefined'){this._aro=new ResizeObserver(this._onResize);this._aro.observe(this._anchor)}
           requestAnimationFrame(()=>{const d=this._dock();this._setPos(d[0],d[1]);this.style.visibility='';setTimeout(greet,500)})}
         else requestAnimationFrame(()=>{this._avoidCheck(true);const d=this._dock();
@@ -1089,7 +1090,7 @@ var paintedEngine=PipPaintedEngine();
       }else setTimeout(greet,500);
       if(this.hasAttribute('autopilot'))this._ap=autopilot(this);
     }
-    disconnectedCallback(){if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
+    disconnectedCallback(){if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
       clearInterval(this._avT);if(this._onResize){removeEventListener('resize',this._onResize);removeEventListener('scroll',this._onResize)}if(this._aro)this._aro.disconnect();clearTimeout(this._homeT);this._walkTok=(this._walkTok||0)+1}
     _season(){if(this._seasonStop){this._seasonStop();this._seasonStop=null}const cv=this.shadowRoot&&this.shadowRoot.querySelector('.season');if(!cv)return;
       // off unless asked for: seasonal (or seasonal="auto") picks by date, seasonal="snow" etc. forces one
@@ -1107,6 +1108,11 @@ var paintedEngine=PipPaintedEngine();
       const px=(innerWidth<600&&pick(this.getAttribute('mobile-size')))||pick(this.getAttribute('size'));
       if(px)this.style.setProperty('--pip-size',px+'px')}
     // Step aside for chat bubbles, cookie banners and other things pinned in the same corner
+    // A modal <dialog> sits in the browser's top layer, above any z-index. Join that layer (as a manual popover) while one is open so Pip stays visible over it.
+    _modalCheck(){let m=null;try{m=document.querySelector('dialog:modal')}catch(e){return}
+      if(m){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'})}
+        if(m!==this._modalOn){this._modalOn=m;try{if(this.matches(':popover-open'))this.hidePopover();this.showPopover()}catch(e){}}}
+      else if(this._modalOn){this._modalOn=null;try{this.hidePopover()}catch(e){}this.removeAttribute('popover')}}
     _avoidCheck(force){if(!this._float||this._anchor||this.getAttribute('avoid')==='false')return;const p=this._place(),[w,h]=this._size();
       const x0=p.h==='left'?p.ox:innerWidth-w-p.ox,xs=[x0+w*.2,x0+w*.5,x0+w*.8],bottom=p.v==='bottom';
       const ys=bottom?[innerHeight-p.oy-6,innerHeight-p.oy-h*.35,innerHeight-p.oy-h*.7]:[p.oy+6,p.oy+h*.35,p.oy+h*.7];
