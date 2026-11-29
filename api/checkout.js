@@ -29,6 +29,7 @@ function looksLikeBot(req) {
 }
 // Where the click came from: ?ref= or utm_source on the page they were on, else the page itself
 function source(req) {
+  const r = req.query && req.query.ref; if (r && /^[a-z0-9_-]{1,30}$/i.test(String(r))) return String(r);
   try { const u = new URL(String(req.headers.referer || '')); return (u.searchParams.get('ref') || u.searchParams.get('utm_source') || u.pathname || '/').slice(0, 40); } catch (e) { return 'direct'; }
 }
 // A tiny daily tally of checkout clicks: people vs bots, by plan and source. Owner can read it with ?stats=1.
