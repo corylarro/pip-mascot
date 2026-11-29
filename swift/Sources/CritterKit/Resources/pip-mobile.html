@@ -1094,7 +1094,7 @@ var paintedEngine=PipPaintedEngine();
       }else setTimeout(greet,500);
       if(this.hasAttribute('autopilot'))this._ap=autopilot(this);
     }
-    disconnectedCallback(){if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
+    disconnectedCallback(){clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
       clearInterval(this._avT);if(this._onResize){removeEventListener('resize',this._onResize);removeEventListener('scroll',this._onResize)}if(this._aro)this._aro.disconnect();clearTimeout(this._homeT);this._walkTok=(this._walkTok||0)+1}
     _season(){if(this._seasonStop){this._seasonStop();this._seasonStop=null}const cv=this.shadowRoot&&this.shadowRoot.querySelector('.season');if(!cv)return;
       // off unless asked for: seasonal (or seasonal="auto") picks by date, seasonal="snow" etc. forces one
@@ -1139,7 +1139,7 @@ var paintedEngine=PipPaintedEngine();
     set _pos(v){const o=this._origin();this._rel=[v[0]-o[0],v[1]-o[1]]}
     _setPos(x,y){this._pos=[x,y];this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
     _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
-      b.classList.toggle('below',r.top<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
+      b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
     // entrance: falls in from above the screen and lands with a squash and a puff of dust
     // Tells the mascot's owner it's live on their site (their "My mascot" page shows "Seen on yoursite.com"). Once a day per browser; sends only the mascot id.
     _seen(mid){try{const h=location.hostname;if(!/^https?:$/.test(location.protocol)||/(^|\.)critterkit\.com$|\.vercel\.app$|^localhost$|^127\./.test(h)||this.hasAttribute('no-ping'))return;
@@ -1208,21 +1208,52 @@ var paintedEngine=PipPaintedEngine();
         requestAnimationFrame(step)})}
     async goTo(el,{mode='point',text,state,stay}={}){if(this._hiddenByUser)return;
       if(!this._float||!el||!this._m)return;clearTimeout(this._homeT);this._goAt=Date.now();this._m.unpoint();
+      const id=this._goAt;clearInterval(this._trkT);el=this._visibleTarget(el);
+      // Let the page finish moving first (keyboard opening, popups resizing, the browser scrolling to the field), then make sure the field is really in view
+      await this._settle(el);if(this._goAt!==id)return;
+      if(!this._fullyVisible(el)){try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'})}catch(e){el.scrollIntoView()}await this._settle(el);if(this._goAt!==id)return}
       let r=el.getBoundingClientRect();
-      if(r.bottom<60||r.top>innerHeight-60){el.scrollIntoView({block:'center',behavior:RM<1?'auto':'smooth'});await wait(480);r=el.getBoundingClientRect();this._goAt=Date.now()}
       const [w,h]=this._size();let x,y,level=true;
-      if(mode==='sit'){x=clamp(r.left+r.width/2-w/2,4,innerWidth-w-4);y=clamp(r.top-h*.93+4,4,innerHeight-h-4)}
+      if(mode==='sit'){const v=this._view();x=clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4);y=clamp(r.top-h*.93+4,v.t+4,v.b-h-4)}
       else{const p=this._bestSpot(el,r,w,h);x=p.x;y=p.y;level=p.level}
       await this.walkTo(x,y);if(!this._m)return;
       if(mode==='point'){const c=el.getBoundingClientRect();if(level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}
       if(state)this._m.react(state,2600);if(text)this._m.say(text,{hold:2600});
+      if(this._goAt===id)this._track(el,mode,id);
       if(!stay)this._homeT=setTimeout(()=>this.home(),Math.max(3400,(text||'').length*45+2600))}
+    // The part of the screen people can actually see (visual viewport: excludes the phone keyboard and pinch zoom)
+    _view(){const vv=window.visualViewport;return vv?{l:vv.offsetLeft,t:vv.offsetTop,r:vv.offsetLeft+vv.width,b:vv.offsetTop+vv.height}:{l:0,t:0,r:innerWidth,b:innerHeight}}
+    // Hidden or zero-size fields (custom checkboxes, inputs styled away): point at their label or the nearest visible box instead
+    _visibleTarget(el){const ok=n=>{if(!n||!n.getClientRects||!n.getClientRects().length)return false;const r=n.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+        const cs=getComputedStyle(n);return cs.visibility!=='hidden'&&cs.opacity!=='0'};
+      if(ok(el))return el;
+      const lb=(el.labels&&el.labels[0])||(el.id&&document.querySelector('label[for="'+(window.CSS&&CSS.escape?CSS.escape(el.id):el.id)+'"]'));if(ok(lb))return lb;
+      let p=el.parentElement;while(p&&p!==document.body){if(ok(p))return p;p=p.parentElement}return el}
+    // Visible = inside the visible screen AND not cut off by any scrolling box it sits in (a scrolling popup, a side panel)
+    _fullyVisible(el){const r=el.getBoundingClientRect(),v=this._view();let t=Math.max(r.top,v.t+8),b=Math.min(r.bottom,v.b-8),l=Math.max(r.left,v.l),rt=Math.min(r.right,v.r);
+      let p=el.parentElement;while(p&&p!==document.body&&p!==document.documentElement){const cs=getComputedStyle(p);
+        if(/(auto|scroll|hidden|clip)/.test(cs.overflowY+cs.overflowX)){const c=p.getBoundingClientRect();t=Math.max(t,c.top);b=Math.min(b,c.bottom);l=Math.max(l,c.left);rt=Math.min(rt,c.right)}
+        if(cs.position==='fixed')break;p=p.parentElement}
+      const need=Math.min(r.height,60)*.9;return b-t>=need&&rt-l>=Math.min(r.width,60)*.5}
+    // Wait until the field and the visible screen stop moving (two calm checks in a row). Phones get a short head start for the keyboard to begin opening.
+    async _settle(el){const t0=Date.now(),soft=matchMedia('(pointer: coarse)').matches&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName||'')?380:0;let last='',calm=0;
+      while(Date.now()-t0<1100){await wait(70);const r=el.getBoundingClientRect(),v=this._view(),k=[r.left,r.top,r.width,r.height,v.t,v.b].map(Math.round).join();
+        if(k===last){if(++calm>=2&&Date.now()-t0>=soft)return}else{calm=0;last=k}}}
+    // While pointing, stay with the field: if it moves (keyboard, popup resize, scrolling) or Pip ends up off the visible screen, re-place and point again
+    _track(el,mode,id){clearInterval(this._trkT);let last=el.getBoundingClientRect(),moving=false;const t0=Date.now();
+      this._trkT=setInterval(async()=>{if(this._goAt!==id||!el.isConnected||this._hiddenByUser||Date.now()-t0>9000||!this._m){clearInterval(this._trkT);return}
+        if(moving||this._walking)return;const r=el.getBoundingClientRect(),v=this._view(),[w,h]=this._size(),p=this._pos;
+        if(r.bottom<v.t||r.top>v.b){clearInterval(this._trkT);return}   // they scrolled it away themselves: let them
+        const moved=Math.abs(r.top-last.top)>8||Math.abs(r.left-last.left)>8,off=p[1]<v.t-6||p[1]+h>v.b+6||p[0]<v.l-6||p[0]+w>v.r+6;
+        if(!moved&&!off)return;last=r;moving=true;const s=mode==='sit'?{x:clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4),y:clamp(r.top-h*.93+4,v.t+4,v.b-h-4),level:true}:this._bestSpot(el,r,w,h);
+        await this.walkTo(s.x,s.y,{ms:260});moving=false;if(this._goAt!==id||!this._m)return;
+        if(mode==='point'){const c=el.getBoundingClientRect();if(s.level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}},150)}
     // Smart placement: try spots around the target and pick the one that stays on screen and covers the least (buttons, fields, text).
     _bestSpot(el,r,w,h){const vv=window.visualViewport,top=vv?vv.offsetTop:0,bottom=Math.min(vv?vv.offsetTop+vv.height:innerHeight,this._kbTop||Infinity),ly=r.top+r.height/2-h*.6;
       const C=[[r.right+4,ly,0,1],[r.left-w-4,ly,.5,1],[r.right-w*.92,ly,2,1],[r.left-w*.08,ly,2.5,1],[r.right-w-6,r.top-h*.93+4,4,0],[r.right-w-6,r.bottom+2,4.5,0]];
       const isEl=el&&typeof el.contains==='function',canSee=typeof document.elementsFromPoint==='function',skip=n=>n===this||this.contains(n)||n===document.body||n===document.documentElement;
       const BUSY='a,button,input,select,textarea,label,summary,[role=button],[role=link],[contenteditable]';let best=null;
-      for(const [cx,cy,base,lv] of C){const x=clamp(cx,4,innerWidth-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
+      for(const [cx,cy,base,lv] of C){const x=clamp(cx,(vv?vv.offsetLeft:0)+4,(vv?vv.offsetLeft+vv.width:innerWidth)-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
         if(canSee)for(let i=0;i<5;i++)for(let j=0;j<5;j++){const hit=document.elementsFromPoint(x+w*(.2+i*.15),y+h*(.2+j*.15)).find(n=>!skip(n));if(!hit)continue;
           if(isEl&&(hit===el||el.contains(hit)))cost+=.08;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
         if(!best||cost<best.cost)best={x,y,cost,level:!!lv}}
@@ -1239,7 +1270,7 @@ var paintedEngine=PipPaintedEngine();
       this._perched=el;clearTimeout(this._homeT);
       if(Math.hypot(x-this._pos[0],y-this._pos[1])<3)return Promise.resolve();
       return this.walkTo(x,y,{ms:Math.min(520,Math.max(260,Math.hypot(x-this._pos[0],y-this._pos[1])))})}
-    home(){clearTimeout(this._homeT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
+    home(){clearTimeout(this._homeT);clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
       if(!this._anchor&&this._abs){const p=this._pos;if(p[1]>innerHeight||p[1]<-this._size()[1])this._setAbs(false)}
       const k=this._kbSpot&&this._kbSpot();
       if(k){if(this._abs)this._setAbs(false);return this.walkTo(k[0],k[1],{ms:360})}
