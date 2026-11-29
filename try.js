@@ -25,7 +25,7 @@
 
   const add = () => {
     const m = document.createElement('critter-mascot'); m.id = ID + '-pip';
-    m.setAttribute('mascot', PIP); m.setAttribute('autopilot', ''); m.setAttribute('greet', ''); m.setAttribute('seasonal', 'off'); m.setAttribute('no-ping', '');
+    m.setAttribute('mascot', PIP); m.setAttribute('autopilot', ''); m.setAttribute('greet', ''); m.setAttribute('greeting', "Hi! I'm Pip."); m.setAttribute('seasonal', 'off'); m.setAttribute('no-ping', '');
     m.addEventListener('error', () => say('This site blocks outside content, so Pip can’t load here. Try it on your own app or localhost.'), { once: true });
     document.body.appendChild(m);
   };

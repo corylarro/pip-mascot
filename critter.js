@@ -1358,15 +1358,26 @@ var paintedEngine=PipPaintedEngine();
     /* forms */
     let invalids=[],invT=null;
     on(document,'invalid',e=>{invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
-      log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
+      lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
     on(document,'submit',e=>{const f=e.target;lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
 
     /* error messages that appear on screen */
     const seen=new WeakMap();let scanT=null;
     const alerts=()=>Array.from(document.querySelectorAll('[role="alert"],[aria-live="assertive"]')).filter(el=>!host.contains(el));
     alerts().forEach(el=>seen.set(el,(el.textContent||'').trim()));
-    const scan=()=>{for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);
-      if(t&&el.getClientRects().length&&M()){lastAlert=Date.now();log(`Error message appeared: “${t.slice(0,60)}”`,'point');M().react('error',2600);host.goTo(el,{text:t.slice(0,110)});break}}};
+    // Several errors can show up together (a form with two blank fields). Mark them all, point at the top one, and say how many there are.
+    const visible=el=>{const t=(el.textContent||'').trim();return t&&el.getClientRects().length?t:''};
+    const showAlerts=list=>{if(!list.length||!M())return;list.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+      const el=list[0],t=visible(el),more=list.length-1;lastAlert=Date.now();
+      log(`Error message appeared: “${t.slice(0,60)}”${more?` (+${more} more)`:''}`,'point');M().react('error',2600);
+      host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
+    const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}showAlerts(fresh)};
+    // A submit-looking tap while errors are still on screen: if nothing new appears, point at the ones that are still there
+    let againT=null,againAt=0;
+    on(document,'click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
+      if(!(b.type==='submit'||b.form||/sign|log ?in|submit|continue|save|create|join|send|next|pay|buy|register/i.test(b.textContent||'')))return;
+      const before=Date.now();clearTimeout(againT);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
+        const still=alerts().filter(visible);if(still.length){againAt=Date.now();showAlerts(still)}},450)},true);
     if(typeof MutationObserver!=='undefined'&&document.body){const mo=new MutationObserver(()=>{clearTimeout(scanT);scanT=setTimeout(scan,60)});
       mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','style']});offs.push(()=>mo.disconnect())}
 
