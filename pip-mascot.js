@@ -1109,9 +1109,16 @@ var paintedEngine=PipPaintedEngine();
       if(px)this.style.setProperty('--pip-size',px+'px')}
     // Step aside for chat bubbles, cookie banners and other things pinned in the same corner
     // A modal <dialog> sits in the browser's top layer, above any z-index. Join that layer (as a manual popover) while one is open so Pip stays visible over it.
-    _modalCheck(){let m=null;try{m=document.querySelector('dialog:modal')}catch(e){return}
-      if(m){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'})}
-        if(m!==this._modalOn){this._modalOn=m;try{if(this.matches(':popover-open'))this.hidePopover();this.showPopover()}catch(e){}}}
+    _modalCheck(){let list;try{list=[...document.querySelectorAll('dialog:modal,[popover]:popover-open')].filter(n=>n!==this&&!this.contains(n));const fs=document.fullscreenElement;if(fs&&fs!==this)list.push(fs);
+        // Overlays built from plain elements with a huge z-index can still cover Pip. If something is painted over his middle, treat it like a modal while it stays up.
+        if(this._occ&&(!this._occ.isConnected||!this._occ.getClientRects().length))this._occ=null;
+        if(!this._occ&&!this.hasAttribute('data-hidden')&&this.style.visibility!=='hidden'){const r=this.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<innerHeight){
+          const hits=document.elementsFromPoint(r.left+r.width/2,r.top+r.height*.55),i=hits.indexOf(this);
+          if(i>0){let o=hits[0];while(o.parentElement&&o.parentElement!==document.body&&getComputedStyle(o).position!=='fixed')o=o.parentElement;this._occ=o}}}
+        if(this._occ)list.push(this._occ)}catch(e){return}
+      if(list.length){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'})}
+        const was=this._modalOn||[];   // something new opened on top: step back in front of it
+        if(list.length!==was.length||list.some((n,i)=>n!==was[i])){this._modalOn=list;if(list.some(n=>!was.includes(n))||!this.matches(':popover-open'))try{if(this.matches(':popover-open'))this.hidePopover();this.showPopover()}catch(e){}}}
       else if(this._modalOn){this._modalOn=null;try{this.hidePopover()}catch(e){}this.removeAttribute('popover')}}
     _avoidCheck(force){if(!this._float||this._anchor||this.getAttribute('avoid')==='false')return;const p=this._place(),[w,h]=this._size();
       const x0=p.h==='left'?p.ox:innerWidth-w-p.ox,xs=[x0+w*.2,x0+w*.5,x0+w*.8],bottom=p.v==='bottom';
@@ -1208,23 +1215,27 @@ var paintedEngine=PipPaintedEngine();
       // Let the page finish moving first (keyboard opening, popups resizing, the browser scrolling to the field), then make sure the field is really in view
       await this._settle(el);if(this._goAt!==id)return;
       if(!this._fullyVisible(el)){try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'})}catch(e){el.scrollIntoView()}await this._settle(el);if(this._goAt!==id)return}
-      let r=el.getBoundingClientRect();
+      let r=this._box(el);
       const [w,h]=this._size();let x,y,level=true;
       if(mode==='sit'){const v=this._view();x=clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4);y=clamp(r.top-h*.93+4,v.t+4,v.b-h-4)}
       else{const p=this._bestSpot(el,r,w,h);x=p.x;y=p.y;level=p.level}
       await this.walkTo(x,y);if(!this._m)return;
-      if(mode==='point'){const c=el.getBoundingClientRect();if(level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}
+      if(mode==='point'){const c=this._box(el);if(level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}
       if(state)this._m.react(state,2600);if(text)this._m.say(text,{hold:2600});
       if(this._goAt===id)this._track(el,mode,id);
       if(!stay)this._homeT=setTimeout(()=>this.home(),Math.max(3400,(text||'').length*45+2600))}
     // The part of the screen people can actually see (visual viewport: excludes the phone keyboard and pinch zoom)
     _view(){const vv=window.visualViewport;return vv?{l:vv.offsetLeft,t:vv.offsetTop,r:vv.offsetLeft+vv.width,b:vv.offsetTop+vv.height}:{l:0,t:0,r:innerWidth,b:innerHeight}}
     // Hidden or zero-size fields (custom checkboxes, inputs styled away): point at their label or the nearest visible box instead
-    _visibleTarget(el){const ok=n=>{if(!n||!n.getClientRects||!n.getClientRects().length)return false;const r=n.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+    _visibleTarget(el){const ok=n=>{if(!n||!n.getClientRects||!n.getClientRects().length)return false;if(n.checkVisibility&&!n.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true}))return false;const r=n.getBoundingClientRect();if(r.width<4||r.height<4)return false;
         const cs=getComputedStyle(n);return cs.visibility!=='hidden'&&cs.opacity!=='0'};
       if(ok(el))return el;
+      const det=el.closest&&el.closest('details:not([open])');if(det){const sm=det.querySelector(':scope>summary');if(ok(sm))return sm}
       const lb=(el.labels&&el.labels[0])||(el.id&&document.querySelector('label[for="'+(window.CSS&&CSS.escape?CSS.escape(el.id):el.id)+'"]'));if(ok(lb))return lb;
       let p=el.parentElement;while(p&&p!==document.body){if(ok(p))return p;p=p.parentElement}return el}
+    // Where the target really is: for a wide block (a summary row, a label, an error line) use the box around its text, so Pip points at the words, not at empty space
+    _box(el){const r=el.getBoundingClientRect();if(/^(INPUT|SELECT|TEXTAREA|BUTTON|IMG|CANVAS|VIDEO)$/.test(el.tagName)||r.width<200)return r;
+      try{const g=document.createRange();g.selectNodeContents(el);const q=g.getBoundingClientRect();if(q.width>8&&q.height>4&&q.width<r.width*.7)return q}catch(e){}return r}
     // Visible = inside the visible screen AND not cut off by any scrolling box it sits in (a scrolling popup, a side panel)
     _fullyVisible(el){const r=el.getBoundingClientRect(),v=this._view();let t=Math.max(r.top,v.t+8),b=Math.min(r.bottom,v.b-8),l=Math.max(r.left,v.l),rt=Math.min(r.right,v.r);
       let p=el.parentElement;while(p&&p!==document.body&&p!==document.documentElement){const cs=getComputedStyle(p);
@@ -1236,14 +1247,14 @@ var paintedEngine=PipPaintedEngine();
       while(Date.now()-t0<1100){await wait(70);const r=el.getBoundingClientRect(),v=this._view(),k=[r.left,r.top,r.width,r.height,v.t,v.b].map(Math.round).join();
         if(k===last){if(++calm>=2&&Date.now()-t0>=soft)return}else{calm=0;last=k}}}
     // While pointing, stay with the field: if it moves (keyboard, popup resize, scrolling) or Pip ends up off the visible screen, re-place and point again
-    _track(el,mode,id){clearInterval(this._trkT);let last=el.getBoundingClientRect(),moving=false;const t0=Date.now();
+    _track(el,mode,id){clearInterval(this._trkT);let last=this._box(el),moving=false;const t0=Date.now();
       this._trkT=setInterval(async()=>{if(this._goAt!==id||!el.isConnected||this._hiddenByUser||Date.now()-t0>9000||!this._m){clearInterval(this._trkT);return}
-        if(moving||this._walking)return;const r=el.getBoundingClientRect(),v=this._view(),[w,h]=this._size(),p=this._pos;
+        if(moving||this._walking)return;const r=this._box(el),v=this._view(),[w,h]=this._size(),p=this._pos;
         if(r.bottom<v.t||r.top>v.b){clearInterval(this._trkT);return}   // they scrolled it away themselves: let them
         const moved=Math.abs(r.top-last.top)>8||Math.abs(r.left-last.left)>8,off=p[1]<v.t-6||p[1]+h>v.b+6||p[0]<v.l-6||p[0]+w>v.r+6;
         if(!moved&&!off)return;last=r;moving=true;const s=mode==='sit'?{x:clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4),y:clamp(r.top-h*.93+4,v.t+4,v.b-h-4),level:true}:this._bestSpot(el,r,w,h);
         await this.walkTo(s.x,s.y,{ms:260});moving=false;if(this._goAt!==id||!this._m)return;
-        if(mode==='point'){const c=el.getBoundingClientRect();if(s.level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}},150)}
+        if(mode==='point'){const c=this._box(el);if(s.level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}},150)}
     // Smart placement: try spots around the target and pick the one that stays on screen and covers the least (buttons, fields, text).
     _bestSpot(el,r,w,h){const vv=window.visualViewport,top=vv?vv.offsetTop:0,bottom=Math.min(vv?vv.offsetTop+vv.height:innerHeight,this._kbTop||Infinity),ly=r.top+r.height/2-h*.6;
       const C=[[r.right+4,ly,0,1],[r.left-w-4,ly,.5,1],[r.right-w*.92,ly,2,1],[r.left-w*.08,ly,2.5,1],[r.right-w-6,r.top-h*.93+4,4,0],[r.right-w-6,r.bottom+2,4.5,0]];
@@ -1251,7 +1262,7 @@ var paintedEngine=PipPaintedEngine();
       const BUSY='a,button,input,select,textarea,label,summary,[role=button],[role=link],[contenteditable]';let best=null;
       for(const [cx,cy,base,lv] of C){const x=clamp(cx,(vv?vv.offsetLeft:0)+4,(vv?vv.offsetLeft+vv.width:innerWidth)-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
         if(canSee)for(let i=0;i<5;i++)for(let j=0;j<5;j++){const hit=document.elementsFromPoint(x+w*(.2+i*.15),y+h*(.2+j*.15)).find(n=>!skip(n));if(!hit)continue;
-          if(isEl&&(hit===el||el.contains(hit)))cost+=.08;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
+          if(isEl&&(hit===el||el.contains(hit)))cost+=.7;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
         if(!best||cost<best.cost)best={x,y,cost,level:!!lv}}
       return best}
     // Phones: hop onto the focused field so the keyboard doesn't hide the mascot
@@ -1397,9 +1408,10 @@ var paintedEngine=PipPaintedEngine();
       fixing=()=>typedAt>gTried()&&Date.now()-typedAt<2500;   // typed since the last submit try: they're working on it, so wait
     // Some sites ask the browser to check a field on every keystroke, which fires the same 'invalid' event as a failed submit.
     // Only a real try counts: a submit-style click or Enter just before, and not mid-typing.
-    on(document,'invalid',e=>{if(fixing())return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
-      lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
-    on(document,'submit',e=>{const f=e.target;lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
+    on(document,'invalid',e=>{if(fixing())return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];const m=M();if(!el||!m){invalids=[];return}
+      const more=new Set(invalids).size-1;invalids=[];
+      lastAlert=Date.now();log(`Form check failed: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');m.react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},40)},true);
+    on(document,'submit',e=>{const f=e.target;if(Date.now()-triedAt>300){triedAt=Date.now();softAfterTry()}lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
 
     /* error messages that appear on screen */
     const seen=new WeakMap();let scanT=null;
@@ -1412,15 +1424,48 @@ var paintedEngine=PipPaintedEngine();
       log(`Error message appeared: “${t.slice(0,60)}”${more?` (+${more} more)`:''}`,'point');M().react('error',2600);
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
     // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
-    on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')triedAt=Date.now()},true);
+    on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){triedAt=Date.now();softAfterTry()}},true);
     const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
       if(fresh.length&&fixing())return;   // typing since the last try: let them finish (a slow server error after a try still shows)
       showAlerts(fresh)};
+    // Many sites check forms with their own code: they mark fields (aria-invalid, an "is-invalid"/"error" class) and print plain red text, with no alert role.
+    // Right after a real try, look for those and point at the first marked field, saying its message.
+    const FIELD='input:not([type=hidden]),select,textarea,[contenteditable=true],[role=textbox],[role=combobox]';
+    const shown=el=>{if(!el||host.contains(el)||!el.getClientRects().length)return false;if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.opacity!=='0'};
+    const BADF=/(^|[\s_-])(is-invalid|invalid|error|has-error|input-error|field-error|danger|is-danger|ng-invalid)([\s_-]|$)/i;
+    const userInvalid=el=>{try{return el.matches(':user-invalid')}catch(e){return false}};
+    const deepAll=sel=>{const out=[...document.querySelectorAll(sel)];const walk=r=>{for(const n of r.querySelectorAll('*'))if(n.shadowRoot&&n!==host){out.push(...n.shadowRoot.querySelectorAll(sel));walk(n.shadowRoot)}};try{walk(document)}catch(e){}return out};
+    const badFields=()=>{const out=[];for(const el of deepAll(FIELD)){if(host.contains(el))continue;
+        const cls=typeof el.className==='string'?el.className:'',w=el.closest('.has-error,.is-invalid,.error,[data-invalid=true],[data-error=true]');
+        const bad=el.getAttribute('aria-invalid')==='true'||el.getAttribute('data-invalid')==='true'||userInvalid(el)||
+          (/ng-invalid/.test(cls)?/ng-touched|ng-dirty/.test(cls):BADF.test(cls))||(w&&w.querySelectorAll(FIELD).length===1);
+        if(bad&&shown(host._visibleTarget(el)))out.push(el)}return out};
+    // Error text: error-ish class names, or short red text inside a form (custom styling with no class hints)
+    const ERRT='[class*=error i],[class*=invalid i],[class*=danger i],[class~=err],[id*=error i],[data-error],.help-block,[class*=destructive]';
+    const red=el=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(el).color);return m&&+m[1]>150&&+m[2]<100&&+m[3]<100};
+    const errTexts=()=>{const seenEl=new Set(),out=[];
+      const take=el=>{if(seenEl.has(el)||!shown(el)||el.matches(FIELD)||el.querySelector(FIELD)||el.closest('label,button,a,option'))return;const t=(el.innerText||'').trim();if(t.length<2||t.length>160)return;seenEl.add(el);out.push(el)};
+      document.querySelectorAll(ERRT).forEach(take);
+      document.querySelectorAll('form p,form span,form small,form div,form li,[role=dialog] p,[role=dialog] span,[role=dialog] small,dialog p,dialog span,dialog small').forEach(el=>{if(el.children.length<=1&&red(el))take(el)});
+      return out.filter(el=>!out.some(o=>o!==el&&el.contains(o)))};   // innermost only
+    const msgFor=(el,texts)=>{const ids=((el.getAttribute('aria-errormessage')||'')+' '+(el.getAttribute('aria-describedby')||'')).split(/\s+/).filter(Boolean);
+        for(const id of ids){const d=document.getElementById(id);if(d&&shown(d)){const t=(d.innerText||'').trim();if(t&&t.length<=160&&(texts.includes(d)||id===el.getAttribute('aria-errormessage')||/error|invalid/i.test(id+d.className)))return t}}
+        const r=el.getBoundingClientRect();let best=null,bd=1e9;for(const d of texts){const q=d.getBoundingClientRect(),dy=q.top>=r.top-4?q.top-r.bottom:1e9,dx=Math.abs(q.left-r.left);
+          const dist=dy>=-r.height&&dy<140?Math.max(dy,0)+dx*.3:1e9;if(dist<bd){bd=dist;best=d}}return best?(best.innerText||'').trim():''};
+    const softCheck=()=>{if(!M()||fixing()||lastAlert>gTried())return false;const texts=errTexts().filter(el=>preTexts.get(el)!==(el.innerText||'').trim()),fields=badFields().sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+      if(!fields.length&&!texts.length)return false;
+      if(fields.length){const el=fields[0],t=msgFor(el,texts)||el.validationMessage||'This one needs a look.',more=Math.max(fields.length,texts.length)-1;
+        lastAlert=Date.now();log(`Field marked invalid: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');M().react('error',2400);host.goTo(el,{text:t.slice(0,110)+(more>0?` (and ${more} more)`:'')});return true}
+      texts.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);showAlerts(texts);return true};
+    let softT=[],preTexts=new Map();const softAfterTry=()=>{softT.forEach(clearTimeout);preTexts=new Map(errTexts().map(el=>[el,(el.innerText||'').trim()]));softT=[500,1400,3000].map(ms=>setTimeout(()=>{if(alerts().filter(visible).length&&lastAlert>gTried())return;softCheck()},ms))};
     // A submit-looking tap while errors are still on screen: if nothing new appears, point at the ones that are still there
     let againT=null,againAt=0;
-    on(document,'click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
+    on(document,'click',e=>{const t0=(e.composedPath&&e.composedPath()[0])||e.target,b=t0&&t0.closest&&t0.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
       if(!(b.type==='submit'||b.form||/sign|log ?in|submit|continue|save|create|join|send|next|pay|buy|register/i.test(b.textContent||'')))return;
-      triedAt=Date.now();const before=Date.now();clearTimeout(againT);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
+      triedAt=Date.now();softAfterTry();const before=Date.now();clearTimeout(againT);
+      // The browser blocked a submit for a missing field it can't report to us (inside a web component): find it ourselves
+      if(b.form&&b.type==='submit'&&!b.form.noValidate)setTimeout(()=>{if(lastAlert>before||!M())return;let inv=[];try{inv=[...b.form.querySelectorAll(':invalid')].filter(n=>n.matches(FIELD))}catch(er){}
+        if(!inv.length)return;const el=inv[0],more=inv.length-1;lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');M().react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},120);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
         const still=alerts().filter(visible);if(still.length){againAt=Date.now();showAlerts(still)}},450)},true);
     if(typeof MutationObserver!=='undefined'&&document.body){const mo=new MutationObserver(()=>{clearTimeout(scanT);scanT=setTimeout(scan,60)});
       mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','style']});offs.push(()=>mo.disconnect())}
