@@ -63,6 +63,11 @@ p{margin:0}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.end .ctas{justify-content:center}
 .launch{font-size:.95rem;color:var(--ink-2);margin-top:-8px}
 .studio-tease{padding:20px 0 64px}
+.try{padding:24px 0 72px}.try-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
+.try h2{margin-bottom:12px}.try-steps{margin:18px 0 0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;color:var(--ink-2)}
+.try-drag{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--white);border:2px dashed var(--ink);border-radius:24px;padding:32px 20px}
+.try-drag .btn{cursor:grab;font-size:1.15rem}
+@media (max-width:860px){.try-grid{grid-template-columns:1fr;gap:22px}.try{padding:8px 0 48px}}
 .st-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
 .st-grid h2{margin-bottom:12px}.st-grid .lede{margin-bottom:18px}
 .st-code{margin:0;background:var(--ink);color:#F2F0FF;border-radius:22px;padding:22px 24px;font:500 .95rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;box-shadow:0 6px 0 rgba(34,30,63,.18)}
@@ -240,6 +245,24 @@ pip.moment('streak', { count: 7 })
 
 <span class="c">// your own, from the studio</span>
 pip.play(levelUp, { level })</pre>
+  </div>
+</section>
+
+<section class="try" aria-labelledby="tyh">
+  <div class="wrap try-grid">
+    <div>
+      <h2 id="tyh">See it in your own app first.</h2>
+      <p class="lede">Put Pip on your real app for a minute, with autopilot on. Nothing gets installed, and reloading the page takes him away.</p>
+      <ol class="try-steps">
+        <li>Drag the button to your bookmarks bar.</li>
+        <li>Open your app, staging or localhost.</li>
+        <li>Click the bookmark. Pip drops in and starts watching your forms.</li>
+      </ol>
+    </div>
+    <div class="try-drag">
+      <a class="btn" id="tryLink" href="#" draggable="true" title="Drag me to your bookmarks bar">Try Pip here</a>
+      <p class="note" id="tryNote">Drag me to your bookmarks bar ↑</p>
+    </div>
   </div>
 </section>
 
@@ -484,6 +507,14 @@ calmReset.addEventListener('click', () => {
   document.querySelector('#days li.today').classList.remove('done'); document.getElementById('streakN').textContent = '6'; calm.classList.remove('won');
   calmBtn.disabled = false; calmBtn.textContent = "Finish today's session"; calmReset.hidden = true; calmBtn.focus();
 });
+
+// "Try Pip here": a bookmark that loads Pip onto whatever page you're on
+(() => {
+  const a = document.getElementById('tryLink'), note = document.getElementById('tryNote');
+  a.href = "javascript:(function(){var s=document.createElement('script');s.src='https://www.critterkit.com/try.js?v='+Date.now();s.onerror=function(){alert('This site blocks add-ons, so Pip can\\'t join here. Try it on your own app or localhost.')};document.body.appendChild(s)})()";
+  if (matchMedia('(pointer: coarse)').matches) note.textContent = 'This one works on a computer. Open critterkit.com on your laptop to try it.';
+  a.addEventListener('click', e => { e.preventDefault(); note.textContent = 'Drag it to your bookmarks bar first, then click it on your own site.'; note.classList.add('ok'); try { pip.react('wave', 1600); say('Not here! Try me on your app.', 2600); } catch (er) {} });
+})();
 </script>
 </body>
 </html>
