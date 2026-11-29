@@ -1198,6 +1198,8 @@ var paintedEngine=PipPaintedEngine();
         requestAnimationFrame(step)})}
     async goTo(el,{mode='point',text,state,stay}={}){if(this._hiddenByUser)return;
       if(!this._float||!el||!this._m)return;clearTimeout(this._homeT);this._goAt=Date.now();this._m.unpoint();
+      // Phones have little room beside a field, so shrink a little while helping (home() puts the size back)
+      if(innerWidth<600&&this._shrunk==null){this._shrunk=this.style.getPropertyValue('--pip-size')||'';this.style.setProperty('--pip-size','80px');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
       let r=el.getBoundingClientRect();
       if(r.bottom<60||r.top>innerHeight-60){el.scrollIntoView({block:'center',behavior:RM<1?'auto':'smooth'});await wait(480);r=el.getBoundingClientRect();this._goAt=Date.now()}
       const [w,h]=this._size();let x,y,level=true;
@@ -1214,7 +1216,7 @@ var paintedEngine=PipPaintedEngine();
       const BUSY='a,button,input,select,textarea,label,summary,[role=button],[role=link],[contenteditable]';let best=null;
       for(const [cx,cy,base,lv] of C){const x=clamp(cx,4,innerWidth-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
         if(canSee)for(let i=0;i<5;i++)for(let j=0;j<5;j++){const hit=document.elementsFromPoint(x+w*(.2+i*.15),y+h*(.2+j*.15)).find(n=>!skip(n));if(!hit)continue;
-          if(isEl&&(hit===el||el.contains(hit)))cost+=.08;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
+          if(isEl&&(hit===el||el.contains(hit)))cost+=.3;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
         if(!best||cost<best.cost)best={x,y,cost,level:!!lv}}
       return best}
     // Phones: hop onto the focused field so the keyboard doesn't hide the mascot
@@ -1229,7 +1231,7 @@ var paintedEngine=PipPaintedEngine();
       this._perched=el;clearTimeout(this._homeT);
       if(Math.hypot(x-this._pos[0],y-this._pos[1])<3)return Promise.resolve();
       return this.walkTo(x,y,{ms:Math.min(520,Math.max(260,Math.hypot(x-this._pos[0],y-this._pos[1])))})}
-    home(){clearTimeout(this._homeT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
+    home(){clearTimeout(this._homeT);this._perched=null;if(this._shrunk!=null){const v=this._shrunk;this._shrunk=null;if(v)this.style.setProperty('--pip-size',v);else this.style.removeProperty('--pip-size');this._applySize()}if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
       if(!this._anchor&&this._abs){const p=this._pos;if(p[1]>innerHeight||p[1]<-this._size()[1])this._setAbs(false)}
       const k=this._kbSpot&&this._kbSpot();
       if(k){if(this._abs)this._setAbs(false);return this.walkTo(k[0],k[1],{ms:360})}
