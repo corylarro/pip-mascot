@@ -355,7 +355,7 @@ async function load() {
 
 function showCredits(info) {
   if (!info) { $('credits').textContent = 'Enter your key to see your credits here.'; return; }
-  if (info.owner) { $('credits').textContent = 'Signed in with the owner passcode.'; return; }
+  if (info.owner) { $('credits').textContent = 'Signed in with the owner passcode.'; ownerStats(); return; }
   const n = info.credits;
   $('credits').textContent = `${n} credit${n === 1 ? '' : 's'}. A custom pose uses 1, a new mascot uses 5.`;
   $('keyline').hidden = false; $('packs').hidden = false;
@@ -743,6 +743,16 @@ $('trickKeep').addEventListener('click', async () => {
   } catch (e) { $('poseErr').textContent = e.message; }
   finally { $('trickKeep').disabled = false; }
 });
+// Owner only: how many real people tapped a buy button lately, and where they came from (bots are left out)
+async function ownerStats() {
+  try {
+    const r = await fetch('/api/checkout?stats=1', { headers: { 'x-pip-pass': key } }); if (!r.ok) return;
+    const { days } = await r.json(); const el = document.createElement('p'); el.className = 'hint';
+    if (!days.length) { el.textContent = 'Checkout clicks: none yet.'; }
+    else el.textContent = 'Checkout clicks by real people: ' + days.slice(0, 7).map(d => `${d.day.slice(5)}: ${d.people}${Object.keys(d.sources).length ? ' (' + Object.entries(d.sources).map(([k, v]) => `${k} ${v}`).join(', ') + ')' : ''}`).join(' · ') + '. Bots skipped: ' + days.slice(0, 7).reduce((a, d) => a + d.bots, 0) + '.';
+    $('credits').after(el);
+  } catch (e) {}
+}
 // a second tap confirms, instead of a browser dialog
 function confirmRemove(b) { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); return false; }
 async function paintPose() {

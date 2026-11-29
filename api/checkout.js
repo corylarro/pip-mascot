@@ -8,7 +8,7 @@
 const MANAGED = process.env.STRIPE_MANAGED !== '0';
 // Product tax code Stripe uses for tax. Default: AI as a Service, cloud based, business use (eligible for Managed Payments).
 const TAX_CODE = process.env.STRIPE_TAX_CODE || 'txcd_10105002';
-import { readKey } from './_keys.js';
+import { readKey, readJson, writeJson } from './_keys.js';
 import { stripe, fulfil } from './_stripe.js';
 
 const pack = (n, cents) => ({ cents, name: `Critterkit ${n} credits`, desc: `Adds ${n} credits to your Critterkit key. A custom pose uses 1, a new mascot uses 5.`, topup: true });
@@ -18,6 +18,26 @@ const PRICES = {
   credits10: pack(10, 900), credits30: pack(30, 1900), credits100: pack(100, 4900)
 };
 PRICES.credits = PRICES.credits10;   // old links
+
+// Link checkers and crawlers follow plain links too. They shouldn't open a real checkout (or count as a visitor who left).
+const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|skype|discord|slack|linkedin|pinterest|headless|lighthouse|curl|wget|python|axios|node-fetch|undici|go-http|java\/|okhttp|vercel|monitor|scan/i;
+function looksLikeBot(req) {
+  const h = req.headers || {}, ua = String(h['user-agent'] || '');
+  if (!ua || BOT_UA.test(ua)) return true;
+  // a person tapping a link: the browser says it's a navigation, or at least sends a language
+  return !h['sec-fetch-mode'] && !h['accept-language'];
+}
+// Where the click came from: ?ref= or utm_source on the page they were on, else the page itself
+function source(req) {
+  try { const u = new URL(String(req.headers.referer || '')); return (u.searchParams.get('ref') || u.searchParams.get('utm_source') || u.pathname || '/').slice(0, 40); } catch (e) { return 'direct'; }
+}
+// A tiny daily tally of checkout clicks: people vs bots, by plan and source. Owner can read it with ?stats=1.
+async function tally(kind, plan, src) {
+  const day = new Date().toISOString().slice(0, 10), path = `stats/checkout-${day}.json`;
+  const t = (await readJson(path).catch(() => null)) || { day, people: 0, bots: 0, plans: {}, sources: {} };
+  t[kind]++; if (kind === 'people') { t.plans[plan] = (t.plans[plan] || 0) + 1; t.sources[src] = (t.sources[src] || 0) + 1; }
+  await writeJson(path, t).catch(() => {});
+}
 
 export default async function handler(req, res) {
   if (!process.env.STRIPE_SECRET_KEY) { res.status(500).json({ error: 'Checkout isn’t connected yet. Add STRIPE_SECRET_KEY in Vercel.' }); return; }
@@ -36,7 +56,17 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (q.stats) {
+      if (!process.env.PAINT_PASSCODE || req.headers['x-pip-pass'] !== process.env.PAINT_PASSCODE) { res.status(403).json({ error: 'Owner only.' }); return; }
+      const days = [];
+      for (let i = 0; i < 14; i++) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), t = await readJson(`stats/checkout-${d}.json`).catch(() => null); if (t) days.push(t); }
+      res.setHeader('Cache-Control', 'no-store'); res.json({ days }); return;
+    }
     const plan = String(q.plan || 'painted'), p = PRICES[plan];
+    if (req.method === 'GET' && looksLikeBot(req)) {   // send bots to the pricing section instead of opening a checkout
+      await tally('bots', plan, '');
+      res.setHeader('X-Robots-Tag', 'noindex'); res.writeHead(303, { Location: '/#pricing' }); res.end(); return;
+    }
     if (!p) { res.status(400).json({ error: 'That one isn’t for sale yet.' }); return; }
     const topup = q.key && await readKey(String(q.key)) ? String(q.key) : '';
     if (p.topup && !topup) { res.status(400).json({ error: 'Open this from your mascot page so the credits go on your key.' }); return; }
@@ -53,6 +83,7 @@ export default async function handler(req, res) {
       cancel_url: p.topup ? `${origin}/mascots` : `${origin}/`,
       allow_promotion_codes: 'true',
       'metadata[plan]': plan,
+      'metadata[source]': source(req),
       'payment_intent_data[metadata][plan]': plan,
       ...(topup ? { 'metadata[topup]': topup } : {}),
       ...(MANAGED ? { 'managed_payments[enabled]': 'true' } : {
@@ -68,6 +99,7 @@ export default async function handler(req, res) {
       console.log('stripe checkout failed', r.status, r.json && r.json.error && r.json.error.message);
       res.status(502).json({ error: 'Couldn’t start checkout. Try again in a moment.' }); return;
     }
+    await tally('people', plan, source(req));
     if (req.method === 'GET') { res.writeHead(303, { Location: r.json.url }); res.end(); return; }
     res.json({ url: r.json.url });
   } catch (e) {
