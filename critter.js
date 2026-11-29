@@ -1356,8 +1356,10 @@ var paintedEngine=PipPaintedEngine();
       offs.push(()=>{XP.open=oo;XP.send=os;delete XP.__pipOpen})}
 
     /* forms */
-    let invalids=[],invT=null;
-    on(document,'invalid',e=>{invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
+    let invalids=[],invT=null,typedAt=0,triedAt=0;const gTyped=()=>typedAt,gTried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0);
+    // Some sites ask the browser to check a field on every keystroke, which fires the same 'invalid' event as a failed submit.
+    // Only a real try counts: a submit-style click or Enter just before, and not mid-typing.
+    on(document,'invalid',e=>{if(Date.now()-gTyped()<2500&&Date.now()-gTried()>1500)return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
       lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
     on(document,'submit',e=>{const f=e.target;lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
 
@@ -1372,7 +1374,6 @@ var paintedEngine=PipPaintedEngine();
       log(`Error message appeared: “${t.slice(0,60)}”${more?` (+${more} more)`:''}`,'point');M().react('error',2600);
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
     // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
-    let typedAt=0,triedAt=0;
     on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')triedAt=Date.now()},true);
     const tried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0);
     const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
