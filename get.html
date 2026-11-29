@@ -181,7 +181,7 @@ footer{padding:0 0 40px;color:var(--ink-2);font-size:.9rem;text-align:center}
 const ref = (new URLSearchParams(location.search).get('ref') || 'paywall').replace(/[^a-z0-9_-]/gi, '').slice(0, 30);
 document.querySelectorAll('.buy').forEach(a => { a.href = `/api/checkout?plan=painted&ref=${encodeURIComponent(ref)}`; });
 
-// Pip's little tour of the page. Plays once on a first visit; "Show me around" plays it again.
+// Pip's little tour of the page, only when someone taps "Show me around"
 const pip = document.getElementById('pip');
 const STEPS = [
   { target: '#sheetImg', text: "This is what you get: twelve poses of your own character." },
@@ -190,12 +190,8 @@ const STEPS = [
   { target: '#included', text: "Everything here comes with the $19. No subscription." },
   { target: '#buy', text: 'Start here when you’re ready!' },
 ];
-let toured = false; try { toured = localStorage.getItem('ck-paywall-tour') === '1'; } catch (e) {}
-const runTour = () => { try { pip.tour(STEPS, { done: 'Have fun painting!' }); localStorage.setItem('ck-paywall-tour', '1'); } catch (e) {} };
-pip.addEventListener('ready', () => {
-  pip.react('wave', 2000);
-  if (!toured && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(runTour, 1800);
-}, { once: true });
+const runTour = () => { try { pip.tour(STEPS, { done: 'Have fun painting!' }); } catch (e) {} };
+pip.addEventListener('ready', () => { pip.react('wave', 2000); }, { once: true });
 document.getElementById('tourBtn').addEventListener('click', () => { if (pip.tour) runTour(); });
 
 // Try Pip on your own app: the same bookmark as on the home page
