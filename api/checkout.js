@@ -14,7 +14,7 @@ import { stripe, fulfil } from './_stripe.js';
 const pack = (n, cents) => ({ cents, name: `Critterkit ${n} credits`, desc: `Adds ${n} credits to your Critterkit key. A custom pose uses 1, a new mascot uses 5.`, topup: true });
 const PRICES = {
   painted: { cents: Number(process.env.PRICE_PAINTED) || 1900, name: 'Critterkit painted mascot',
-    desc: 'One-time license for a custom animated mascot, plus 10 credits for custom poses or redos.' },
+    desc: 'Your own mascot, painted in 12 poses and expressions from your description. It reacts to your app on its own, and you can add moments without code. Works on any website and iOS, hosted for you, plus 10 credits for custom poses.' },
   credits10: pack(10, 900), credits30: pack(30, 1900), credits100: pack(100, 4900)
 };
 PRICES.credits = PRICES.credits10;   // old links
@@ -79,6 +79,7 @@ export default async function handler(req, res) {
       'line_items[0][price_data][product_data][name]': p.name,
       'line_items[0][price_data][product_data][description]': p.desc,
       'line_items[0][price_data][product_data][tax_code]': TAX_CODE,
+      'line_items[0][price_data][product_data][images][0]': 'https://www.critterkit.com/img/checkout-pip.png',
       success_url: p.topup ? `${origin}/mascots?checkout_id={CHECKOUT_SESSION_ID}` : `${origin}/paint?checkout_id={CHECKOUT_SESSION_ID}`,
       cancel_url: p.topup ? `${origin}/mascots` : `${origin}/`,
       allow_promotion_codes: 'true',
