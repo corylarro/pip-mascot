@@ -55,6 +55,8 @@ td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:t
 td:first-child{white-space:nowrap}
 tr:last-child td{border-bottom:0}
 .scroll{overflow-x:auto}
+.tabs{display:flex;gap:6px;margin:6px 0 4px}.tabs button{font:600 .9rem var(--body);padding:6px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+.recipe h3{margin-top:26px}.recipe p{margin:0}pre[hidden]{display:none}
 .note{background:var(--haze);border-radius:14px;padding:12px 16px;margin:8px 0 4px}
 ul.list{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 
@@ -77,7 +79,7 @@ ul.list{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:
   <div class="layout">
     <nav class="toc" aria-label="On this page">
       <a href="#install">Install</a><a href="#frameworks">React and Next.js</a><a href="#ios">iOS (Swift)</a><a href="#placement">Placement and size</a><a href="#autopilot">Autopilot</a>
-      <a href="#api">Make the mascot react</a><a href="#moments">Moments</a><a href="#poses">Custom poses</a><a href="#nocode">Without code</a><a href="#play">Choreography</a><a href="#events">Events</a><a href="#hiding">Hiding</a><a href="#theming">Theming</a><a href="#reference">All options</a>
+      <a href="#api">Make the mascot react</a><a href="#recipes">Recipes</a><a href="#moments">Moments</a><a href="#poses">Custom poses</a><a href="#nocode">Without code</a><a href="#play">Choreography</a><a href="#events">Events</a><a href="#hiding">Hiding</a><a href="#theming">Theming</a><a href="#reference">All options</a>
     </nav>
 
     <main>
@@ -188,6 +190,28 @@ Critter.tour([(<span class="s">"feelings"</span>, <span class="s">"Tap how you f
           <li>Someone comes back to the tab, or the connection drops and returns.</li>
           <li>On phones, the mascot sits on top of the keyboard so it stays in view.</li>
         </ul>
+        <p>It only reacts to things the visitor just did. Background requests, analytics and errors from browser extensions are ignored.</p>
+        <h3>Choose what it reacts to</h3>
+        <p>Everything is on by default. Pick a shorter list in code, or flip switches on your <a href="/mascots">My mascot</a> page with no code at all. When your code names a list, the code wins.</p>
+<pre><span class="t">&lt;critter-mascot</span> <span class="a">autopilot</span>=<span class="s">"minimal"</span><span class="t">&gt;</span>          <span class="c">&lt;!-- typing, forms and the connection --&gt;</span>
+<span class="t">&lt;critter-mascot</span> <span class="a">autopilot</span>=<span class="s">"forms typing"</span><span class="t">&gt;</span>     <span class="c">&lt;!-- only these --&gt;</span>
+<span class="t">&lt;critter-mascot</span> <span class="a">autopilot</span>=<span class="s">"-extras -nudges"</span><span class="t">&gt;</span>  <span class="c">&lt;!-- everything but these --&gt;</span></pre>
+<pre><span class="c">// Swift: same names. true and false still work.</span>
+Critter.start(.init(mascotID: <span class="s">"your-mascot-id"</span>, autopilot: .minimal))
+Critter.start(.init(mascotID: <span class="s">"your-mascot-id"</span>, autopilot: [.typing, .welcome]))</pre>
+        <div class="scroll"><table>
+          <thead><tr><th>Switch</th><th>What it covers</th></tr></thead>
+          <tbody>
+            <tr><td><code>typing</code></td><td>Eyes follow typing, covers its eyes for passwords, stays above the phone keyboard.</td></tr>
+            <tr><td><code>forms</code></td><td>Points at missed fields and error messages. Websites.</td></tr>
+            <tr><td><code>requests</code></td><td>Thinks while something loads, cheers when it saves, looks worried when it fails. Websites.</td></tr>
+            <tr><td><code>problems</code></td><td>Frustrated taps and page errors on websites; error alerts in iPhone apps.</td></tr>
+            <tr><td><code>connection</code></td><td>The connection dropping and coming back.</td></tr>
+            <tr><td><code>nudges</code></td><td>A reminder about a half-filled form. Websites.</td></tr>
+            <tr><td><code>welcome</code></td><td>Welcome back after being away.</td></tr>
+            <tr><td><code>extras</code></td><td>Small touches: “Copied!” on websites, posing for screenshots in iPhone apps.</td></tr>
+          </tbody>
+        </table></div>
         <p>Moments only your app knows about, like a streak or a milestone, need one line. That's the next section.</p>
       </section>
 
@@ -218,6 +242,46 @@ pip.say(<span class="s">'Saved!'</span>, { hold: <span class="s">1500</span> })<
         </table></div>
         <p style="margin-top:12px">Reactions and states: <code>idle</code>, <code>thinking</code>, <code>success</code>, <code>error</code>, <code>surprised</code>, <code>confused</code>, <code>love</code>, <code>wave</code>, <code>talking</code>, <code>sleeping</code>, <code>dance</code> (a little dance with music notes, for big wins), <code>sad</code> (slumps under a tiny rain cloud, for empty states) and <code>peek</code> (ducks down so only its head shows, then pops back up).</p>
         <p style="margin-top:12px"><strong>Seasonal touches.</strong> Off unless you turn them on. Add <code>seasonal</code> to the tag and little effects drift around the mascot by date, without changing how it looks: falling leaves in November, snow in December, confetti on New Year's, hearts before Valentine's Day and bats the week before Halloween. Or pick one with <code>seasonal="snow"</code> (also <code>leaves</code>, <code>confetti</code>, <code>hearts</code>, <code>bats</code>). In Swift, set <code>seasonal: true</code> in the configuration, or call <code>Critter.season(.snow)</code>.</p>
+      </section>
+
+      <section id="recipes" aria-labelledby="h-recipes">
+        <h2 id="h-recipes">Recipes</h2>
+        <p>Common things people do, ready to copy. <code>pip</code> is your <code>critter-mascot</code> element.</p>
+        <div class="tabs" role="group" aria-label="Show code for"><button type="button" data-rp="web" aria-pressed="true">Website</button><button type="button" data-rp="ios" aria-pressed="false">iPhone app</button></div>
+        <div class="recipe"><h3>Point at a field your own check rejected</h3><p>Autopilot catches the browser's own checks. For a rule only your app knows, point yourself.</p>
+<pre data-plat="web">pip.point(emailInput, <span class="s">'That email looks off.'</span>)</pre>
+<pre data-plat="ios" hidden>TextField(<span class="s">"Email"</span>, text: $email).critterTarget(<span class="s">"email"</span>)
+
+Critter.point(at: <span class="s">"email"</span>, say: <span class="s">"That email looks off."</span>)</pre></div>
+        <div class="recipe"><h3>Show progress while something saves</h3><p>On websites, autopilot already does this for requests people start. Use it for work it can't see.</p>
+<pre data-plat="web">pip.setState(<span class="s">'thinking'</span>)
+<span class="t">try</span> { <span class="t">await</span> save(); pip.react(<span class="s">'success'</span>, 1800); pip.say(<span class="s">'Saved!'</span>) }
+<span class="t">catch</span> { pip.react(<span class="s">'error'</span>, 2400); pip.say(<span class="s">'That didn’t save. Try again?'</span>) }
+<span class="t">finally</span> { pip.setState(<span class="s">'idle'</span>) }</pre>
+<pre data-plat="ios" hidden><span class="t">try await</span> Critter.watch(success: <span class="s">"Saved!"</span>) {
+    <span class="t">try await</span> api.save(note)
+}</pre></div>
+        <div class="recipe"><h3>Celebrate a first purchase</h3><p>A bigger celebration than a regular thank-you.</p>
+<pre data-plat="web">pip.moment(<span class="s">'first-purchase'</span>)</pre>
+<pre data-plat="ios" hidden>Critter.moment(.firstPurchase)</pre></div>
+        <div class="recipe"><h3>Count a streak</h3><p>Pass the number and the mascot says it.</p>
+<pre data-plat="web">pip.moment(<span class="s">'streak'</span>, { count: 7 })</pre>
+<pre data-plat="ios" hidden>Critter.moment(.streak(days: 7))</pre></div>
+        <div class="recipe"><h3>Walk new people through a screen</h3><p>Points at each thing in turn, then heads home.</p>
+<pre data-plat="web">pip.tour([
+  { target: <span class="s">'#plan'</span>, text: <span class="s">'Pick a plan'</span> },
+  { target: <span class="s">'#pay'</span>, text: <span class="s">'Then check out here'</span> }
+], { done: <span class="s">'You’re all set!'</span> })</pre>
+<pre data-plat="ios" hidden>Critter.tour([
+    (target: <span class="s">"plan"</span>, say: <span class="s">"Pick a plan"</span>),
+    (target: <span class="s">"pay"</span>, say: <span class="s">"Then check out here"</span>)
+], done: <span class="s">"You’re all set!"</span>)</pre></div>
+        <div class="recipe"><h3>Cheer up an empty screen</h3><p>A gentle nudge when there's nothing here yet.</p>
+<pre data-plat="web">pip.moment(<span class="s">'empty'</span>, { say: <span class="s">'Nothing here yet. Add your first one!'</span> })</pre>
+<pre data-plat="ios" hidden>Critter.moment(.empty, say: <span class="s">"Nothing here yet. Add your first one!"</span>)</pre></div>
+        <div class="recipe"><h3>A calmer mascot on one page</h3><p>Switch it to the short list on a screen where people need to focus, like checkout. It follows the change right away.</p>
+<pre data-plat="web">pip.setAttribute(<span class="s">'autopilot'</span>, <span class="s">'minimal'</span>)</pre>
+<pre data-plat="ios" hidden>Critter.start(.init(mascotID: <span class="s">"your-mascot-id"</span>, autopilot: .minimal))</pre></div>
       </section>
 
       <section id="moments" aria-labelledby="h-moments">
@@ -301,7 +365,7 @@ pip.play([{ do: <span class="s">'pose'</span>, name: <span class="s">'skateboard
           <thead><tr><th>Attribute</th><th>What it does</th></tr></thead>
           <tbody>
             <tr><td><code>mascot</code></td><td>Your painted mascot's id. Leave out for the drawn mascot.</td></tr>
-            <tr><td><code>autopilot</code></td><td>Float in a corner and react to the app by itself.</td></tr>
+            <tr><td><code>autopilot</code></td><td>Float in a corner and react to the app by itself. Give it a value to choose what it reacts to, like <code>"minimal"</code> or <code>"-extras"</code> (see <a href="#autopilot">Autopilot</a>).</td></tr>
             <tr><td><code>greet</code></td><td>Say hello on page load.</td></tr>
             <tr><td><code>greeting</code></td><td>What it says when greeting.</td></tr>
             <tr><td><code>position</code></td><td><code>bottom-right</code> (default), <code>bottom-left</code>, <code>top-right</code>, <code>top-left</code>.</td></tr>
@@ -322,6 +386,10 @@ pip.play([{ do: <span class="s">'pose'</span>, name: <span class="s">'skateboard
 
 <critter-mascot id="docPip" mascot="xyjv3nf5en3k" seasonal="off" autopilot greeting="Hi! Try moving me with the buttons in Placement."></critter-mascot>
 <script>
+// Recipes: show one platform's code at a time, and remember the choice
+const setRP = v => { document.querySelectorAll('[data-rp]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rp === v))); document.querySelectorAll('.recipe pre[data-plat]').forEach(x => { x.hidden = x.dataset.plat !== v; }); try { localStorage.setItem('ck-docs-plat', v); } catch (e) {} };
+document.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', () => setRP(b.dataset.rp)));
+try { if (localStorage.getItem('ck-docs-plat') === 'ios') setRP('ios'); } catch (e) {}
 const p = document.getElementById('docPip');
 document.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-pos]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));

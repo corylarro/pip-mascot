@@ -278,6 +278,7 @@ final class CritterOverlay {
         case "log": log((m["level"] as? String == "error" ? "page error: " : "page: ") + (m["text"] as? String ?? ""))
         case "loaded": log("bridge ready")
         case "ready": log("mascot ready"); Critter.onEvent?(.ready)
+        case "reacts": CritterAutopilot.shared.remote = (m["list"] as? [String]).map { CritterAutopilotOptions(names: $0) }
         case "error": log("painted mascot failed to load"); Critter.onEvent?(.failedToLoad)
         case "tap": Critter.onEvent?(.tapped)
         case "hide": Critter.onEvent?(.hidden)

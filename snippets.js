@@ -11,8 +11,19 @@ function aiPrompt(id,kind,name){name=(name||'').trim()||'our mascot';
   :`Add ${name}, our animated mascot from Critterkit, to this web app.\n\n1. Load the script once on every page: <script src="${o}/critter.js"></script>\n   (Next.js: next/script with strategy="afterInteractive" in the root layout.)\n2. Render once, near the end of <body>: <critter-mascot mascot="${id}" autopilot greet></critter-mascot>\n   In React/JSX write autopilot="" greet="" and declare 'critter-mascot' in JSX.IntrinsicElements if using TypeScript.\n3. Autopilot already reacts to typing, invalid forms, slow/failed/successful requests and errors. Don't rebuild that.\n4. Call it from app code with const pip = document.querySelector('critter-mascot'):\n   pip.moment('first-purchase'), pip.moment('streak', { count: n }), pip.moment('level-up', { count: level }), pip.moment('milestone', { say: '…', at: '#selector' }), pip.point(el, 'text'), pip.say('text'), pip.react('love', 2000),\n   pip.play([{ do: 'flip' }, { do: 'react', state: 'dance', ms: 2500 }, { do: 'say', text: 'Level {level}!' }], { level }).`+common}
 // What the mascot does with no extra code, per platform
 const AUTO={
-  web:['Watches people type, and covers its eyes on password fields','Walks over and points at a field when a form won’t submit','Thinks while a request is slow, cheers when it works, looks worried when it fails','Points out error messages that appear on the page','Calms things down when someone taps a button over and over','Says welcome back when someone returns to the tab','Notices when the connection drops and comes back','Naps when nothing happens for a while, and wakes up when poked','Optional: seasonal touches like falling leaves or snow. Add seasonal to the tag to turn them on'],
-  ios:['Watches people type, and covers its eyes on password fields','Hops onto the keyboard so it stays in view','Says welcome back when someone returns to the app','Reacts when someone takes a screenshot','Naps when nothing happens for a while, and wakes up when tapped']};
+  // Each switch matches an autopilot setting (web attribute and Swift option). Missing text = not on that platform.
+  switches:[
+    {k:'typing',web:'Watches people type, and covers its eyes on password fields',ios:'Watches people type, covers its eyes on passwords, and stays above the keyboard'},
+    {k:'forms',web:'Points at the field or error message when a form won’t go through'},
+    {k:'requests',web:'Thinks while something loads, cheers when it saves, looks worried when it fails'},
+    {k:'problems',web:'Notices frustrated taps and errors on the page',ios:'Looks worried when your app shows an error alert'},
+    {k:'connection',web:'Notices when the connection drops and comes back',ios:'Notices when the connection drops and comes back'},
+    {k:'nudges',web:'Reminds people about a form they left half-filled'},
+    {k:'welcome',web:'Says welcome back when someone returns to the tab',ios:'Says welcome back when someone returns to the app'},
+    {k:'extras',web:'Little extras, like a “Copied!” when someone copies text',ios:'Little extras, like posing for screenshots'}],
+  minimal:['typing','forms','connection'],
+  always:{web:'It also naps when nothing happens and wakes up when poked. Seasonal touches like falling leaves stay off unless you add seasonal to the tag.',
+          ios:'It also naps when nothing happens and wakes up when tapped.'}};
 // One line each, for the moments only your app knows about
 const MOMENTS=[
   {m:'welcome',name:'First visit',desc:'Says hi to someone new.',web:"pip.moment('welcome')",ios:'Critter.moment(.welcome)'},

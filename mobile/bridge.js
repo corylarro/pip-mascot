@@ -82,6 +82,8 @@
       ['ready', 'error', 'statechange', 'pip:hide', 'pip:show'].forEach(function (n) {
         el.addEventListener(n, function (e) { post(n.replace('pip:', ''), { state: e.detail && e.detail.state }); setTimeout(report, 60); });
       });
+      // Switches saved on the My mascot page, so the app's own (native) autopilot can follow them too
+      el.addEventListener('ready', function () { post('reacts', { list: Array.isArray(el._remoteReacts) ? el._remoteReacts : null }); });
       el.addEventListener('pointerdown', function () { post('tap'); });
       document.body.appendChild(el);
       el._kbSpot = kbSpot;

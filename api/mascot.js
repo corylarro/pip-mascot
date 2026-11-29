@@ -8,6 +8,7 @@ import { sanitize, clean } from './_steps.js';
 
 // No-code moments: "when this happens on my site, do that". Saved on the mascot, read by critter.js.
 const MOMENT_NAMES = ['welcome', 'welcome-back', 'first-purchase', 'purchase', 'streak', 'level-up', 'goal', 'milestone', 'empty', 'oops'];
+const REACTS = ['typing', 'forms', 'requests', 'problems', 'connection', 'nudges', 'welcome', 'extras'];
 function cleanRules(list) {
   const out = [];
   for (const r of Array.isArray(list) ? list.slice(0, 30) : []) {
@@ -151,9 +152,11 @@ export default async function handler(req, res) {
       const meta = await findData(id);
       if (!meta) { res.status(404).json({ error: 'Mascot not found.' }); return; }
       const b = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
-      meta.rules = cleanRules(b.rules);
+      if ('rules' in b) meta.rules = cleanRules(b.rules);
+      // Autopilot switches from the My mascot page. null = everything on (the default).
+      if ('reacts' in b) meta.reacts = Array.isArray(b.reacts) ? [...new Set(b.reacts.map(String).filter(k => REACTS.includes(k)))] : null;
       await writeJson(`mascots/${id}/data.json`, meta);
-      res.json({ rules: meta.rules }); return;
+      res.json({ rules: meta.rules || [], reacts: meta.reacts ?? null }); return;
     }
 
     if (req.method === 'GET') {
@@ -190,7 +193,7 @@ export default async function handler(req, res) {
       }
       const host = req.headers['x-forwarded-host'] || req.headers.host;
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15'); res.setHeader('x-ck-store', storeName());   // browsers always ask, the CDN keeps it 15s: changes show within ~15s
-      const out = { id, mode: meta.mode, grid: meta.grid, face: meta.face, name: meta.name, greeting: meta.greeting, rules: meta.rules || [],
+      const out = { id, mode: meta.mode, grid: meta.grid, face: meta.face, name: meta.name, greeting: meta.greeting, rules: meta.rules || [], reacts: meta.reacts ?? null,
         poses: (meta.poses || []).map(p => ({ name: p.name, desc: p.desc, ...(p.role ? { role: p.role } : {}), image: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&v=${p.v}`, ...(p.url2 ? { image2: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=2&v=${p.v}` } : {}),
           ...(p.more && p.more.length ? { frames: [1, 2, ...p.more.map((_, i) => i + 3)].map(f => `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}${f > 1 ? `&f=${f}` : ''}&v=${p.v}`) } : {}),
           ...(p.once ? { once: true } : {}), ...(p.air ? { air: p.air } : {}), ...(p.pace ? { pace: p.pace } : {}), ...(p.prop ? { trick: p.trick, prop: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=prop&v=${p.v}` } : {}) })),
