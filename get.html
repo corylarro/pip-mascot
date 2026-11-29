@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get your mascot · Critterkit</title>
+<meta name="description" content="Your own mascot, painted in twelve poses from a sentence, animated and ready for your app. $19 once, launch price.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ECEBFF">
+<meta property="og:image" content="https://www.critterkit.com/og.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/critter.js"></script>
+<style>
+:root{--haze:#ECEBFF;--ink:#221E3F;--ink-2:#4A4570;--peach:#FF9466;--sprout:#2FAF74;--butter:#FFD35A;--white:#fff;
+  --display:'Bricolage Grotesque',ui-rounded,system-ui,sans-serif;--body:'Figtree',system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--haze);color:var(--ink);font:400 1.0625rem/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.04;letter-spacing:-.02em;margin:0;font-stretch:88%}
+h1{font-size:clamp(2.3rem,5.6vw,3.9rem);max-width:13ch}h2{font-size:clamp(1.7rem,3.4vw,2.4rem);max-width:20ch}h3{font-size:1.2rem;letter-spacing:-.01em}
+p{margin:0}.lede{font-size:1.2rem;color:var(--ink-2);max-width:40ch}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.mark{font:800 1.5rem/1 var(--display);letter-spacing:-.03em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.mark i{width:14px;height:18px;background:var(--peach);border-radius:50% 50% 46% 46%/60% 60% 40% 40%;position:relative;display:inline-block}
+.mark i::after{content:"";position:absolute;left:5px;top:-7px;width:9px;height:7px;background:var(--sprout);border-radius:0 100% 0 100%}
+.bar a.back{color:var(--ink-2);text-decoration:none;font-weight:600}
+.btn{font:700 1.05rem var(--body);padding:15px 22px;border-radius:14px;border:2px solid var(--ink);background:var(--peach);color:var(--ink);cursor:pointer;
+  box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;text-decoration:none;display:inline-block;text-align:center}
+.btn:hover{background:#FFA27A}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.ghost{background:var(--white)}.btn.ghost:hover{background:#F6F5FF}
+.fine{font-size:.92rem;color:var(--ink-2)}
+section{padding:56px 0}
+
+/* top: the offer */
+.offer{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:24px 0 48px}
+.offer-copy{display:flex;flex-direction:column;gap:20px}
+.price{display:flex;align-items:baseline;gap:10px;font:800 3rem/1 var(--display);letter-spacing:-.02em}
+.price small{font:600 1rem var(--body);letter-spacing:0;color:var(--ink-2)}
+.buy-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tourbtn{background:none;border:0;font:600 1rem var(--body);color:var(--ink-2);text-decoration:underline;cursor:pointer;padding:8px 4px}
+.sheet{background:var(--white);border:2px solid var(--ink);border-radius:26px;padding:14px;box-shadow:0 6px 0 rgba(34,30,63,.18)}
+.sheet img{width:100%;display:block;border-radius:14px;background:var(--haze);aspect-ratio:4/3;object-fit:contain}
+.sheet figcaption{font-size:.92rem;color:var(--ink-2);padding:10px 4px 2px}
+
+/* styles and poses */
+.row-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.row-head p{color:var(--ink-2);max-width:42ch}
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.look{background:var(--white);border:2px solid var(--ink);border-radius:20px;padding:12px;text-align:center;font-weight:600}
+.look img{width:100%;aspect-ratio:1;object-fit:contain;display:block}.look img.px{image-rendering:pixelated}
+.poses{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pose{background:var(--butter);border:2px solid var(--ink);border-radius:20px;padding:12px 12px 14px;text-align:center}
+.pose img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.pose b{display:block;font-family:var(--display);font-size:1.05rem;margin-top:4px}.pose span{font-size:.9rem;color:var(--ink-2)}
+
+/* included */
+.included{background:var(--ink);color:var(--white);border-radius:32px;padding:44px 40px}
+.included h2{color:var(--white)}
+.inc{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+.inc li{padding-left:30px;position:relative;color:#DCD9F5}.inc li b{color:var(--white)}
+.inc li::before{content:"";position:absolute;left:3px;top:.42em;width:13px;height:8px;border-left:3px solid var(--butter);border-bottom:3px solid var(--butter);transform:rotate(-45deg)}
+
+/* how it goes: a real sequence, so it's numbered */
+.how{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+.how li{counter-increment:s;display:flex;flex-direction:column;gap:6px;color:var(--ink-2)}
+.how li::before{content:counter(s);font:800 2.6rem/1 var(--display);color:var(--peach);-webkit-text-stroke:2px var(--ink)}
+.how b{color:var(--ink);font-family:var(--display);font-size:1.15rem}
+
+/* try first */
+.tryfirst{display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:center;background:var(--white);border:2px dashed var(--ink);border-radius:28px;padding:30px}
+.tryfirst .btn{cursor:grab}
+
+/* faq */
+details{border-top:2px solid rgba(34,30,63,.12);padding:16px 0}details:last-child{border-bottom:2px solid rgba(34,30,63,.12)}
+summary{font:700 1.1rem var(--display);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:1.4rem;line-height:1}details[open] summary::after{content:"–"}
+details p{color:var(--ink-2);margin-top:10px;max-width:62ch}
+
+.end{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:64px 0 96px}
+footer{padding:0 0 40px;color:var(--ink-2);font-size:.9rem;text-align:center}
+@media (max-width:860px){
+  .offer,.tryfirst{grid-template-columns:1fr}.offer{padding-top:4px}.sheet{order:-1}
+  .looks{grid-template-columns:repeat(2,1fr)}.poses{grid-template-columns:1fr 1fr 1fr;gap:8px}.pose{padding:8px}.pose span{display:none}
+  .inc,.how{grid-template-columns:1fr}.included{padding:32px 22px;border-radius:26px}section{padding:44px 0}
+}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar"><a class="mark" href="/" aria-label="Critterkit home"><i aria-hidden="true"></i>critterkit</a><a class="back" href="/">Back</a></header>
+
+  <main>
+    <div class="offer">
+      <div class="offer-copy">
+        <h1>Your own mascot, painted and ready for your app.</h1>
+        <p class="lede">Describe a character, or upload your designer's drawings. Critterkit paints it in twelve poses, brings it to life, and you add it with two lines of code.</p>
+        <div class="price">$19<small>once · launch price</small></div>
+        <div class="buy-row"><a class="btn buy" id="buy" href="/api/checkout?plan=painted">Paint my mascot · $19</a><button class="tourbtn" type="button" id="tourBtn">Show me around</button></div>
+        <p class="fine">Secure checkout with Stripe. No subscription. Hosting included for the life of Critterkit.</p>
+      </div>
+      <figure class="sheet" id="sheet">
+        <img id="sheetImg" alt="Mushy's sheet: a mushroom character painted in twelve poses and expressions" src="/api/mascot?id=ehyr8edi49iu&img=1">
+        <figcaption>This is what you get: Mushy's twelve poses and expressions, painted in one go.</figcaption>
+      </figure>
+    </div>
+
+    <section aria-labelledby="sh" id="styles">
+      <div class="row-head"><h2 id="sh">Any style you like.</h2><p>Same character, four looks. Pick a style when you describe yours, or match your app's look.</p></div>
+      <div class="looks">
+        <div class="look"><img src="/img/looks/pip-3d.webp" alt="Pip in a soft 3D style" width="200" height="200">3D</div>
+        <div class="look"><img src="/img/looks/pip-plush.webp" alt="Pip as a knitted plush toy" width="200" height="200">Plush</div>
+        <div class="look"><img src="/img/looks/pip-flat.webp" alt="Pip as a flat illustration" width="200" height="200">Flat</div>
+        <div class="look"><img class="px" src="/img/looks/pip-pixel.webp" alt="Pip as pixel art" width="200" height="200">Pixel</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="ph" id="poses">
+      <div class="row-head"><h2 id="ph">Then paint any pose you can describe.</h2><p>Type what you want, like “riding a skateboard”, and it's painted to match. 1 credit each, and you start with 10.</p></div>
+      <div class="poses">
+        <figure class="pose" style="margin:0"><img alt="Mushy holding a tiny umbrella" src="/api/mascot?id=ehyr8edi49iu&img=pose&name=holding-tiny-umbrella&v=mwyk22gn"><b>Rainy day</b><span>for a weather tip</span></figure>
+        <figure class="pose" style="margin:0"><img alt="Mushy bending over with a magnifying glass" src="/api/mascot?id=ehyr8edi49iu&img=pose&name=bending-over-inspecting&v=mwzgfflu"><b>Inspecting</b><span>for a form error</span></figure>
+        <figure class="pose" style="margin:0"><img alt="Mushy riding a skateboard" src="/api/mascot?id=ehyr8edi49iu&img=pose&name=riding-skateboard&v=mwym23zc"><b>Skating</b><span>just for fun</span></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="ih">
+      <div class="included" id="included">
+        <h2 id="ih">Everything in the $19.</h2>
+        <ul class="inc">
+          <li><b>Your character in twelve poses</b>, from idle and waving to pointing, thinking and celebrating.</li>
+          <li><b>It reacts on its own.</b> Watches people type, covers its eyes on passwords, points at form errors, cheers when things work.</li>
+          <li><b>Moments without code.</b> “When someone taps Upgrade, celebrate”, set from your dashboard.</li>
+          <li><b>Websites and iPhone apps.</b> Two lines for any site, or one prompt for Cursor, Lovable or Claude. A Swift package for iOS.</li>
+          <li><b>10 credits</b> for custom poses (1 each) or a repaint (5).</li>
+          <li><b>Hosted for you, no badge.</b> Included for the life of Critterkit, even after monthly plans arrive.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="hh">
+      <h2 id="hh">How it goes after you pay.</h2>
+      <ol class="how">
+        <li><b>Describe it</b>A sentence is enough. Or upload your designer's drawings.</li>
+        <li><b>Watch it get painted</b>Twelve poses in a few minutes, so it looks like itself in every one.</li>
+        <li><b>Add it to your app</b>Paste two lines, or one prompt into your AI builder.</li>
+        <li><b>Tell it what to do</b>It already reacts on its own. Add your own moments whenever you like.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="th" class="trywrap">
+      <div class="tryfirst" id="tryfirst">
+        <div><h2 id="th">Not sure yet? Try Pip on your app.</h2><p class="lede" style="margin-top:12px">Drag the button to your bookmarks bar, open your app, and click it. Pip joins your page with autopilot on. Nothing gets installed.</p></div>
+        <div style="text-align:center"><a class="btn ghost" id="tryLink" href="#" draggable="true" title="Drag me to your bookmarks bar">Try Pip here</a><p class="fine" id="tryNote" style="margin-top:12px">Drag me to your bookmarks bar ↑</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="fh">
+      <h2 id="fh" style="margin-bottom:16px">Questions</h2>
+      <details><summary>What if I don't love how it comes out?</summary><p>Your 10 credits cover a full repaint (5 credits), and you can adjust your description first. You can also paint extra poses to get it just right.</p></details>
+      <details><summary>Can I use my own designer's art?</summary><p>Yes. Upload one image per pose. Only the neutral pose is required; missing poses reuse it, and a pointing pose is mirrored for the other side. If you can hire a designer, we think you should.</p></details>
+      <details><summary>Do I need to code?</summary><p>Two lines to add it to a website, or paste one prompt into Cursor, Lovable or Claude and it installs it for you. Moments like “celebrate when someone taps Upgrade” need no code at all.</p></details>
+      <details><summary>Does it work in iPhone apps?</summary><p>Yes. There's a Swift package for native iOS apps, with the same mascot and reactions.</p></details>
+      <details><summary>Is this a subscription?</summary><p>No. $19 once. Launch-price buyers keep hosting for the life of Critterkit, even after monthly plans arrive for new customers. <a href="/terms">Terms</a>.</p></details>
+    </section>
+
+    <div class="end">
+      <h2>Ready when you are.</h2>
+      <a class="btn buy" href="/api/checkout?plan=painted">Paint my mascot · $19</a>
+      <p class="fine">Secure checkout with Stripe.</p>
+    </div>
+  </main>
+  <footer>Critterkit is a product of Zero to Build LLC · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+</div>
+
+<critter-mascot id="pip" mascot="xyjv3nf5en3k" greeting="Hi! I'm Pip." seasonal="off" no-ping></critter-mascot>
+<script>
+// Keep track of where people came from: pass ?ref= through to checkout (else "paywall")
+const ref = (new URLSearchParams(location.search).get('ref') || 'paywall').replace(/[^a-z0-9_-]/gi, '').slice(0, 30);
+document.querySelectorAll('.buy').forEach(a => { a.href = `/api/checkout?plan=painted&ref=${encodeURIComponent(ref)}`; });
+
+// Pip's little tour of the page. Plays once on a first visit; "Show me around" plays it again.
+const pip = document.getElementById('pip');
+const STEPS = [
+  { target: '#sheetImg', text: "This is what you get: twelve poses of your own character." },
+  { target: '#styles .looks', text: 'Any style: 3D, plush, flat, even pixel art.' },
+  { target: '#poses .poses', text: 'Later, paint any pose you can describe. 1 credit each.' },
+  { target: '#included', text: "Everything here comes with the $19. No subscription." },
+  { target: '#buy', text: 'Start here when you’re ready!' },
+];
+let toured = false; try { toured = localStorage.getItem('ck-paywall-tour') === '1'; } catch (e) {}
+const runTour = () => { try { pip.tour(STEPS, { done: 'Have fun painting!' }); localStorage.setItem('ck-paywall-tour', '1'); } catch (e) {} };
+pip.addEventListener('ready', () => {
+  pip.react('wave', 2000);
+  if (!toured && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(runTour, 1800);
+}, { once: true });
+document.getElementById('tourBtn').addEventListener('click', () => { if (pip.tour) runTour(); });
+
+// Try Pip on your own app: the same bookmark as on the home page
+(() => {
+  const a = document.getElementById('tryLink'), note = document.getElementById('tryNote');
+  a.href = "javascript:(function(){var s=document.createElement('script');s.src='https://www.critterkit.com/try.js?v='+Date.now();s.onerror=function(){alert('This site blocks add-ons, so Pip can\\'t join here. Try it on your own app or localhost.')};document.body.appendChild(s)})()";
+  if (matchMedia('(pointer: coarse)').matches) { note.textContent = 'This one works on a computer. Open critterkit.com/get on your laptop to try it.'; }
+  a.addEventListener('click', e => { e.preventDefault(); note.textContent = 'Drag it to your bookmarks bar first, then click it on your own site.'; try { pip.react('wave', 1600); } catch (er) {} });
+})();
+</script>
+</body>
+</html>

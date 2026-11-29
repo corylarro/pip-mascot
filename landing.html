@@ -208,7 +208,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
     <div class="hero-copy">
       <h1>Give your app a character people remember.</h1>
       <p class="lede">Describe a mascot in a sentence. Critterkit paints it, brings it to life, and adds it to your app with two lines of code.</p>
-      <div class="ctas"><a class="btn" href="/api/checkout?plan=painted">Create your mascot · $19</a><a class="btn ghost try-cta" href="/builder">Try it free</a></div>
+      <div class="ctas"><a class="btn" href="/get">Create your mascot · $19</a><a class="btn ghost try-cta" href="/builder">Try it free</a></div>
       <p class="launch">Launch price: $19 once, hosting included for life. Monthly plans are coming soon.</p>
     </div>
     <div class="art">
@@ -239,7 +239,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
     <div>
       <h2 id="sth">Built-in moments, plus your own.</h2>
       <p class="lede">Streaks, purchases, level ups: one line each. For anything else, tap together moves, moods, effects and words in the studio and watch Pip play it before you copy the code.</p>
-      <div class="ctas"><a class="btn" href="/studio">Build a custom moment</a><a class="btn ghost" href="/api/checkout?plan=painted">Create your mascot · $19</a></div>
+      <div class="ctas"><a class="btn" href="/studio">Build a custom moment</a><a class="btn ghost" href="/get">Create your mascot · $19</a></div>
     </div>
     <pre class="st-code" aria-label="Example code"><span class="c">// built in</span>
 pip.moment('streak', { count: 7 })
@@ -331,7 +331,7 @@ pip.play(levelUp, { level })</pre>
       <div class="price">$19<small>once</small></div>
       <p class="fine" style="margin:6px 0 0">Launch price. Buy now and hosting is included for the life of Critterkit, even after monthly plans arrive. <a href="/terms">Terms</a>.</p>
       <ul><li>Your own painted character in twelve poses</li><li>10 credits for custom poses or redos</li><li>Moments without code, on any site</li><li>Hosted for life, no badge, yours to keep</li></ul>
-      <a class="btn" href="/api/checkout?plan=painted" id="paintCta">Create your mascot</a>
+      <a class="btn" href="/get" id="paintCta">Create your mascot</a>
       <p class="fine">Secure checkout with Stripe.</p>
     </div>
     <div class="plan">
@@ -345,7 +345,7 @@ pip.play(levelUp, { level })</pre>
 
 <section class="end" aria-labelledby="eh">
   <h2 id="eh">Your users will remember who helped them.</h2>
-  <div class="ctas"><a class="btn" href="/api/checkout?plan=painted">Create your mascot · $19</a><a class="btn ghost try-cta" href="/builder">Try it free</a></div>
+  <div class="ctas"><a class="btn" href="/get">Create your mascot · $19</a><a class="btn ghost try-cta" href="/builder">Try it free</a></div>
 </section>
 
 <footer><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/docs">Docs</a> · <a href="/demo">Live demo</a> · <a href="/builder">Builder</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></span></footer>
@@ -509,6 +509,8 @@ calmReset.addEventListener('click', () => {
   calmBtn.disabled = false; calmBtn.textContent = "Finish today's session"; calmReset.hidden = true; calmBtn.focus();
 });
 
+// Buy buttons go to the paywall page first, carrying any ?ref= so we know where buyers came from
+{ const r = new URLSearchParams(location.search).get('ref'); if (r) document.querySelectorAll('a[href="/get"]').forEach(a => { a.href = '/get?ref=' + encodeURIComponent(r.slice(0, 30)); }); }
 // On computers, the second button tries Pip on your own app (the bookmark section). Phones keep the free builder.
 if (!matchMedia('(pointer: coarse)').matches) document.querySelectorAll('.try-cta').forEach(a => { a.textContent = 'Try it on your app'; a.href = '#try'; });
 // "Try Pip here": a bookmark that loads Pip onto whatever page you're on
