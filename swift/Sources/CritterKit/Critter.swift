@@ -281,7 +281,8 @@ public struct CritterConfiguration: Sendable {
     public var size: CGFloat
     public var greets: Bool
     public var greeting: String?
-    /// React to text fields, passwords, the keyboard and coming back to the app.
+    /// React by itself: typing (eyes follow the caret), passwords, the keyboard, coming back to the app,
+    /// screenshots, losing and regaining the connection, and error alerts your app shows.
     public var autopilot: Bool
     /// Let people tap a small close button to put Critter away.
     public var hideable: Bool

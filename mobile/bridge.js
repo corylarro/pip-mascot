@@ -95,6 +95,8 @@
     say: function (t, ms) { if (el) el.say(t, { hold: ms || 2400 }); },
     lookAt: function (x, y) { if (el) el.lookAt(x, y); },
     cover: function (on) { if (el) el.cover(!!on); },
+    // A key was typed in the app: glance at the caret and give a tiny bounce, like the web autopilot does
+    typing: function (x, y) { if (!el || !el._m) return; if (x != null) el.lookAt(x, y); if (el._m.bump) el._m.bump(); },
     goTo: function (r, opts) { if (el && el.goTo) return el.goTo(stand(r), opts || {}); },
     home: function () { if (el && el.home) el.home(); },
     tour: function (steps, done) {
