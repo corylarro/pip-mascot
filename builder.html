@@ -1043,10 +1043,11 @@ function definePipElement(engine,defaultConfig,painted,origin){
       offs.push(()=>{XP.open=oo;XP.send=os;delete XP.__pipOpen})}
 
     /* forms */
-    let invalids=[],invT=null,typedAt=0,triedAt=0;const gTyped=()=>typedAt,gTried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0);
+    let invalids=[],invT=null,typedAt=0,triedAt=0;const gTried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0),
+      fixing=()=>typedAt>gTried()&&Date.now()-typedAt<2500;   // typed since the last submit try: they're working on it, so wait
     // Some sites ask the browser to check a field on every keystroke, which fires the same 'invalid' event as a failed submit.
     // Only a real try counts: a submit-style click or Enter just before, and not mid-typing.
-    on(document,'invalid',e=>{if(Date.now()-gTyped()<2500&&Date.now()-gTried()>1500)return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
+    on(document,'invalid',e=>{if(fixing())return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
       lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
     on(document,'submit',e=>{const f=e.target;lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
 
@@ -1062,9 +1063,8 @@ function definePipElement(engine,defaultConfig,painted,origin){
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
     // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
     on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')triedAt=Date.now()},true);
-    const tried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0);
     const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
-      if(fresh.length&&Date.now()-typedAt<2500&&Date.now()-tried()>8000)return;   // just typing: let them finish
+      if(fresh.length&&fixing())return;   // typing since the last try: let them finish (a slow server error after a try still shows)
       showAlerts(fresh)};
     // A submit-looking tap while errors are still on screen: if nothing new appears, point at the ones that are still there
     let againT=null,againAt=0;
