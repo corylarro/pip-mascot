@@ -18,6 +18,7 @@ public enum Critter {
     public typealias Configuration = CritterConfiguration
     public typealias Season = CritterSeason
     public typealias GlideDirection = CritterGlideDirection
+    public typealias Autopilot = CritterAutopilotOptions
 
     /// Called when Critter finishes loading, is tapped, hidden, shown, or changes state.
     public static var onEvent: ((Event) -> Void)?
@@ -28,7 +29,8 @@ public enum Critter {
     public static func start(_ configuration: Configuration = Configuration()) {
         CritterOverlay.log("starting (\(configuration.mascotID.map { "painted " + $0 } ?? "drawn mascot"))")
         CritterOverlay.shared.start(configuration)
-        if configuration.autopilot { CritterAutopilot.shared.start() } else { CritterAutopilot.shared.stop() }
+        CritterAutopilot.shared.options = configuration.autopilot
+        if configuration.autopilot.isEmpty { CritterAutopilot.shared.stop() } else { CritterAutopilot.shared.start() }
     }
 
     public static func stop() {
@@ -244,6 +246,35 @@ public enum Critter {
 
 // MARK: - Types
 
+/// The kinds of things autopilot reacts to. Same names as the web `autopilot` attribute.
+/// Still accepts `true` and `false`, so `autopilot: true` keeps working.
+public struct CritterAutopilotOptions: OptionSet, Sendable, ExpressibleByBooleanLiteral {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public init(booleanLiteral value: Bool) { self = value ? .all : [] }
+
+    /// Eyes follow typing, covers its eyes for passwords, stays above the keyboard.
+    public static let typing = CritterAutopilotOptions(rawValue: 1 << 0)
+    /// Looks upset at error alerts your app shows ("Couldn't save").
+    public static let problems = CritterAutopilotOptions(rawValue: 1 << 3)
+    /// Losing the connection and getting it back.
+    public static let connection = CritterAutopilotOptions(rawValue: 1 << 4)
+    /// Waves when someone comes back to the app after a while.
+    public static let welcome = CritterAutopilotOptions(rawValue: 1 << 6)
+    /// Small touches, like posing for screenshots.
+    public static let extras = CritterAutopilotOptions(rawValue: 1 << 7)
+
+    public static let all: CritterAutopilotOptions = [.typing, .problems, .connection, .welcome, .extras]
+    /// Helpful, never chatty.
+    public static let minimal: CritterAutopilotOptions = [.typing, .connection]
+
+    /// From the switch names the web and the My mascot page use. Names that only apply on the web are skipped.
+    init(names: [String]) {
+        let map: [String: CritterAutopilotOptions] = ["typing": .typing, "problems": .problems, "connection": .connection, "welcome": .welcome, "extras": .extras]
+        self = names.reduce(into: []) { set, name in if let o = map[name] { set.insert(o) } }
+    }
+}
+
 public enum CritterGlideDirection: String, Sendable {
     case across, left, right, center
 }
@@ -281,9 +312,10 @@ public struct CritterConfiguration: Sendable {
     public var size: CGFloat
     public var greets: Bool
     public var greeting: String?
-    /// React by itself: typing (eyes follow the caret), passwords, the keyboard, coming back to the app,
-    /// screenshots, losing and regaining the connection, and error alerts your app shows.
-    public var autopilot: Bool
+    /// What Critter reacts to by itself. `true` (everything, the default), `false` (nothing),
+    /// `.minimal` (typing and the connection), or pick: `[.typing, .welcome]`, `.all.subtracting(.extras)`.
+    /// With everything on, the switches saved on your My mascot page decide; a narrower choice here always wins.
+    public var autopilot: CritterAutopilotOptions
     /// Let people tap a small close button to put Critter away.
     public var hideable: Bool
     /// Seconds of quiet before Critter dozes off. 0 keeps it awake.
@@ -297,7 +329,7 @@ public struct CritterConfiguration: Sendable {
                 size: CGFloat = 104,
                 greets: Bool = true,
                 greeting: String? = nil,
-                autopilot: Bool = true,
+                autopilot: CritterAutopilotOptions = .all,
                 hideable: Bool = true,
                 sleepAfter: TimeInterval = 30,
                 seasonal: Bool = false) {

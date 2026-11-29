@@ -1058,7 +1058,7 @@ var paintedEngine=PipPaintedEngine();
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
       else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);
@@ -1191,7 +1191,7 @@ var paintedEngine=PipPaintedEngine();
       // pick up moments (and poses) added on the mascot's page when someone comes back to the tab, at most once every 20s
       let lastFetch=Date.now(),pending=null;const api=this.getAttribute('api')||origin;
       const refresh=(gap=20000)=>{if(typeof gap!=='number')gap=20000;if(document.hidden||pending||Date.now()-lastFetch<gap)return false;lastFetch=Date.now();
-        pending=fetch(`${api}/api/mascot?id=${encodeURIComponent(mid)}&r=${Math.floor(Date.now()/15000)}`).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;if(Array.isArray(d.rules))this._rules=d.rules;
+        pending=fetch(`${api}/api/mascot?id=${encodeURIComponent(mid)}&r=${Math.floor(Date.now()/15000)}`).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;if(Array.isArray(d.rules))this._rules=d.rules;if('reacts' in d)this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;
           const rig=this._m&&this._m.rig,have=rig&&rig.poses||{};if(rig&&painted&&painted.loadPoses&&Array.isArray(d.poses))(rig.poseRoles=Object.fromEntries(d.poses.filter(p=>p.role).map(p=>[p.role,p.name])),painted.loadPoses(rig,{only:true,atlasMeta:d.atlasMeta,poses:d.poses.filter(p=>!have[p.name])}))}).catch(()=>{}).finally(()=>{pending=null});return true};
       document.addEventListener('visibilitychange',refresh);addEventListener('focus',refresh);
       this._rulesStop=()=>{clearInterval(iv);clearTimeout(q);document.removeEventListener('click',click,true);mo&&mo.disconnect();document.removeEventListener('visibilitychange',refresh);removeEventListener('focus',refresh)}}
@@ -1274,6 +1274,9 @@ var paintedEngine=PipPaintedEngine();
       return best}
     // Phones: hop onto the focused field so the keyboard doesn't hide the mascot
     // Switch between floating over the screen (fixed) and riding along with the page (absolute), keeping the same spot
+    // Which kinds of reactions autopilot uses. autopilot (all) | autopilot="minimal" | autopilot="forms typing" (only these) | autopilot="-extras -nudges" (all but these).
+    // A plain autopilot attribute follows the switches saved on the My mascot page; a value written in code always wins.
+    reacts(k){const v=(this.getAttribute('autopilot')||'').trim().toLowerCase();if(this._reactsKey!==v+'|'+(this._remoteReacts||'')){this._reactsKey=v+'|'+(this._remoteReacts||'');this._reactSet=parseReacts(v,this._remoteReacts)}return this._reactSet.has(k)}
     // Stop drawing while the mascot is scrolled out of view (inline mascots on long pages)
     _watchView(){if(this._vio||typeof IntersectionObserver==='undefined')return;this._vio=new IntersectionObserver(es=>{const g=this._m&&(this._m.rig||this._m);if(g)g.paused=!es[es.length-1].isIntersecting});this._vio.observe(this)}
     _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.setProperty('position',abs?'absolute':'fixed','important');this._setPos(p[0],p[1])}
@@ -1374,10 +1377,18 @@ var paintedEngine=PipPaintedEngine();
     get state(){return this._m?this._m.state:null}
   }
 
-  /* Autopilot: watches the page and reacts with zero setup. */
+  /* Autopilot switches */
+  const REACTS=['typing','forms','requests','problems','connection','nudges','welcome','extras'],PRESETS={all:REACTS,minimal:['typing','forms','connection'],none:[]};
+  function parseReacts(v,remote){const t=String(v||'').split(/[\s,]+/).filter(Boolean);
+    if(!t.length)return new Set(Array.isArray(remote)?remote.filter(k=>REACTS.includes(k)):REACTS);
+    const adds=t.filter(x=>x[0]!=='-'),set=new Set(adds.length?[]:REACTS);
+    for(const x of adds){(PRESETS[x]||(REACTS.includes(x)?[x]:[])).forEach(k=>set.add(k))}
+    for(const x of t)if(x[0]==='-')set.delete(x.slice(1));return set}
+/* Autopilot: watches the page and reacts with zero setup. */
   function autopilot(host){
     const offs=[],on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);offs.push(()=>t.removeEventListener(ev,fn,o))};
     const M=()=>host._m,mine=e=>!!(e.composedPath&&e.composedPath().includes(host));
+    const ok=k=>host.reacts(k);   // each kind of reaction can be switched off (autopilot="minimal", autopilot="-extras", or the My mascot page)
     const log=(signal,action)=>host.dispatchEvent(new CustomEvent('pip:autopilot',{detail:{signal,action,time:Date.now()}}));
     const short=u=>{try{return new URL(u,location.href).pathname}catch(e){return String(u).slice(0,40)}};
     const label=el=>{try{return ((el.labels&&el.labels[0]&&el.labels[0].textContent)||el.getAttribute('aria-label')||el.name||el.placeholder||el.type||'field').trim().slice(0,40)}catch(e){return 'field'}};
@@ -1389,7 +1400,7 @@ var paintedEngine=PipPaintedEngine();
     // Only requests someone just caused count (a tap, a submit, Enter). Background traffic (analytics, polling, prefetch) and trackers never make Pip react.
     on(document,'pointerdown',()=>{userAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'||e.key===' ')userAt=Date.now()},true);on(document,'submit',()=>{userAt=Date.now()},true);
     const TRACK=/(google-analytics|googletagmanager|doubleclick|googlesyndication|segment\.(io|com)|posthog|mixpanel|amplitude|hotjar|sentry|datadoghq|browser-intake|intercom|facebook\.(com|net)\/tr|connect\.facebook|clarity\.ms|plausible|_vercel\/(insights|speed-insights)|fullstory|logrocket|launchdarkly|statsig|heap(analytics)?\.|rudderstack|cloudflareinsights|bugsnag|newrelic|nr-data|mouseflow|crisp\.chat|tawk|hubspot|hs-analytics|clearbit|optimizely|growthbook|umami|pirsch|fathom|matomo|piwik|tiktok|snapchat|linkedin\.com\/(li|px)|ads-twitter|reddit\.com\/(rp|pixel)|bat\.bing|stripe\.com\/(b|6)|m\.stripe|r\.stripe)/i;
-    const counts=url=>!TRACK.test(url)&&Date.now()-userAt<2500;
+    const counts=url=>ok('requests')&&!TRACK.test(url)&&Date.now()-userAt<2500;
     const begin=(method,url)=>{pending++;lastReq={method,url};
       if(pending===1){clearTimeout(thinkT);thinkT=setTimeout(()=>{const m=M();if(pending>0&&m&&(m.state==='idle'||m.state==='sleeping')){m.setState('thinking');thinking=true;log(`Waiting on ${method} ${short(url)}`,'thinking')}},350)}};
     const end=(method,url,err)=>{pending=Math.max(0,pending-1);if(err==='abort'){}else if(err!=null){if(!batchErr)batchErr={method,url,err}}else if(method!=='GET')batchWrite=true;
@@ -1422,7 +1433,7 @@ var paintedEngine=PipPaintedEngine();
       fixing=()=>typedAt>gTried()&&Date.now()-typedAt<2500;   // typed since the last submit try: they're working on it, so wait
     // Some sites ask the browser to check a field on every keystroke, which fires the same 'invalid' event as a failed submit.
     // Only a real try counts: a submit-style click or Enter just before, and not mid-typing.
-    on(document,'invalid',e=>{if(fixing())return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];const m=M();if(!el||!m){invalids=[];return}
+    on(document,'invalid',e=>{if(fixing()||!ok('forms'))return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];const m=M();if(!el||!m){invalids=[];return}
       const more=new Set(invalids).size-1;invalids=[];
       lastAlert=Date.now();log(`Form check failed: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');m.react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},40)},true);
     on(document,'submit',e=>{const f=e.target;if(Date.now()-triedAt>300){triedAt=Date.now();softAfterTry()}lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
@@ -1439,7 +1450,7 @@ var paintedEngine=PipPaintedEngine();
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
     // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
     on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){triedAt=Date.now();softAfterTry()}},true);
-    const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
+    const scan=()=>{if(!ok('forms'))return;const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
       if(fresh.length&&fixing())return;   // typing since the last try: let them finish (a slow server error after a try still shows)
       showAlerts(fresh)};
     // Many sites check forms with their own code: they mark fields (aria-invalid, an "is-invalid"/"error" class) and print plain red text, with no alert role.
@@ -1466,7 +1477,7 @@ var paintedEngine=PipPaintedEngine();
         for(const id of ids){const d=document.getElementById(id);if(d&&shown(d)){const t=(d.innerText||'').trim();if(t&&t.length<=160&&(texts.includes(d)||id===el.getAttribute('aria-errormessage')||/error|invalid/i.test(id+d.className)))return t}}
         const r=el.getBoundingClientRect();let best=null,bd=1e9;for(const d of texts){const q=d.getBoundingClientRect(),dy=q.top>=r.top-4?q.top-r.bottom:1e9,dx=Math.abs(q.left-r.left);
           const dist=dy>=-r.height&&dy<140?Math.max(dy,0)+dx*.3:1e9;if(dist<bd){bd=dist;best=d}}return best?(best.innerText||'').trim():''};
-    const softCheck=()=>{if(!M()||fixing()||lastAlert>gTried())return false;const texts=errTexts().filter(el=>preTexts.get(el)!==(el.innerText||'').trim()),fields=badFields().sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+    const softCheck=()=>{if(!ok('forms')||!M()||fixing()||lastAlert>gTried())return false;const texts=errTexts().filter(el=>preTexts.get(el)!==(el.innerText||'').trim()),fields=badFields().sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
       if(!fields.length&&!texts.length)return false;
       if(fields.length){const el=fields[0],t=msgFor(el,texts)||el.validationMessage||'This one needs a look.',more=Math.max(fields.length,texts.length)-1;
         lastAlert=Date.now();log(`Field marked invalid: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');M().react('error',2400);host.goTo(el,{text:t.slice(0,110)+(more>0?` (and ${more} more)`:'')});return true}
@@ -1476,7 +1487,7 @@ var paintedEngine=PipPaintedEngine();
     let againT=null,againAt=0;
     on(document,'click',e=>{const t0=(e.composedPath&&e.composedPath()[0])||e.target,b=t0&&t0.closest&&t0.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
       if(!(b.type==='submit'||b.form||/sign|log ?in|submit|continue|save|create|join|send|next|pay|buy|register/i.test(b.textContent||'')))return;
-      triedAt=Date.now();softAfterTry();const before=Date.now();clearTimeout(againT);
+      triedAt=Date.now();if(!ok('forms'))return;softAfterTry();const before=Date.now();clearTimeout(againT);
       // The browser blocked a submit for a missing field it can't report to us (inside a web component): find it ourselves
       if(b.form&&b.type==='submit'&&!b.form.noValidate)setTimeout(()=>{if(lastAlert>before||!M())return;let inv=[];try{inv=[...b.form.querySelectorAll(':invalid')].filter(n=>n.matches(FIELD))}catch(er){}
         if(!inv.length)return;const el=inv[0],more=inv.length-1;lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');M().react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},120);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
@@ -1487,9 +1498,9 @@ var paintedEngine=PipPaintedEngine();
     /* text fields: eyes follow typing, password = cover eyes */
     const isField=el=>el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')&&!/^(checkbox|radio|button|submit|reset|range|color|file|hidden)$/i.test(el.type||'');
     const secret=el=>el&&(el.__pipSecret||(el.type==='password'&&(el.__pipSecret=true)));
-    const sync=()=>{const m=M(),a=document.activeElement;if(!m)return;if(a&&isField(a)&&secret(a))m.cover(true,a.type!=='password');else m.cover(false)};
-    on(document,'focusin',e=>{const el=e.target,m=M();if(!m||mine(e)||!isField(el))return;m.focusEl=el;sync();m.lookAtCaret(el)},true);
-    on(document,'input',e=>{const el=e.target,m=M();if(!m||!isField(el)||m.focusEl!==el)return;m.lookAtCaret(el);m.bump();sync()},true);
+    const sync=()=>{const m=M(),a=document.activeElement;if(!m)return;if(ok('typing')&&a&&isField(a)&&secret(a))m.cover(true,a.type!=='password');else m.cover(false)};
+    on(document,'focusin',e=>{const el=e.target,m=M();if(!m||mine(e)||!isField(el)||!ok('typing'))return;m.focusEl=el;sync();m.lookAtCaret(el)},true);
+    on(document,'input',e=>{const el=e.target,m=M();if(!m||!isField(el)||m.focusEl!==el||!ok('typing'))return;m.lookAtCaret(el);m.bump();sync()},true);
     on(document,'focusout',e=>{const m=M();if(!m||m.focusEl!==e.target)return;m.focusEl=null;setTimeout(sync,0)},true);
     // Phones: when the on-screen keyboard is up, sit on top of it (one steady spot) and watch whichever field is being typed in
     const coarse=matchMedia('(pointer: coarse)').matches,VV=window.visualViewport;let kbT=0,onKb=false;
@@ -1500,7 +1511,7 @@ var paintedEngine=PipPaintedEngine();
       const busy=()=>Date.now()-(host._goAt||0)<3800;
       host._kbSpot=()=>onKb&&kbUp()?spot():null;
       const follow=()=>{if(!onKb||host._walking||busy()||host._hiddenByUser)return;const p=spot();host._setPos(p[0],p[1])};
-      const sitOnKb=()=>{if(!isField(document.activeElement)||!kbUp()||!host._m)return;
+      const sitOnKb=()=>{if(!ok('typing')||!isField(document.activeElement)||!kbUp()||!host._m)return;
         if(onKb)return follow();onKb=true;if(busy())return;clearTimeout(host._homeT);if(host._abs)host._setAbs(false);
         const p=spot();host.walkTo(p[0],p[1],{ms:360}).then(follow)};
       const leave=()=>{if(!onKb)return;onKb=false;if(!busy())host.home()};
@@ -1514,7 +1525,7 @@ var paintedEngine=PipPaintedEngine();
     on(document,'click',e=>{if(mine(e))return;const n=Date.now(),btn=e.target&&e.target.closest&&e.target.closest('button,[role=button],a,input[type=submit]');
       if(btn)lastClick={t:n,btn};setTimeout(sync,0);
       clicks=clicks.filter(c=>n-c.t<1100&&Math.hypot(c.x-e.clientX,c.y-e.clientY)<70);clicks.push({t:n,x:e.clientX,y:e.clientY});
-      if(clicks.length>=4&&M()){clicks=[];log('Rage clicks detected','confused');M().react('confused',2800);
+      if(clicks.length>=4&&M()&&ok('problems')){clicks=[];log('Rage clicks detected','confused');M().react('confused',2800);
         host.goTo(btn||e.target,{text:pick(['Whoa, easy! Is that one stuck?','Something not working? I saw that.','Deep breaths. Want me to report it?'])})}},true);
 
     /* half-filled forms: a gentle nudge on exit intent (mouse heading for the tab bar) or after a long pause */
@@ -1523,7 +1534,7 @@ var paintedEngine=PipPaintedEngine();
     const unfinished=()=>{for(const f of touched){if(!f.isConnected){touched.delete(f);continue}
       const fields=[...f.querySelectorAll('input,select,textarea')].filter(i=>!['hidden','submit','button','checkbox','radio'].includes(i.type)&&!i.disabled&&i.offsetParent!==null);
       const empty=fields.filter(i=>!String(i.value||'').trim()),filled=fields.length-empty.length;if(filled>0&&(empty.length||fields.length))return {f,empty,left:empty.length}}return null};
-    const nudge=why=>{const m=M(),u=unfinished();if(!m||!u||host._hiddenByUser||Date.now()-nudgeAt<60000||Date.now()-((lastSubmit&&lastSubmit.t)||0)<5000)return;nudgeAt=Date.now();
+    const nudge=why=>{const m=M(),u=unfinished();if(!ok('nudges')||!m||!u||host._hiddenByUser||Date.now()-nudgeAt<60000||Date.now()-((lastSubmit&&lastSubmit.t)||0)<5000)return;nudgeAt=Date.now();
       const target=u.empty[0]||u.f.querySelector('[type=submit],button:not([type])')||u.f;log(`Half-filled form (${why})`,'nudge');
       host.goTo(target,{text:u.left===1?'Almost done, just one more!':u.left?`Almost there! ${u.left} more to go.`:'Don’t forget to hit send!'})};
     on(document,'input',e=>{const f=formOf(e.target);if(!f||mine(e))return;touched.add(f);clearTimeout(nudgeT);nudgeT=setTimeout(()=>nudge('paused'),25000)},true);
@@ -1532,19 +1543,19 @@ var paintedEngine=PipPaintedEngine();
 
     /* tab switch, connection, crashes, copy */
     let hiddenAt=0;
-    on(document,'visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const m=M();
+    on(document,'visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const m=M();if(!ok('welcome')){hiddenAt=0;return}
       if(hiddenAt&&m&&Date.now()-hiddenAt>2500){const s=Math.round((Date.now()-hiddenAt)/1000);log(`You came back after ${s}s away`,'wave');
         m.react('wave',2200);m.say(s>60?'There you are! I missed you.':pick(['Welcome back!','Oh hi, you’re back!']),{hold:1800})}hiddenAt=0});
-    on(window,'offline',()=>{const m=M();if(!m)return;log('Internet connection lost','error');m.react('error',3200);m.say('We’re offline. I’ll wait right here.',{hold:2800})});
-    on(window,'online',()=>{const m=M();if(!m)return;log('Back online','success');m.react('success',1800);m.say('We’re back online!',{hold:1600})});
+    on(window,'offline',()=>{const m=M();if(!m||!ok('connection'))return;log('Internet connection lost','error');m.react('error',3200);m.say('We’re offline. I’ll wait right here.',{hold:2800})});
+    on(window,'online',()=>{const m=M();if(!m||!ok('connection'))return;log('Back online','success');m.react('success',1800);m.say('We’re back online!',{hold:1600})});
     // Only the page's own errors right after someone did something. Extensions, ad scripts, cross-origin "Script error.", ResizeObserver noise and cancelled requests are ignored, and Pip says it at most once a minute.
     let crashAt=0;const NOISE=/^(script error\.?)?$|ResizeObserver|abort|cancel|Load failed|NetworkError|Failed to fetch|chrome-extension|moz-extension|safari-(web-)?extension|Non-Error promise rejection/i;
     const crash=(msg,file)=>{const m=M();if(!m)return;msg=String(msg||'');
       if(NOISE.test(msg)||(file&&(/^(chrome|moz|safari(-web)?)-extension:/.test(file)||(()=>{try{return new URL(file,location.href).origin!==location.origin}catch(e){return false}})())))return;
-      if(Date.now()-userAt>5000||Date.now()-crashAt<60000)return;crashAt=Date.now();log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
+      if(!ok('problems')||Date.now()-userAt>5000||Date.now()-crashAt<60000)return;crashAt=Date.now();log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
     on(window,'error',e=>{if(e&&e.target&&e.target!==window)return;crash(e&&e.message,e&&e.filename)});
     on(window,'unhandledrejection',e=>{const r=e&&e.reason;if(!r||r.name==='AbortError'||!(r instanceof Error))return;crash(r.message)});
-    on(document,'copy',e=>{const m=M();if(!m||mine(e))return;log('Text copied','love');m.react('love',1400);m.say('Copied!',{hold:900})});
+    on(document,'copy',e=>{const m=M();if(!m||mine(e)||!ok('extras'))return;log('Text copied','love');m.react('love',1400);m.say('Copied!',{hold:900})});
     on(window,'scroll',()=>{if(!host._docked&&!host._walking&&Date.now()-(host._goAt||0)>1200)host.home()},{passive:true});
     log('Autopilot is on and watching this page','wave');
     return ()=>{offs.forEach(f=>f());clearTimeout(thinkT);clearTimeout(invT);clearTimeout(scanT)};

@@ -92,6 +92,16 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 @media (max-width:520px){.packs{grid-template-columns:1fr}}.hint a{color:var(--ink);font-weight:600}
 .auto{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .auto li{position:relative;padding-left:26px}
+.auto.sws li{padding-left:0}.auto.sws li::before{display:none}
+.sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:38px;height:22px;border-radius:999px;border:2px solid var(--ink);background:var(--haze);position:relative;margin:1px 0 0;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.sw input:checked{background:var(--sprout)}.sw input:checked::after{transform:translateX(16px)}
+.sw input:disabled{cursor:default}.sw input:disabled+span{color:var(--ink)}
+.sw input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.linkbtn{font:inherit;font-weight:700;color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#autoSaved{margin-left:6px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.sw input,.sw input::after{transition:none}}
 .auto li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:6px;border-left:2.5px solid var(--sprout);border-bottom:2.5px solid var(--sprout);transform:rotate(-45deg)}
 .moments{margin:0;padding:0;list-style:none}
 .moments li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -158,9 +168,10 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 
         <section class="step" aria-labelledby="s2">
           <h2 id="s2"><b>2</b>What it does on its own</h2>
-          <p class="sub">No extra code. Once it’s installed, it notices these by itself:</p>
+          <p class="sub">No extra code. Once it’s installed, it notices these by itself. Switch off anything you don’t want.</p>
           <div class="tabs plat" role="group" aria-label="Platform"><button data-p="web" aria-pressed="true">Website</button><button data-p="ios" aria-pressed="false">iPhone app</button></div>
           <ul class="auto" id="auto"></ul>
+          <p class="hint" id="autoPick" hidden>Quick picks: <button type="button" class="linkbtn" data-preset="all">Everything</button> · <button type="button" class="linkbtn" data-preset="minimal">Minimal</button> <span id="autoSaved" aria-live="polite"></span></p>
           <p class="hint" id="autoHint"></p>
         </section>
 
@@ -352,7 +363,7 @@ document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', (
 function setPlat(p) { plat = p; document.querySelectorAll('[data-p]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.p === p))); renderPlat(); if (cur) loadPoses(); }
 document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => setPlat(b.dataset.p)));
 function renderPlat() {
-  $('auto').innerHTML = CK.AUTO[plat].map(t => `<li>${esc(t)}</li>`).join('');
+  renderAuto();
   $('autoHint').textContent = plat === 'ios' ? 'Saves, errors and pointing at fields take one line each on iPhone, like Critter.watch(success: "Saved!") { … } and Critter.point(at: "email", say: "…").' : '';
   $('moments').innerHTML = CK.MOMENTS.map((x, i) => `<li><b>${esc(x.name)}</b><span>${esc(x.desc)}</span><button type="button" data-i="${i}">Preview</button><code>${esc(x[plat])}</code></li>`).join('');
   $('moments').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const x = CK.MOMENTS[b.dataset.i]; if (pip && pip.moment) pip.moment(x.m, x.o || {}); toStage(); }));
@@ -393,6 +404,33 @@ async function checkLive(first) {
 }
 $('recheck').addEventListener('click', () => checkLive(true));
 
+// Autopilot switches. reacts = null means everything on (the default).
+let reacts = null;
+const isOn = k => !reacts || reacts.includes(k);
+function renderAuto() {
+  const A = CK.AUTO, edit = !!key && !!cur, ul = $('auto');
+  ul.classList.toggle('sws', edit);
+  ul.innerHTML = A.switches.filter(x => x[plat]).map(x => edit
+    ? `<li><label class="sw"><input type="checkbox" role="switch" data-k="${x.k}" ${isOn(x.k) ? 'checked' : ''}><span>${esc(x[plat])}</span></label></li>`
+    : (isOn(x.k) ? `<li>${esc(x[plat])}</li>` : '')).join('') + (edit ? '' : `<li>${esc(A.always[plat])}</li>`);
+  $('autoPick').hidden = !edit;
+  ul.querySelectorAll('input[data-k]').forEach(i => i.addEventListener('change', () => {
+    const on = A.switches.map(x => x.k).filter(k => k === i.dataset.k ? i.checked : isOn(k));
+    saveReacts(on.length === A.switches.length ? null : on);
+  }));
+}
+async function saveReacts(list) {
+  const before = reacts; reacts = list; renderAuto(); $('autoSaved').textContent = 'Saving…';
+  try {
+    const r = await fetch('/api/mascot?id=' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-pip-pass': key }, body: JSON.stringify({ reacts: list }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Couldn’t save. Try again.');
+    reacts = j.reacts ?? null; renderAuto();
+    $('autoSaved').textContent = plat === 'ios' ? 'Saved. Your app picks it up next time it opens.' : 'Saved. Your site picks it up within a minute.';
+  } catch (e) { reacts = before; renderAuto(); $('autoSaved').textContent = e.message; }
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => saveReacts(b.dataset.preset === 'all' ? null : CK.AUTO.minimal.slice())));
+
 // No-code moments
 let rules = [], canEdit = false;
 const WHEN = { visit: ['someone visits', '/thank-you  (use * for any, like /blog/*)'], click: ['someone taps', 'Button or link text, like Upgrade'], text: ['these words appear', 'Words on the page, like Order confirmed'] };
@@ -422,7 +460,7 @@ let freshP = null;
 async function loadRules() {
   rules = []; canEdit = !!key; renderRules(); $('ruleForm').hidden = !canEdit;
   $('rulesHint').textContent = canEdit ? '' : 'Sign in with your key to add moments here.';
-  const d = await (freshP = fresh()); if (d) { rules = d.rules || []; renderRules(); }
+  const d = await (freshP = fresh()); if (d) { rules = d.rules || []; renderRules(); reacts = Array.isArray(d.reacts) ? d.reacts : null; renderAuto(); }
 }
 async function saveRules(list) {
   $('rErr').textContent = '';
