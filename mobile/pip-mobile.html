@@ -338,6 +338,8 @@ class Mascot{
       if(Math.random()<.12)this.hop(110)}
     if(this.sleepAfter&&this.state==='idle'&&!this.focusEl&&!this.coverOn&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping','auto')}
   _frame(now){
+    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
+    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,g=this.g,E=this.E;
     const S=STATES[this.state],tg=Object.assign({},BASE,S),sleeping=this.state==='sleeping',cover=this.coverOn&&!sleeping;
     if(cover)Object.assign(tg,{curve:this.peekOn?.75:.35,blush:.95,browY:-3});
@@ -679,6 +681,8 @@ class PaintRig{
     if(this.state==='idle'&&!this.focusEl&&now>this.idleLook&&now-this.lastPointer>3500&&now>this.nextGlance){this.look=[(Math.random()-.5)*1.4,(Math.random()-.5)*.8];this.nextGlance=now+1800+Math.random()*2500}
     if(this.base&&this.sleepAfter&&this.state==='idle'&&!this.cover&&!this.focusEl&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping')}
   _frame(now){
+    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
+    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;
     if(this.state==='confused'&&!P0.confused)this.s.worried.t=.5;
@@ -1059,7 +1063,7 @@ var paintedEngine=PipPaintedEngine();
       if(isPainted){const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
           .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
-      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}
+      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);
       // Visitors can hide a floating mascot; the choice is remembered on this site. Opt out with the no-hide attribute.
@@ -1079,7 +1083,7 @@ var paintedEngine=PipPaintedEngine();
       if(this._float){
         // With a home spot on the page, ride along with the page (absolute) so scrolling never lags; otherwise float over the screen (fixed).
         this._abs=!!this._anchor;
-        Object.assign(this.style,{position:this._abs?'absolute':'fixed',left:'0',top:'0',margin:'0',zIndex:'2147483000',visibility:'hidden'});
+        Object.assign(this.style,{position:this._abs?'absolute':'fixed',left:'0',top:'0',margin:'0',zIndex:'2147483000',visibility:'hidden'});this._pin();
         this._pos=[0,0];this._docked=true;
         if(!this._anchor){this._applySize();this.toggleAttribute('data-left',this._place().h==='left')}
         this._onResize=()=>{if(!this._anchor){this._applySize();this._avoidCheck(true)}if(this._docked&&!this._walking){const d=this._dock();this._setPos(d[0],d[1])}};addEventListener('resize',this._onResize);
@@ -1094,7 +1098,7 @@ var paintedEngine=PipPaintedEngine();
       }else setTimeout(greet,500);
       if(this.hasAttribute('autopilot'))this._ap=autopilot(this);
     }
-    disconnectedCallback(){clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
+    disconnectedCallback(){if(this._vio){this._vio.disconnect();this._vio=null}clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
       clearInterval(this._avT);if(this._onResize){removeEventListener('resize',this._onResize);removeEventListener('scroll',this._onResize)}if(this._aro)this._aro.disconnect();clearTimeout(this._homeT);this._walkTok=(this._walkTok||0)+1}
     _season(){if(this._seasonStop){this._seasonStop();this._seasonStop=null}const cv=this.shadowRoot&&this.shadowRoot.querySelector('.season');if(!cv)return;
       // off unless asked for: seasonal (or seasonal="auto") picks by date, seasonal="snow" etc. forces one
@@ -1120,7 +1124,7 @@ var paintedEngine=PipPaintedEngine();
           const hits=document.elementsFromPoint(r.left+r.width/2,r.top+r.height*.55),i=hits.indexOf(this);
           if(i>0){let o=hits[0];while(o.parentElement&&o.parentElement!==document.body&&getComputedStyle(o).position!=='fixed')o=o.parentElement;this._occ=o}}}
         if(this._occ)list.push(this._occ)}catch(e){return}
-      if(list.length){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'})}
+      if(list.length){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'});this._pin()}
         const was=this._modalOn||[];   // something new opened on top: step back in front of it
         if(list.length!==was.length||list.some((n,i)=>n!==was[i])){this._modalOn=list;if(list.some(n=>!was.includes(n))||!this.matches(':popover-open'))try{if(this.matches(':popover-open'))this.hidePopover();this.showPopover()}catch(e){}}}
       else if(this._modalOn){this._modalOn=null;try{this.hidePopover()}catch(e){}this.removeAttribute('popover')}}
@@ -1144,7 +1148,10 @@ var paintedEngine=PipPaintedEngine();
       const r=p.getBoundingClientRect();return [r.left+p.clientLeft,r.top+p.clientTop]}
     get _pos(){const o=this._origin(),r=this._rel||[0,0];return [r[0]+o[0],r[1]+o[1]]}
     set _pos(v){const o=this._origin();this._rel=[v[0]-o[0],v[1]-o[1]]}
-    _setPos(x,y){this._pos=[x,y];this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
+    // Sites sometimes force styles on every element (*{position:relative!important}). Inline !important beats that, so Pip's placement always holds.
+    _pin(){if(!this._float)return;for(const p of ['position','left','top','right','bottom','margin','z-index','inset','border','padding','background','overflow','max-width','max-height']){const v=this.style.getPropertyValue(p);if(v)this.style.setProperty(p,v,'important')}
+      this.style.setProperty('transition','none','important');this.style.setProperty('animation','none','important')}
+    _setPos(x,y){this._pos=[x,y];if(this._float)this.style.setProperty('transform',`translate(${this._rel[0]}px,${this._rel[1]}px)`,'important');else this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
     _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
       b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
     // entrance: falls in from above the screen and lands with a squash and a puff of dust
@@ -1206,7 +1213,7 @@ var paintedEngine=PipPaintedEngine();
       if(hopper){const sz=this._size?this._size()[1]:120;n=Math.max(2,Math.round(dist/Math.max(70,sz*.7)));ms=clamp(n*175,380,1300);hh=clamp(sz*.1,7,17)}
       return new Promise(res=>{const t0=performance.now();let lastHop=-1e9;
         const step=now=>{if(tok!==this._walkTok||!this._m){this._walking=false;if(gait&&m.walkStop)m.walkStop();return res()}
-          const p=clamp((now-t0)/ms,0,1);let e,yo=0;
+          const p=clamp((now-t0)/ms,0,1);let e,yo=0;{const g=m.rig||m;g._movingAt=now}
           if(hopper){const f=p*n,i=Math.min(Math.floor(f),n-1),q=f-i;e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;e=.35*p+.65*e;yo=-Math.sin(q*Math.PI)*hh*(i===0||i===n-1?.75:1);m.stepPhase(i,q)}
           else e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
           this._setPos(x0+(x-x0)*e,y0+(y-y0)*e+yo);
@@ -1271,7 +1278,9 @@ var paintedEngine=PipPaintedEngine();
       return best}
     // Phones: hop onto the focused field so the keyboard doesn't hide the mascot
     // Switch between floating over the screen (fixed) and riding along with the page (absolute), keeping the same spot
-    _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.position=abs?'absolute':'fixed';this._setPos(p[0],p[1])}
+    // Stop drawing while the mascot is scrolled out of view (inline mascots on long pages)
+    _watchView(){if(this._vio||typeof IntersectionObserver==='undefined')return;this._vio=new IntersectionObserver(es=>{const g=this._m&&(this._m.rig||this._m);if(g)g.paused=!es[es.length-1].isIntersecting});this._vio.observe(this)}
+    _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.setProperty('position',abs?'absolute':'fixed','important');this._setPos(p[0],p[1])}
     _perch(el){if(this._hiddenByUser||!this._float||!this._m||!el||!el.isConnected)return Promise.resolve();
       // While perched, ride along with the page so the keyboard sliding things around can't knock the mascot off the field
       if(!this._anchor)this._setAbs(true);
@@ -1380,10 +1389,14 @@ var paintedEngine=PipPaintedEngine();
     const recentTarget=()=>{const n=Date.now();if(lastSubmit&&n-lastSubmit.t<8000)return lastSubmit.btn;if(lastClick&&n-lastClick.t<4000)return lastClick.btn;return null};
 
     /* network: fetch + XHR */
-    let pending=0,batchErr=null,batchWrite=false,thinkT=null,thinking=false,lastReq=null;
-    const begin=(method,url)=>{pending++;lastReq={method,url};if(method!=='GET')batchWrite=true;
+    let pending=0,batchErr=null,batchWrite=false,thinkT=null,thinking=false,lastReq=null,userAt=0;
+    // Only requests someone just caused count (a tap, a submit, Enter). Background traffic (analytics, polling, prefetch) and trackers never make Pip react.
+    on(document,'pointerdown',()=>{userAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'||e.key===' ')userAt=Date.now()},true);on(document,'submit',()=>{userAt=Date.now()},true);
+    const TRACK=/(google-analytics|googletagmanager|doubleclick|googlesyndication|segment\.(io|com)|posthog|mixpanel|amplitude|hotjar|sentry|datadoghq|browser-intake|intercom|facebook\.(com|net)\/tr|connect\.facebook|clarity\.ms|plausible|_vercel\/(insights|speed-insights)|fullstory|logrocket|launchdarkly|statsig|heap(analytics)?\.|rudderstack|cloudflareinsights|bugsnag|newrelic|nr-data|mouseflow|crisp\.chat|tawk|hubspot|hs-analytics|clearbit|optimizely|growthbook|umami|pirsch|fathom|matomo|piwik|tiktok|snapchat|linkedin\.com\/(li|px)|ads-twitter|reddit\.com\/(rp|pixel)|bat\.bing|stripe\.com\/(b|6)|m\.stripe|r\.stripe)/i;
+    const counts=url=>!TRACK.test(url)&&Date.now()-userAt<2500;
+    const begin=(method,url)=>{pending++;lastReq={method,url};
       if(pending===1){clearTimeout(thinkT);thinkT=setTimeout(()=>{const m=M();if(pending>0&&m&&(m.state==='idle'||m.state==='sleeping')){m.setState('thinking');thinking=true;log(`Waiting on ${method} ${short(url)}`,'thinking')}},350)}};
-    const end=(method,url,err)=>{pending=Math.max(0,pending-1);if(err!=null&&!batchErr)batchErr={method,url,err};
+    const end=(method,url,err)=>{pending=Math.max(0,pending-1);if(err==='abort'){}else if(err!=null){if(!batchErr)batchErr={method,url,err}}else if(method!=='GET')batchWrite=true;
       if(pending)return;clearTimeout(thinkT);const e=batchErr,w=batchWrite,wasT=thinking,lr=lastReq;batchErr=null;batchWrite=false;thinking=false;
       setTimeout(()=>{const m=M();if(!m)return;
         if(e){log(`${e.method} ${short(e.url)} failed (${e.err==='network'?'no connection':e.err})`,'error');
@@ -1397,14 +1410,15 @@ var paintedEngine=PipPaintedEngine();
     const of=window.fetch;
     if(of&&!of.__pip){const wf=function(input,init){let url='',method='GET';
         try{url=typeof input==='string'?input:(input&&input.url)||String(input);method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase()}catch(e){}
-        begin(method,url);
-        return of.apply(this,arguments).then(r=>{end(method,url,r.ok?null:r.status);return r},er=>{end(method,url,'network');throw er})};
+        if(!counts(url))return of.apply(this,arguments);
+        begin(method,url);const sig=(init&&init.signal)||(input&&input.signal);
+        return of.apply(this,arguments).then(r=>{end(method,url,r.ok?null:r.status);return r},er=>{end(method,url,(er&&er.name==='AbortError')||(sig&&sig.aborted)?'abort':'network');throw er})};
       wf.__pip=true;window.fetch=wf;offs.push(()=>{if(window.fetch===wf)window.fetch=of})}
     const XP=window.XMLHttpRequest&&XMLHttpRequest.prototype;
     if(XP&&!XP.__pipOpen){const oo=XP.open,os=XP.send;XP.__pipOpen=true;
       XP.open=function(mt,u){this.__pipReq=[String(mt).toUpperCase(),String(u)];return oo.apply(this,arguments)};
-      XP.send=function(){const [mt,u]=this.__pipReq||['GET',''];begin(mt,u);
-        this.addEventListener('loadend',()=>end(mt,u,this.status===0?'network':(this.status>=400?this.status:null)),{once:true});return os.apply(this,arguments)};
+      XP.send=function(){const [mt,u]=this.__pipReq||['GET',''];if(!counts(u))return os.apply(this,arguments);begin(mt,u);let ab=false;this.addEventListener('abort',()=>{ab=true},{once:true});
+        this.addEventListener('loadend',()=>end(mt,u,ab?'abort':this.status===0?'network':(this.status>=400?this.status:null)),{once:true});return os.apply(this,arguments)};
       offs.push(()=>{XP.open=oo;XP.send=os;delete XP.__pipOpen})}
 
     /* forms */
@@ -1527,9 +1541,13 @@ var paintedEngine=PipPaintedEngine();
         m.react('wave',2200);m.say(s>60?'There you are! I missed you.':pick(['Welcome back!','Oh hi, you’re back!']),{hold:1800})}hiddenAt=0});
     on(window,'offline',()=>{const m=M();if(!m)return;log('Internet connection lost','error');m.react('error',3200);m.say('We’re offline. I’ll wait right here.',{hold:2800})});
     on(window,'online',()=>{const m=M();if(!m)return;log('Back online','success');m.react('success',1800);m.say('We’re back online!',{hold:1600})});
-    const crash=msg=>{const m=M();if(!m)return;log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
-    on(window,'error',e=>{if(e&&e.target&&e.target!==window)return;crash(e&&e.message)});
-    on(window,'unhandledrejection',e=>crash(e&&e.reason&&(e.reason.message||e.reason)));
+    // Only the page's own errors right after someone did something. Extensions, ad scripts, cross-origin "Script error.", ResizeObserver noise and cancelled requests are ignored, and Pip says it at most once a minute.
+    let crashAt=0;const NOISE=/^(script error\.?)?$|ResizeObserver|abort|cancel|Load failed|NetworkError|Failed to fetch|chrome-extension|moz-extension|safari-(web-)?extension|Non-Error promise rejection/i;
+    const crash=(msg,file)=>{const m=M();if(!m)return;msg=String(msg||'');
+      if(NOISE.test(msg)||(file&&(/^(chrome|moz|safari(-web)?)-extension:/.test(file)||(()=>{try{return new URL(file,location.href).origin!==location.origin}catch(e){return false}})())))return;
+      if(Date.now()-userAt>5000||Date.now()-crashAt<60000)return;crashAt=Date.now();log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
+    on(window,'error',e=>{if(e&&e.target&&e.target!==window)return;crash(e&&e.message,e&&e.filename)});
+    on(window,'unhandledrejection',e=>{const r=e&&e.reason;if(!r||r.name==='AbortError'||!(r instanceof Error))return;crash(r.message)});
     on(document,'copy',e=>{const m=M();if(!m||mine(e))return;log('Text copied','love');m.react('love',1400);m.say('Copied!',{hold:900})});
     on(window,'scroll',()=>{if(!host._docked&&!host._walking&&Date.now()-(host._goAt||0)>1200)host.home()},{passive:true});
     log('Autopilot is on and watching this page','wave');

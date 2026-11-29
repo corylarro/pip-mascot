@@ -269,6 +269,8 @@ class PaintRig{
     if(this.state==='idle'&&!this.focusEl&&now>this.idleLook&&now-this.lastPointer>3500&&now>this.nextGlance){this.look=[(Math.random()-.5)*1.4,(Math.random()-.5)*.8];this.nextGlance=now+1800+Math.random()*2500}
     if(this.base&&this.sleepAfter&&this.state==='idle'&&!this.cover&&!this.focusEl&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping')}
   _frame(now){
+    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
+    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;
     if(this.state==='confused'&&!P0.confused)this.s.worried.t=.5;
