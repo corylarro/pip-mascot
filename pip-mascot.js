@@ -1373,12 +1373,18 @@ var paintedEngine=PipPaintedEngine();
       const el=list[0],t=visible(el),more=list.length-1;lastAlert=Date.now();
       log(`Error message appeared: “${t.slice(0,60)}”${more?` (+${more} more)`:''}`,'point');M().react('error',2600);
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
-    const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}showAlerts(fresh)};
+    // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
+    let typedAt=0,triedAt=0;
+    on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')triedAt=Date.now()},true);
+    const tried=()=>Math.max(triedAt,lastSubmit?lastSubmit.t:0);
+    const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
+      if(fresh.length&&Date.now()-typedAt<2500&&Date.now()-tried()>8000)return;   // just typing: let them finish
+      showAlerts(fresh)};
     // A submit-looking tap while errors are still on screen: if nothing new appears, point at the ones that are still there
     let againT=null,againAt=0;
     on(document,'click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
       if(!(b.type==='submit'||b.form||/sign|log ?in|submit|continue|save|create|join|send|next|pay|buy|register/i.test(b.textContent||'')))return;
-      const before=Date.now();clearTimeout(againT);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
+      triedAt=Date.now();const before=Date.now();clearTimeout(againT);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
         const still=alerts().filter(visible);if(still.length){againAt=Date.now();showAlerts(still)}},450)},true);
     if(typeof MutationObserver!=='undefined'&&document.body){const mo=new MutationObserver(()=>{clearTimeout(scanT);scanT=setTimeout(scan,60)});
       mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','style']});offs.push(()=>mo.disconnect())}
