@@ -21,6 +21,12 @@
   Object.assign(sub.style, { marginTop: '8px', color: '#C9C5EA', fontSize: '12px' });
   card.append(line, buy, sub, close);
   const say = t => { line.textContent = t; buy.style.display = 'none'; };
+  // Phones: a compact card (one line and the button) so it doesn't cover the page; Pip stays clear on the right
+  if (innerWidth < 600) {
+    Object.assign(card.style, { left: '10px', bottom: '12px', maxWidth: Math.max(180, innerWidth - 150) + 'px', padding: '10px 28px 10px 12px', fontSize: '13px', borderRadius: '14px' });
+    line.textContent = 'Pip, live on this page. Try a form.'; sub.style.display = 'none';
+    Object.assign(buy.style, { marginTop: '8px', padding: '6px 10px', fontSize: '13px' });
+  }
   document.body.appendChild(card);
 
   const add = () => {
