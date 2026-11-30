@@ -171,7 +171,8 @@ export default async function handler(req, res) {
   if (req.query && req.query.check) { res.status(200).json({ ok: true, owner: !!who.owner, credits: who.rec ? who.rec.credits : null, ...(who.owner ? { store: await storeStatus() } : {}) }); return; }
   const b = (typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch (e) { return {}; } })() : req.body) || {};
   const auth = { Authorization: `Bearer ${key}` };
-  const quality = ['low', 'medium', 'high'].includes(b.quality) ? b.quality : 'medium';
+  // Detail changes what each painting costs, and every mascot costs the same credits, so only the owner can pick it.
+  const quality = who.owner && ['low', 'medium', 'high'].includes(b.quality) ? b.quality : 'medium';
 
   // A paint uses one credit for buyers; checks and touch-ups are free. Credits are only used when the paint succeeds.
   if (b.step === 'pose') {
