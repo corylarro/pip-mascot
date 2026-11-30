@@ -125,7 +125,7 @@ function drawSimpleFace(ctx,F,v,blink,t){
   ctx.strokeStyle=rgb(dark);ctx.lineWidth=Math.max(2,m.w*.045);ctx.lineJoin='round';ctx.lineCap='round';path();ctx.stroke()}
 
 /* ---------- the painted rig ---------- */
-class Spring{constructor(x,k=170,d=20){this.x=x;this.v=0;this.t=x;this.k=k;this.d=d}step(dt){const a=this.k*(this.t-this.x)-this.d*this.v;this.v+=a*dt;this.x+=this.v*dt;return this.x}}
+class Spring{constructor(x,k=170,d=20){this.x=x;this.v=0;this.t=x;this.k=k;this.d=d}step(dt){for(;dt>1e-6;){const h=Math.min(dt,1/120);dt-=h;const a=this.k*(this.t-this.x)-this.d*this.v;this.v+=a*h;this.x+=this.v*h}return this.x}}
 const EXPRS=['happy','worried','surprised','talk','blink'];
 // parameters for the live-drawn ("simple") face
 const FBASE={open:.98,squint:0,happy:0,love:0,pupil:1,browTilt:0,browY:0,curve:.5,mouthOpen:0,mouthW:1,blush:.45};
