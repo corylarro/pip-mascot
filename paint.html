@@ -178,8 +178,8 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
       <div class="field" style="flex:1"><label for="mode">Face</label>
         <select id="mode"><option value="sheet">Painted expressions</option><option value="simple">Simple face (drawn live)</option></select></div>
     </div>
-    <div class="row">
-      <div class="field" style="flex:1"><label for="quality">Quality</label>
+    <div class="row" id="qualWrap" hidden>
+      <div class="field" style="flex:1"><label for="quality">Quality (owner only)</label>
         <select id="quality"><option value="low">Draft (fastest)</option><option value="medium" selected>Standard</option><option value="high">High (slower)</option></select></div>
     </div>
     <p class="hint" id="modeHint"></p>
@@ -318,7 +318,7 @@ let credits=null;
 function showCredits(n){if(n!==undefined)credits=n;const el=$('credits');if(credits===null||credits===undefined){el.hidden=true;return}
   el.hidden=false;el.innerHTML=credits>=5?`${credits} credits left · a new mascot uses 5, a custom pose uses 1`:`${credits} credit${credits===1?'':'s'} left. A new mascot uses 5. <a href="/mascots#credits">Get more credits</a>`}
 let lockMsg='';
-async function checkPass(p){try{const r=await fetch('/api/paint?check=1',{method:'POST',headers:{'Content-Type':'application/json',...(p?{'x-pip-pass':p}:{})},body:'{}'});if(r.status===429){lockMsg=((await r.json().catch(()=>({}))).error)||'Too many wrong tries. Try again later.';return false}lockMsg='';if(!r.ok)return false;const j=await r.json().catch(()=>({}));showCredits(j.owner?null:j.credits);return true}catch(e){return false}}
+async function checkPass(p){try{const r=await fetch('/api/paint?check=1',{method:'POST',headers:{'Content-Type':'application/json',...(p?{'x-pip-pass':p}:{})},body:'{}'});if(r.status===429){lockMsg=((await r.json().catch(()=>({}))).error)||'Too many wrong tries. Try again later.';return false}lockMsg='';if(!r.ok)return false;const j=await r.json().catch(()=>({}));showCredits(j.owner?null:j.credits);$('qualWrap').hidden=!j.owner;return true}catch(e){return false}}
 function unlock(p){$('pass').value=p;try{localStorage.setItem('pip-pass',p)}catch(e){}document.body.classList.remove('locked')}
 (async()=>{let sp='';try{sp=localStorage.getItem('pip-pass')||''}catch(e){}
   // Back from paying: swap the checkout for a key (the server checks with Stripe first)
