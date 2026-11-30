@@ -1584,6 +1584,10 @@ function painteds(){if(liveList)return liveList;liveList=(async()=>{const out=[]
 const esc1=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function renderPick(){const list=await painteds(),el=$('livePick');
   // Default: their most recent painted mascot. The drawn one only when nothing is painted, or when they pick it.
+  // Opened for one mascot (/builder?mascot=ID#live, from the My mascot page): show that one
+  const want=new URLSearchParams(location.search).get('mascot');
+  if(want&&/^[a-z0-9]{6,24}$/.test(want)&&paintedEngine&&!list.some(m=>m.id===want))list.unshift({id:want,name:new URLSearchParams(location.search).get('name')||'Your mascot'});
+  if(livePick===null&&want&&list.some(m=>m.id===want))livePick=want;
   if(livePick===null)livePick=(list.find(m=>m.id===ls('pip-painted-id'))||list[0]||{id:'vector'}).id;
   if(!list.length){el.hidden=true;return}el.hidden=false;
   el.innerHTML=list.map(m=>`<button type="button" class="chip" data-p="${esc1(m.id)}" aria-pressed="${livePick===m.id}">${esc1(m.name)}</button>`).join('')+`<button type="button" class="chip" data-p="vector" aria-pressed="${livePick==='vector'}">${esc1(cfg.name)} (drawn)</button>`;
