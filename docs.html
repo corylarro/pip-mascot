@@ -319,13 +319,35 @@ pip.play([{ do: <span class="s">'pose'</span>, name: <span class="s">'skateboard
         <p>String moves together with <code>play</code>. The easiest way is the <a href="/studio">custom moments studio</a>: tap moves, moods, effects and words together, watch your mascot play it, then copy the code.</p>
 <pre>pip.play([
   { <span class="t">do</span>: <span class="s">'flip'</span> },
-  { <span class="t">do</span>: <span class="s">'react'</span>, state: <span class="s">'dance'</span>, ms: 2500 },
+  { <span class="t">do</span>: <span class="s">'react'</span>, state: <span class="s">'dance'</span> },
   { <span class="t">do</span>: <span class="s">'say'</span>, text: <span class="s">'Level 5!'</span> },
   { <span class="t">do</span>: <span class="s">'emote'</span>, kind: <span class="s">'spark'</span> }
 ])</pre>
-        <p>Moves (each waits until it's done): <code>jump</code>, <code>bigjump</code>, <code>flip</code>, <code>spin</code>, <code>shake</code>, <code>grow</code>, <code>poof</code> (vanish and reappear, with <code>to</code>: home, center, left, right, random or a selector), <code>goto</code> (with <code>target</code>), <code>moment</code> and <code>wait</code>. These start and keep going while the next step runs: <code>react</code> (a mood, with <code>state</code> and <code>ms</code>), <code>say</code>, <code>emote</code> (spark, note, dust, bang, sweat, smoke, drops, confetti, hearts) and <code>prop</code> (hold up any emoji, like <code>{ do: 'prop', emoji: '🍕' }</code>).</p>
-        <p>Fill in values that change each time with <code>{placeholders}</code> in what it says: <code>pip.play([{ do: 'say', text: 'Level {level}!' }], { level: user.level })</code>.</p>
-        <p>On iOS: <code>Critter.play([["do": "flip"], ["do": "say", "text": "Level {level}!"]], values: ["level": level])</code>.</p>
+        <p>Some steps finish before the next one starts. Others start and keep going while the next step runs, so a dance can play under a speech bubble.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Moves</td><td><code>jump</code>, <code>bigjump</code>, <code>flip</code>, <code>spin</code>, <code>shake</code> or <code>grow</code>. Each finishes before the next step.</td></tr>
+            <tr><td><code>poof</code></td><td>Vanishes and reappears. Add <code>to</code>: <code>home</code>, <code>center</code>, <code>left</code>, <code>right</code>, <code>random</code> or a selector.</td></tr>
+            <tr><td><code>goto</code></td><td>Walks to an element. Add <code>target</code>, a selector.</td></tr>
+            <tr><td><code>moment</code></td><td>Plays a built-in moment, like <code>streak</code>.</td></tr>
+            <tr><td><code>wait</code></td><td>Pauses for <code>ms</code> milliseconds.</td></tr>
+            <tr><td><code>react</code></td><td>Shows a mood (<code>state</code>) for <code>ms</code> milliseconds while the next steps run.</td></tr>
+            <tr><td><code>say</code></td><td>Shows a speech bubble with <code>text</code>.</td></tr>
+            <tr><td><code>emote</code></td><td>A little effect (<code>kind</code>): <code>spark</code>, <code>note</code>, <code>dust</code>, <code>bang</code>, <code>sweat</code>, <code>smoke</code>, <code>drops</code>, <code>confetti</code> or <code>hearts</code>.</td></tr>
+            <tr><td><code>prop</code></td><td>Holds up any <code>emoji</code>, like 🍕.</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Values that change each time</h3>
+        <p>Put <code>{placeholders}</code> in what it says, and pass the values in:</p>
+<pre>pip.play([
+  { <span class="t">do</span>: <span class="s">'say'</span>, text: <span class="s">'Level {level}!'</span> }
+], { level: user.level })</pre>
+        <h3>In an iPhone app</h3>
+<pre>Critter.play([
+    [<span class="s">"do"</span>: <span class="s">"flip"</span>],
+    [<span class="s">"do"</span>: <span class="s">"say"</span>, <span class="s">"text"</span>: <span class="s">"Level {level}!"</span>]
+], values: [<span class="s">"level"</span>: level])</pre>
       </section>
 
       <section id="events" aria-labelledby="h-ev">
