@@ -80,6 +80,7 @@ p{margin:0}
 .stage{position:relative;aspect-ratio:1/1;max-width:500px;width:100%;justify-self:center;display:grid;place-items:center}
 .stage::before{content:"";position:absolute;inset:6% 4% 10%;background:var(--butter);border-radius:46% 54% 50% 50%/52% 46% 54% 48%;border:2px solid var(--ink)}
 .stage::after{content:"";position:absolute;left:18%;right:18%;bottom:12%;height:22px;background:var(--ink);opacity:.12;border-radius:50%;filter:blur(2px)}
+.stage::after{transition:opacity .35s ease}.stage.away::after{opacity:0}
 .stage{--pip-size:min(300px,62vw)}
 .spot{position:relative;z-index:1;width:var(--pip-size);aspect-ratio:1/1.12;margin-top:6%}
 #pipPainted{transition:width .3s ease,opacity .45s ease}#pipPainted.small{--pip-size:132px}#pipPainted.loading,.spot ~ critter-mascot.loading{opacity:0;pointer-events:none}
@@ -520,6 +521,12 @@ if (!matchMedia('(pointer: coarse)').matches) document.querySelectorAll('.try-ct
   if (matchMedia('(pointer: coarse)').matches) note.textContent = 'This one works on a computer. Open critterkit.com on your laptop to try it.';
   a.addEventListener('click', e => { e.preventDefault(); note.textContent = 'Drag it to your bookmarks bar first, then click it on your own site.'; note.classList.add('ok'); try { pip.react('wave', 1600); say('Not here! Try me on your app.', 2600); } catch (er) {} });
 })();
+</script>
+<script>
+// The circle's floor shadow belongs to Pip: fade it while he's off walking around, bring it back when he's home
+(() => { const st = document.querySelector('.stage'), home = document.getElementById('pipHome'), pip = document.getElementById('pipPainted'); if (!st || !home || !pip) return;
+  setInterval(() => { if (document.hidden) return; const a = home.getBoundingClientRect(), b = pip.getBoundingClientRect();
+    st.classList.toggle('away', Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.bottom - b.bottom) > 40); }, 200); })();
 </script>
 </body>
 </html>
