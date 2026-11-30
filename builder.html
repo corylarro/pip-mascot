@@ -3,31 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Critterkit builder</title>
+<title>Build a free mascot · Critterkit</title>
+<meta name="theme-color" content="#ECEBFF">
 <script src="/painted.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: phone-width column with the mascot stage pinned on top, so every change below is visible as you make it. */
 :root{
-  --bg:#EEF0F5; --surface:#FFFFFF; --stage:#DFE4F0; --ink:#1B1A26; --muted:#5D5C70; --line:#D7DAE6;
-  --accent:#FFC23D; --accent-ink:#2A2140; --edge:#2A2140;
-  --font-display:"Fredoka", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
-  --font-body:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+  --bg:#ECEBFF; --surface:#FFFFFF; --stage:#DCD9FB; --ink:#221E3F; --muted:#4A4570; --line:#D6D3F2;
+  --accent:#FF9466; --accent-ink:#221E3F; --edge:#221E3F; --sprout:#2FAF74;
+  --font-display:'Bricolage Grotesque', ui-rounded, system-ui, sans-serif;
+  --font-body:'Figtree', system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){--bg:#111118;--surface:#1B1B25;--stage:#252535;--ink:#F1F0F7;--muted:#A4A3B9;--line:#30303F;--edge:#FFC23D;color-scheme:dark}
-}
-:root[data-theme="dark"]{--bg:#111118;--surface:#1B1B25;--stage:#252535;--ink:#F1F0F7;--muted:#A4A3B9;--line:#30303F;--edge:#FFC23D;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
 main{max-width:460px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;flex-direction:column;gap:2px}
-h1{font-family:var(--font-display);font-weight:600;font-size:28px;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-family:var(--font-display);font-weight:800;font-stretch:88%;letter-spacing:-.02em;font-size:30px;line-height:1.05;margin:0;text-wrap:balance}
 h1 span{color:var(--muted);font-weight:500;font-size:15px;font-family:var(--font-body);margin-left:6px}
 header p{margin:0;color:var(--muted);font-size:15px}
 .stage{position:sticky;top:8px;z-index:5;background:radial-gradient(90% 70% at 50% 38%,color-mix(in srgb,var(--stage) 55%,#fff) 0%,var(--stage) 70%);border-radius:20px;padding:10px 10px 2px;display:flex;justify-content:center;overflow:hidden;
@@ -38,9 +35,10 @@ header p{margin:0;color:var(--muted);font-size:15px}
 .bubble.show{opacity:1;transform:none}
 .badge{position:absolute;right:10px;top:10px;font-family:var(--font-mono);font-size:12px;background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .badge b{color:var(--ink);font-weight:500}
+.stage>.badge{display:none}
 .tapnote{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;color:var(--muted);pointer-events:none}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.card h2{font-family:var(--font-display);font-weight:500;font-size:19px;margin:0}
+.card{background:var(--surface);border:2px solid var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--font-display);font-weight:800;font-stretch:88%;letter-spacing:-.01em;font-size:21px;margin:0}
 .field{display:flex;flex-direction:column;gap:6px}
 .lab{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 label{font-size:14px;font-weight:500}
@@ -49,8 +47,9 @@ input[type=text],input[type=email],input[type=password],select{flex:1;min-width:
 input:focus,select:focus{outline:none;border-color:var(--edge);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent)}
 button,.btnlike{font:inherit;cursor:pointer;border-radius:10px}
 button:focus-visible,.btnlike:focus-within{outline:3px solid var(--accent);outline-offset:2px}
-.ghost,.btnlike{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:9px 12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
-.primary{background:var(--accent);color:var(--accent-ink);border:2px solid #2A2140;padding:10px 16px;font-weight:700;font-size:16px}
+.ghost,.btnlike{background:var(--surface);color:var(--ink);border:1.5px solid var(--ink);padding:9px 12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.primary{background:var(--accent);color:var(--accent-ink);border:2px solid var(--ink);border-radius:14px;padding:11px 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 var(--ink)}
+.primary:hover{background:#FFA27A}.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .primary:disabled{opacity:.6;cursor:progress}
 .hint{margin:0;font-size:13px;color:var(--muted)}
 .hint.ok{color:var(--ink)}
@@ -74,9 +73,14 @@ pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10p
 .sub{font-size:13px;color:var(--muted);margin:-6px 0 0}
 footer{font-size:13px;color:var(--muted)}
 [hidden]{display:none!important}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);border:2px solid var(--ink);border-radius:14px;padding:4px}
 .tabs button{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:15px;padding:9px 6px;border-radius:9px}
-.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 8px}
+.mark{font:800 1.45rem/1 var(--font-display);font-stretch:88%;letter-spacing:-.03em;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
+.mark i{width:13px;height:17px;background:#FF9466;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;position:relative;display:inline-block}
+.mark i::after{content:"";position:absolute;left:5px;top:-7px;width:9px;height:7px;background:var(--sprout);border-radius:0 100% 0 100%}
+.bar nav{display:flex;gap:18px;font-weight:600;font-size:15px}.bar nav a{text-decoration:none;color:var(--muted)}.bar nav a:hover{color:var(--ink)}
 .tablink{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--muted);font-weight:700;font-size:15px;padding:9px 6px;border-radius:9px;text-decoration:none}
 .tablink:hover{color:var(--ink)}.tablink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .beta{font:600 10px var(--font-mono);text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:0 5px}
@@ -128,13 +132,13 @@ footer{font-size:13px;color:var(--muted)}
 <body>
 <main>
   <header>
-    <h1>Critterkit <span>mascot builder</span></h1>
-    <p>Describe a mascot, watch it come to life, then drop it into your app with one line.</p>
+    <div class="bar"><a class="mark" href="/"><i></i>critterkit</a><nav aria-label="Site"><a href="/paint">Paint</a><a href="/mascots">My mascots</a><a href="/docs">Docs</a></nav></div>
+    <h1>Build a free mascot</h1>
+    <p>Make one from shapes and colors, then watch it react inside a pretend app.</p>
   </header>
   <nav class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" id="tabBuild" aria-selected="true" aria-controls="buildView">Build your mascot</button>
     <button type="button" role="tab" id="tabLive" aria-selected="false" aria-controls="liveView">See it live</button>
-    <a class="tablink" id="tabPaint" href="https://www.critterkit.com/paint">Paint <span class="beta">beta</span></a>
   </nav>
   <div id="buildView" class="view" role="tabpanel" aria-labelledby="tabBuild">
 
@@ -456,7 +460,7 @@ function render(cfg,uid){
 }
 
 class Spring{constructor(x,k=170,d=20){this.x=x;this.v=0;this.t=x;this.k=k;this.d=d}
-  step(dt){const a=this.k*(this.t-this.x)-this.d*this.v;this.v+=a*dt;this.x+=this.v*dt;return this.x}}
+  step(dt){for(;dt>1e-6;){const h=Math.min(dt,1/120);dt-=h;const a=this.k*(this.t-this.x)-this.d*this.v;this.v+=a*h;this.x+=this.v*h}return this.x}}
 const ENERGY={idle:1,thinking:.6,success:1.7,error:.45,talking:1.1,sleeping:.15,wave:1.4,love:1.3,surprised:1.2,confused:.7,giggle:1.6,dance:2,sad:.4,peek:1};
 const DROOP={error:.8,sleeping:1,confused:.3,sad:.9};
 const BASE={open:.98,squint:0,happy:0,love:0,pupil:1,browTilt:0,browY:0,skew:0,curve:.55,mouthOpen:0,mouthW:1,blush:.5,sweat:0,tilt:0,droop:0,dots:0,zzz:0,q:0};
@@ -586,6 +590,8 @@ class Mascot{
       if(Math.random()<.12)this.hop(110)}
     if(this.sleepAfter&&this.state==='idle'&&!this.focusEl&&!this.coverOn&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping','auto')}
   _frame(now){
+    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
+    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,g=this.g,E=this.E;
     const S=STATES[this.state],tg=Object.assign({},BASE,S),sleeping=this.state==='sleeping',cover=this.coverOn&&!sleeping;
     if(cover)Object.assign(tg,{curve:this.peekOn?.75:.35,blush:.95,browY:-3});
@@ -741,8 +747,8 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
-      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);
       // Visitors can hide a floating mascot; the choice is remembered on this site. Opt out with the no-hide attribute.
@@ -762,12 +768,13 @@ function definePipElement(engine,defaultConfig,painted,origin){
       if(this._float){
         // With a home spot on the page, ride along with the page (absolute) so scrolling never lags; otherwise float over the screen (fixed).
         this._abs=!!this._anchor;
-        Object.assign(this.style,{position:this._abs?'absolute':'fixed',left:'0',top:'0',margin:'0',zIndex:'2147483000',visibility:'hidden'});
+        Object.assign(this.style,{position:this._abs?'absolute':'fixed',left:'0',top:'0',margin:'0',zIndex:'2147483000',visibility:'hidden'});this._pin();
         this._pos=[0,0];this._docked=true;
         if(!this._anchor){this._applySize();this.toggleAttribute('data-left',this._place().h==='left')}
         this._onResize=()=>{if(!this._anchor){this._applySize();this._avoidCheck(true)}if(this._docked&&!this._walking){const d=this._dock();this._setPos(d[0],d[1])}};addEventListener('resize',this._onResize);
         // re-check the corner now and then: chat widgets often load a few seconds late
         if(!this._anchor)this._avT=setInterval(()=>{if(!document.hidden&&!this._hiddenByUser)this._avoidCheck()},2500);
+        if(!this._anchor&&this.showPopover)this._mdT=setInterval(()=>this._modalCheck(),400);
         if(this._anchor){if(typeof ResizeObserver!=='undefined'){this._aro=new ResizeObserver(this._onResize);this._aro.observe(this._anchor)}
           requestAnimationFrame(()=>{const d=this._dock();this._setPos(d[0],d[1]);this.style.visibility='';setTimeout(greet,500)})}
         else requestAnimationFrame(()=>{this._avoidCheck(true);const d=this._dock();
@@ -776,7 +783,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
       }else setTimeout(greet,500);
       if(this.hasAttribute('autopilot'))this._ap=autopilot(this);
     }
-    disconnectedCallback(){if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
+    disconnectedCallback(){if(this._vio){this._vio.disconnect();this._vio=null}clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
       clearInterval(this._avT);if(this._onResize){removeEventListener('resize',this._onResize);removeEventListener('scroll',this._onResize)}if(this._aro)this._aro.disconnect();clearTimeout(this._homeT);this._walkTok=(this._walkTok||0)+1}
     _season(){if(this._seasonStop){this._seasonStop();this._seasonStop=null}const cv=this.shadowRoot&&this.shadowRoot.querySelector('.season');if(!cv)return;
       // off unless asked for: seasonal (or seasonal="auto") picks by date, seasonal="snow" etc. forces one
@@ -794,6 +801,18 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const px=(innerWidth<600&&pick(this.getAttribute('mobile-size')))||pick(this.getAttribute('size'));
       if(px)this.style.setProperty('--pip-size',px+'px')}
     // Step aside for chat bubbles, cookie banners and other things pinned in the same corner
+    // A modal <dialog> sits in the browser's top layer, above any z-index. Join that layer (as a manual popover) while one is open so Pip stays visible over it.
+    _modalCheck(){let list;try{list=[...document.querySelectorAll('dialog:modal,[popover]:popover-open')].filter(n=>n!==this&&!this.contains(n));const fs=document.fullscreenElement;if(fs&&fs!==this)list.push(fs);
+        // Overlays built from plain elements with a huge z-index can still cover Pip. If something is painted over his middle, treat it like a modal while it stays up.
+        if(this._occ&&(!this._occ.isConnected||!this._occ.getClientRects().length))this._occ=null;
+        if(!this._occ&&!this.hasAttribute('data-hidden')&&this.style.visibility!=='hidden'){const r=this.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<innerHeight){
+          const hits=document.elementsFromPoint(r.left+r.width/2,r.top+r.height*.55),i=hits.indexOf(this);
+          if(i>0){let o=hits[0];while(o.parentElement&&o.parentElement!==document.body&&getComputedStyle(o).position!=='fixed')o=o.parentElement;this._occ=o}}}
+        if(this._occ)list.push(this._occ)}catch(e){return}
+      if(list.length){if(!this.hasAttribute('popover')){this.setAttribute('popover','manual');Object.assign(this.style,{right:'auto',bottom:'auto',border:'0',padding:'0',background:'transparent',overflow:'visible',maxWidth:'none',maxHeight:'none'});this._pin()}
+        const was=this._modalOn||[];   // something new opened on top: step back in front of it
+        if(list.length!==was.length||list.some((n,i)=>n!==was[i])){this._modalOn=list;if(list.some(n=>!was.includes(n))||!this.matches(':popover-open'))try{if(this.matches(':popover-open'))this.hidePopover();this.showPopover()}catch(e){}}}
+      else if(this._modalOn){this._modalOn=null;try{this.hidePopover()}catch(e){}this.removeAttribute('popover')}}
     _avoidCheck(force){if(!this._float||this._anchor||this.getAttribute('avoid')==='false')return;const p=this._place(),[w,h]=this._size();
       const x0=p.h==='left'?p.ox:innerWidth-w-p.ox,xs=[x0+w*.2,x0+w*.5,x0+w*.8],bottom=p.v==='bottom';
       const ys=bottom?[innerHeight-p.oy-6,innerHeight-p.oy-h*.35,innerHeight-p.oy-h*.7]:[p.oy+6,p.oy+h*.35,p.oy+h*.7];
@@ -814,9 +833,12 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const r=p.getBoundingClientRect();return [r.left+p.clientLeft,r.top+p.clientTop]}
     get _pos(){const o=this._origin(),r=this._rel||[0,0];return [r[0]+o[0],r[1]+o[1]]}
     set _pos(v){const o=this._origin();this._rel=[v[0]-o[0],v[1]-o[1]]}
-    _setPos(x,y){this._pos=[x,y];this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
+    // Sites sometimes force styles on every element (*{position:relative!important}). Inline !important beats that, so Pip's placement always holds.
+    _pin(){if(!this._float)return;for(const p of ['position','left','top','right','bottom','margin','z-index','inset','border','padding','background','overflow','max-width','max-height']){const v=this.style.getPropertyValue(p);if(v)this.style.setProperty(p,v,'important')}
+      this.style.setProperty('transition','none','important');this.style.setProperty('animation','none','important')}
+    _setPos(x,y){this._pos=[x,y];if(this._float)this.style.setProperty('transform',`translate(${this._rel[0]}px,${this._rel[1]}px)`,'important');else this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
     _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
-      b.classList.toggle('below',r.top<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
+      b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
     // entrance: falls in from above the screen and lands with a squash and a puff of dust
     // Tells the mascot's owner it's live on their site (their "My mascot" page shows "Seen on yoursite.com"). Once a day per browser; sends only the mascot id.
     _seen(mid){try{const h=location.hostname;if(!/^https?:$/.test(location.protocol)||/(^|\.)critterkit\.com$|\.vercel\.app$|^localhost$|^127\./.test(h)||this.hasAttribute('no-ping'))return;
@@ -858,7 +880,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
       // pick up moments (and poses) added on the mascot's page when someone comes back to the tab, at most once every 20s
       let lastFetch=Date.now(),pending=null;const api=this.getAttribute('api')||origin;
       const refresh=(gap=20000)=>{if(typeof gap!=='number')gap=20000;if(document.hidden||pending||Date.now()-lastFetch<gap)return false;lastFetch=Date.now();
-        pending=fetch(`${api}/api/mascot?id=${encodeURIComponent(mid)}&r=${Math.floor(Date.now()/15000)}`).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;if(Array.isArray(d.rules))this._rules=d.rules;
+        pending=fetch(`${api}/api/mascot?id=${encodeURIComponent(mid)}&r=${Math.floor(Date.now()/15000)}`).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;if(Array.isArray(d.rules))this._rules=d.rules;if('reacts' in d)this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;
           const rig=this._m&&this._m.rig,have=rig&&rig.poses||{};if(rig&&painted&&painted.loadPoses&&Array.isArray(d.poses))(rig.poseRoles=Object.fromEntries(d.poses.filter(p=>p.role).map(p=>[p.role,p.name])),painted.loadPoses(rig,{only:true,atlasMeta:d.atlasMeta,poses:d.poses.filter(p=>!have[p.name])}))}).catch(()=>{}).finally(()=>{pending=null});return true};
       document.addEventListener('visibilitychange',refresh);addEventListener('focus',refresh);
       this._rulesStop=()=>{clearInterval(iv);clearTimeout(q);document.removeEventListener('click',click,true);mo&&mo.disconnect();document.removeEventListener('visibilitychange',refresh);removeEventListener('focus',refresh)}}
@@ -876,7 +898,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
       if(hopper){const sz=this._size?this._size()[1]:120;n=Math.max(2,Math.round(dist/Math.max(70,sz*.7)));ms=clamp(n*175,380,1300);hh=clamp(sz*.1,7,17)}
       return new Promise(res=>{const t0=performance.now();let lastHop=-1e9;
         const step=now=>{if(tok!==this._walkTok||!this._m){this._walking=false;if(gait&&m.walkStop)m.walkStop();return res()}
-          const p=clamp((now-t0)/ms,0,1);let e,yo=0;
+          const p=clamp((now-t0)/ms,0,1);let e,yo=0;{const g=m.rig||m;g._movingAt=now}
           if(hopper){const f=p*n,i=Math.min(Math.floor(f),n-1),q=f-i;e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;e=.35*p+.65*e;yo=-Math.sin(q*Math.PI)*hh*(i===0||i===n-1?.75:1);m.stepPhase(i,q)}
           else e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
           this._setPos(x0+(x-x0)*e,y0+(y-y0)*e+yo);
@@ -885,28 +907,68 @@ function definePipElement(engine,defaultConfig,painted,origin){
         requestAnimationFrame(step)})}
     async goTo(el,{mode='point',text,state,stay}={}){if(this._hiddenByUser)return;
       if(!this._float||!el||!this._m)return;clearTimeout(this._homeT);this._goAt=Date.now();this._m.unpoint();
-      let r=el.getBoundingClientRect();
-      if(r.bottom<60||r.top>innerHeight-60){el.scrollIntoView({block:'center',behavior:RM<1?'auto':'smooth'});await wait(480);r=el.getBoundingClientRect();this._goAt=Date.now()}
+      const id=this._goAt;clearInterval(this._trkT);el=this._visibleTarget(el);
+      // Let the page finish moving first (keyboard opening, popups resizing, the browser scrolling to the field), then make sure the field is really in view
+      await this._settle(el);if(this._goAt!==id)return;
+      if(!this._fullyVisible(el)){try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'})}catch(e){el.scrollIntoView()}await this._settle(el);if(this._goAt!==id)return}
+      let r=this._box(el);
       const [w,h]=this._size();let x,y,level=true;
-      if(mode==='sit'){x=clamp(r.left+r.width/2-w/2,4,innerWidth-w-4);y=clamp(r.top-h*.93+4,4,innerHeight-h-4)}
+      if(mode==='sit'){const v=this._view();x=clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4);y=clamp(r.top-h*.93+4,v.t+4,v.b-h-4)}
       else{const p=this._bestSpot(el,r,w,h);x=p.x;y=p.y;level=p.level}
       await this.walkTo(x,y);if(!this._m)return;
-      if(mode==='point'){const c=el.getBoundingClientRect();if(level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}
+      if(mode==='point'){const c=this._box(el);if(level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}
       if(state)this._m.react(state,2600);if(text)this._m.say(text,{hold:2600});
+      if(this._goAt===id)this._track(el,mode,id);
       if(!stay)this._homeT=setTimeout(()=>this.home(),Math.max(3400,(text||'').length*45+2600))}
+    // The part of the screen people can actually see (visual viewport: excludes the phone keyboard and pinch zoom)
+    _view(){const vv=window.visualViewport;return vv?{l:vv.offsetLeft,t:vv.offsetTop,r:vv.offsetLeft+vv.width,b:vv.offsetTop+vv.height}:{l:0,t:0,r:innerWidth,b:innerHeight}}
+    // Hidden or zero-size fields (custom checkboxes, inputs styled away): point at their label or the nearest visible box instead
+    _visibleTarget(el){const ok=n=>{if(!n||!n.getClientRects||!n.getClientRects().length)return false;if(n.checkVisibility&&!n.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true}))return false;const r=n.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+        const cs=getComputedStyle(n);return cs.visibility!=='hidden'&&cs.opacity!=='0'};
+      if(ok(el))return el;
+      const det=el.closest&&el.closest('details:not([open])');if(det){const sm=det.querySelector(':scope>summary');if(ok(sm))return sm}
+      const lb=(el.labels&&el.labels[0])||(el.id&&document.querySelector('label[for="'+(window.CSS&&CSS.escape?CSS.escape(el.id):el.id)+'"]'));if(ok(lb))return lb;
+      let p=el.parentElement;while(p&&p!==document.body){if(ok(p))return p;p=p.parentElement}return el}
+    // Where the target really is: for a wide block (a summary row, a label, an error line) use the box around its text, so Pip points at the words, not at empty space
+    _box(el){const r=el.getBoundingClientRect();if(/^(INPUT|SELECT|TEXTAREA|BUTTON|IMG|CANVAS|VIDEO)$/.test(el.tagName)||r.width<200)return r;
+      try{const g=document.createRange();g.selectNodeContents(el);const q=g.getBoundingClientRect();if(q.width>8&&q.height>4&&q.width<r.width*.7)return q}catch(e){}return r}
+    // Visible = inside the visible screen AND not cut off by any scrolling box it sits in (a scrolling popup, a side panel)
+    _fullyVisible(el){const r=el.getBoundingClientRect(),v=this._view();let t=Math.max(r.top,v.t+8),b=Math.min(r.bottom,v.b-8),l=Math.max(r.left,v.l),rt=Math.min(r.right,v.r);
+      let p=el.parentElement;while(p&&p!==document.body&&p!==document.documentElement){const cs=getComputedStyle(p);
+        if(/(auto|scroll|hidden|clip)/.test(cs.overflowY+cs.overflowX)){const c=p.getBoundingClientRect();t=Math.max(t,c.top);b=Math.min(b,c.bottom);l=Math.max(l,c.left);rt=Math.min(rt,c.right)}
+        if(cs.position==='fixed')break;p=p.parentElement}
+      const need=Math.min(r.height,60)*.9;return b-t>=need&&rt-l>=Math.min(r.width,60)*.5}
+    // Wait until the field and the visible screen stop moving (two calm checks in a row). Phones get a short head start for the keyboard to begin opening.
+    async _settle(el){const t0=Date.now(),soft=matchMedia('(pointer: coarse)').matches&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName||'')?380:0;let last='',calm=0;
+      while(Date.now()-t0<1100){await wait(70);const r=el.getBoundingClientRect(),v=this._view(),k=[r.left,r.top,r.width,r.height,v.t,v.b].map(Math.round).join();
+        if(k===last){if(++calm>=2&&Date.now()-t0>=soft)return}else{calm=0;last=k}}}
+    // While pointing, stay with the field: if it moves (keyboard, popup resize, scrolling) or Pip ends up off the visible screen, re-place and point again
+    _track(el,mode,id){clearInterval(this._trkT);let last=this._box(el),moving=false;const t0=Date.now();
+      this._trkT=setInterval(async()=>{if(this._goAt!==id||!el.isConnected||this._hiddenByUser||Date.now()-t0>9000||!this._m){clearInterval(this._trkT);return}
+        if(moving||this._walking)return;const r=this._box(el),v=this._view(),[w,h]=this._size(),p=this._pos;
+        if(r.bottom<v.t||r.top>v.b){clearInterval(this._trkT);return}   // they scrolled it away themselves: let them
+        const moved=Math.abs(r.top-last.top)>8||Math.abs(r.left-last.left)>8,off=p[1]<v.t-6||p[1]+h>v.b+6||p[0]<v.l-6||p[0]+w>v.r+6;
+        if(!moved&&!off)return;last=r;moving=true;const s=mode==='sit'?{x:clamp(r.left+r.width/2-w/2,v.l+4,v.r-w-4),y:clamp(r.top-h*.93+4,v.t+4,v.b-h-4),level:true}:this._bestSpot(el,r,w,h);
+        await this.walkTo(s.x,s.y,{ms:260});moving=false;if(this._goAt!==id||!this._m)return;
+        if(mode==='point'){const c=this._box(el);if(s.level||(this._m.hasPose&&this._m.hasPose('point')))this._m.point(c.left+c.width/2,c.top+c.height/2);else this._m.lookAt(c.left+c.width/2,c.top+c.height/2)}},150)}
     // Smart placement: try spots around the target and pick the one that stays on screen and covers the least (buttons, fields, text).
     _bestSpot(el,r,w,h){const vv=window.visualViewport,top=vv?vv.offsetTop:0,bottom=Math.min(vv?vv.offsetTop+vv.height:innerHeight,this._kbTop||Infinity),ly=r.top+r.height/2-h*.6;
       const C=[[r.right+4,ly,0,1],[r.left-w-4,ly,.5,1],[r.right-w*.92,ly,2,1],[r.left-w*.08,ly,2.5,1],[r.right-w-6,r.top-h*.93+4,4,0],[r.right-w-6,r.bottom+2,4.5,0]];
       const isEl=el&&typeof el.contains==='function',canSee=typeof document.elementsFromPoint==='function',skip=n=>n===this||this.contains(n)||n===document.body||n===document.documentElement;
       const BUSY='a,button,input,select,textarea,label,summary,[role=button],[role=link],[contenteditable]';let best=null;
-      for(const [cx,cy,base,lv] of C){const x=clamp(cx,4,innerWidth-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
+      for(const [cx,cy,base,lv] of C){const x=clamp(cx,(vv?vv.offsetLeft:0)+4,(vv?vv.offsetLeft+vv.width:innerWidth)-w-4),y=clamp(cy,top+4,Math.max(top+4,bottom-h-4));let cost=base+Math.hypot(x-cx,y-cy)/12;
         if(canSee)for(let i=0;i<5;i++)for(let j=0;j<5;j++){const hit=document.elementsFromPoint(x+w*(.2+i*.15),y+h*(.2+j*.15)).find(n=>!skip(n));if(!hit)continue;
-          if(isEl&&(hit===el||el.contains(hit)))cost+=.08;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
+          if(isEl&&(hit===el||el.contains(hit)))cost+=.7;else if(hit.closest(BUSY))cost+=.6;else if([...hit.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))cost+=.25}
         if(!best||cost<best.cost)best={x,y,cost,level:!!lv}}
       return best}
     // Phones: hop onto the focused field so the keyboard doesn't hide the mascot
     // Switch between floating over the screen (fixed) and riding along with the page (absolute), keeping the same spot
-    _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.position=abs?'absolute':'fixed';this._setPos(p[0],p[1])}
+    // Which kinds of reactions autopilot uses. autopilot (all) | autopilot="minimal" | autopilot="forms typing" (only these) | autopilot="-extras -nudges" (all but these).
+    // A plain autopilot attribute follows the switches saved on the My mascot page; a value written in code always wins.
+    reacts(k){const v=(this.getAttribute('autopilot')||'').trim().toLowerCase();if(this._reactsKey!==v+'|'+(this._remoteReacts||'')){this._reactsKey=v+'|'+(this._remoteReacts||'');this._reactSet=parseReacts(v,this._remoteReacts)}return this._reactSet.has(k)}
+    // Stop drawing while the mascot is scrolled out of view (inline mascots on long pages)
+    _watchView(){if(this._vio||typeof IntersectionObserver==='undefined')return;this._vio=new IntersectionObserver(es=>{const g=this._m&&(this._m.rig||this._m);if(g)g.paused=!es[es.length-1].isIntersecting});this._vio.observe(this)}
+    _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.setProperty('position',abs?'absolute':'fixed','important');this._setPos(p[0],p[1])}
     _perch(el){if(this._hiddenByUser||!this._float||!this._m||!el||!el.isConnected)return Promise.resolve();
       // While perched, ride along with the page so the keyboard sliding things around can't knock the mascot off the field
       if(!this._anchor)this._setAbs(true);
@@ -916,7 +978,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
       this._perched=el;clearTimeout(this._homeT);
       if(Math.hypot(x-this._pos[0],y-this._pos[1])<3)return Promise.resolve();
       return this.walkTo(x,y,{ms:Math.min(520,Math.max(260,Math.hypot(x-this._pos[0],y-this._pos[1])))})}
-    home(){clearTimeout(this._homeT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
+    home(){clearTimeout(this._homeT);clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
       if(!this._anchor&&this._abs){const p=this._pos;if(p[1]>innerHeight||p[1]<-this._size()[1])this._setAbs(false)}
       const k=this._kbSpot&&this._kbSpot();
       if(k){if(this._abs)this._setAbs(false);return this.walkTo(k[0],k[1],{ms:360})}
@@ -1004,10 +1066,18 @@ function definePipElement(engine,defaultConfig,painted,origin){
     get state(){return this._m?this._m.state:null}
   }
 
-  /* Autopilot: watches the page and reacts with zero setup. */
+  /* Autopilot switches */
+  const REACTS=['typing','forms','requests','problems','connection','nudges','welcome','extras'],PRESETS={all:REACTS,minimal:['typing','forms','connection'],none:[]};
+  function parseReacts(v,remote){const t=String(v||'').split(/[\s,]+/).filter(Boolean);
+    if(!t.length)return new Set(Array.isArray(remote)?remote.filter(k=>REACTS.includes(k)):REACTS);
+    const adds=t.filter(x=>x[0]!=='-'),set=new Set(adds.length?[]:REACTS);
+    for(const x of adds){(PRESETS[x]||(REACTS.includes(x)?[x]:[])).forEach(k=>set.add(k))}
+    for(const x of t)if(x[0]==='-')set.delete(x.slice(1));return set}
+/* Autopilot: watches the page and reacts with zero setup. */
   function autopilot(host){
     const offs=[],on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);offs.push(()=>t.removeEventListener(ev,fn,o))};
     const M=()=>host._m,mine=e=>!!(e.composedPath&&e.composedPath().includes(host));
+    const ok=k=>host.reacts(k);   // each kind of reaction can be switched off (autopilot="minimal", autopilot="-extras", or the My mascot page)
     const log=(signal,action)=>host.dispatchEvent(new CustomEvent('pip:autopilot',{detail:{signal,action,time:Date.now()}}));
     const short=u=>{try{return new URL(u,location.href).pathname}catch(e){return String(u).slice(0,40)}};
     const label=el=>{try{return ((el.labels&&el.labels[0]&&el.labels[0].textContent)||el.getAttribute('aria-label')||el.name||el.placeholder||el.type||'field').trim().slice(0,40)}catch(e){return 'field'}};
@@ -1015,10 +1085,14 @@ function definePipElement(engine,defaultConfig,painted,origin){
     const recentTarget=()=>{const n=Date.now();if(lastSubmit&&n-lastSubmit.t<8000)return lastSubmit.btn;if(lastClick&&n-lastClick.t<4000)return lastClick.btn;return null};
 
     /* network: fetch + XHR */
-    let pending=0,batchErr=null,batchWrite=false,thinkT=null,thinking=false,lastReq=null;
-    const begin=(method,url)=>{pending++;lastReq={method,url};if(method!=='GET')batchWrite=true;
+    let pending=0,batchErr=null,batchWrite=false,thinkT=null,thinking=false,lastReq=null,userAt=0;
+    // Only requests someone just caused count (a tap, a submit, Enter). Background traffic (analytics, polling, prefetch) and trackers never make Pip react.
+    on(document,'pointerdown',()=>{userAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'||e.key===' ')userAt=Date.now()},true);on(document,'submit',()=>{userAt=Date.now()},true);
+    const TRACK=/(google-analytics|googletagmanager|doubleclick|googlesyndication|segment\.(io|com)|posthog|mixpanel|amplitude|hotjar|sentry|datadoghq|browser-intake|intercom|facebook\.(com|net)\/tr|connect\.facebook|clarity\.ms|plausible|_vercel\/(insights|speed-insights)|fullstory|logrocket|launchdarkly|statsig|heap(analytics)?\.|rudderstack|cloudflareinsights|bugsnag|newrelic|nr-data|mouseflow|crisp\.chat|tawk|hubspot|hs-analytics|clearbit|optimizely|growthbook|umami|pirsch|fathom|matomo|piwik|tiktok|snapchat|linkedin\.com\/(li|px)|ads-twitter|reddit\.com\/(rp|pixel)|bat\.bing|stripe\.com\/(b|6)|m\.stripe|r\.stripe)/i;
+    const counts=url=>ok('requests')&&!TRACK.test(url)&&Date.now()-userAt<2500;
+    const begin=(method,url)=>{pending++;lastReq={method,url};
       if(pending===1){clearTimeout(thinkT);thinkT=setTimeout(()=>{const m=M();if(pending>0&&m&&(m.state==='idle'||m.state==='sleeping')){m.setState('thinking');thinking=true;log(`Waiting on ${method} ${short(url)}`,'thinking')}},350)}};
-    const end=(method,url,err)=>{pending=Math.max(0,pending-1);if(err!=null&&!batchErr)batchErr={method,url,err};
+    const end=(method,url,err)=>{pending=Math.max(0,pending-1);if(err==='abort'){}else if(err!=null){if(!batchErr)batchErr={method,url,err}}else if(method!=='GET')batchWrite=true;
       if(pending)return;clearTimeout(thinkT);const e=batchErr,w=batchWrite,wasT=thinking,lr=lastReq;batchErr=null;batchWrite=false;thinking=false;
       setTimeout(()=>{const m=M();if(!m)return;
         if(e){log(`${e.method} ${short(e.url)} failed (${e.err==='network'?'no connection':e.err})`,'error');
@@ -1032,14 +1106,15 @@ function definePipElement(engine,defaultConfig,painted,origin){
     const of=window.fetch;
     if(of&&!of.__pip){const wf=function(input,init){let url='',method='GET';
         try{url=typeof input==='string'?input:(input&&input.url)||String(input);method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase()}catch(e){}
-        begin(method,url);
-        return of.apply(this,arguments).then(r=>{end(method,url,r.ok?null:r.status);return r},er=>{end(method,url,'network');throw er})};
+        if(!counts(url))return of.apply(this,arguments);
+        begin(method,url);const sig=(init&&init.signal)||(input&&input.signal);
+        return of.apply(this,arguments).then(r=>{end(method,url,r.ok?null:r.status);return r},er=>{end(method,url,(er&&er.name==='AbortError')||(sig&&sig.aborted)?'abort':'network');throw er})};
       wf.__pip=true;window.fetch=wf;offs.push(()=>{if(window.fetch===wf)window.fetch=of})}
     const XP=window.XMLHttpRequest&&XMLHttpRequest.prototype;
     if(XP&&!XP.__pipOpen){const oo=XP.open,os=XP.send;XP.__pipOpen=true;
       XP.open=function(mt,u){this.__pipReq=[String(mt).toUpperCase(),String(u)];return oo.apply(this,arguments)};
-      XP.send=function(){const [mt,u]=this.__pipReq||['GET',''];begin(mt,u);
-        this.addEventListener('loadend',()=>end(mt,u,this.status===0?'network':(this.status>=400?this.status:null)),{once:true});return os.apply(this,arguments)};
+      XP.send=function(){const [mt,u]=this.__pipReq||['GET',''];if(!counts(u))return os.apply(this,arguments);begin(mt,u);let ab=false;this.addEventListener('abort',()=>{ab=true},{once:true});
+        this.addEventListener('loadend',()=>end(mt,u,ab?'abort':this.status===0?'network':(this.status>=400?this.status:null)),{once:true});return os.apply(this,arguments)};
       offs.push(()=>{XP.open=oo;XP.send=os;delete XP.__pipOpen})}
 
     /* forms */
@@ -1047,9 +1122,10 @@ function definePipElement(engine,defaultConfig,painted,origin){
       fixing=()=>typedAt>gTried()&&Date.now()-typedAt<2500;   // typed since the last submit try: they're working on it, so wait
     // Some sites ask the browser to check a field on every keystroke, which fires the same 'invalid' event as a failed submit.
     // Only a real try counts: a submit-style click or Enter just before, and not mid-typing.
-    on(document,'invalid',e=>{if(fixing())return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];invalids=[];const m=M();if(!el||!m)return;
-      lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');m.react('error',2400);host.goTo(el,{text:el.validationMessage||'This one needs a look.'})},40)},true);
-    on(document,'submit',e=>{const f=e.target;lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
+    on(document,'invalid',e=>{if(fixing()||!ok('forms'))return;invalids.push(e.target);clearTimeout(invT);invT=setTimeout(()=>{const el=invalids[0];const m=M();if(!el||!m){invalids=[];return}
+      const more=new Set(invalids).size-1;invalids=[];
+      lastAlert=Date.now();log(`Form check failed: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');m.react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},40)},true);
+    on(document,'submit',e=>{const f=e.target;if(Date.now()-triedAt>300){triedAt=Date.now();softAfterTry()}lastSubmit={t:Date.now(),btn:e.submitter||(f.querySelector&&f.querySelector('[type=submit],button:not([type])'))||f}},true);
 
     /* error messages that appear on screen */
     const seen=new WeakMap();let scanT=null;
@@ -1062,15 +1138,48 @@ function definePipElement(engine,defaultConfig,painted,origin){
       log(`Error message appeared: “${t.slice(0,60)}”${more?` (+${more} more)`:''}`,'point');M().react('error',2600);
       host.goTo(el,{text:(more?`${t.slice(0,80)} (and ${more} more)`:t.slice(0,110))})};
     // Grace while typing: many sites check a field as you type or when you leave it. Those messages wait until someone actually tries to submit.
-    on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')triedAt=Date.now()},true);
-    const scan=()=>{const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
+    on(document,'input',()=>{typedAt=Date.now()},true);on(document,'focusout',()=>{typedAt=Date.now()},true);on(document,'keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){triedAt=Date.now();softAfterTry()}},true);
+    const scan=()=>{if(!ok('forms'))return;const fresh=[];for(const el of alerts()){const t=(el.textContent||'').trim();if(seen.get(el)===t)continue;seen.set(el,t);if(visible(el))fresh.push(el)}
       if(fresh.length&&fixing())return;   // typing since the last try: let them finish (a slow server error after a try still shows)
       showAlerts(fresh)};
+    // Many sites check forms with their own code: they mark fields (aria-invalid, an "is-invalid"/"error" class) and print plain red text, with no alert role.
+    // Right after a real try, look for those and point at the first marked field, saying its message.
+    const FIELD='input:not([type=hidden]),select,textarea,[contenteditable=true],[role=textbox],[role=combobox]';
+    const shown=el=>{if(!el||host.contains(el)||!el.getClientRects().length)return false;if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.opacity!=='0'};
+    const BADF=/(^|[\s_-])(is-invalid|invalid|error|has-error|input-error|field-error|danger|is-danger|ng-invalid)([\s_-]|$)/i;
+    const userInvalid=el=>{try{return el.matches(':user-invalid')}catch(e){return false}};
+    const deepAll=sel=>{const out=[...document.querySelectorAll(sel)];const walk=r=>{for(const n of r.querySelectorAll('*'))if(n.shadowRoot&&n!==host){out.push(...n.shadowRoot.querySelectorAll(sel));walk(n.shadowRoot)}};try{walk(document)}catch(e){}return out};
+    const badFields=()=>{const out=[];for(const el of deepAll(FIELD)){if(host.contains(el))continue;
+        const cls=typeof el.className==='string'?el.className:'',w=el.closest('.has-error,.is-invalid,.error,[data-invalid=true],[data-error=true]');
+        const bad=el.getAttribute('aria-invalid')==='true'||el.getAttribute('data-invalid')==='true'||userInvalid(el)||
+          (/ng-invalid/.test(cls)?/ng-touched|ng-dirty/.test(cls):BADF.test(cls))||(w&&w.querySelectorAll(FIELD).length===1);
+        if(bad&&shown(host._visibleTarget(el)))out.push(el)}return out};
+    // Error text: error-ish class names, or short red text inside a form (custom styling with no class hints)
+    const ERRT='[class*=error i],[class*=invalid i],[class*=danger i],[class~=err],[id*=error i],[data-error],.help-block,[class*=destructive]';
+    const red=el=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(el).color);return m&&+m[1]>150&&+m[2]<100&&+m[3]<100};
+    const errTexts=()=>{const seenEl=new Set(),out=[];
+      const take=el=>{if(seenEl.has(el)||!shown(el)||el.matches(FIELD)||el.querySelector(FIELD)||el.closest('label,button,a,option'))return;const t=(el.innerText||'').trim();if(t.length<2||t.length>160)return;seenEl.add(el);out.push(el)};
+      document.querySelectorAll(ERRT).forEach(take);
+      document.querySelectorAll('form p,form span,form small,form div,form li,[role=dialog] p,[role=dialog] span,[role=dialog] small,dialog p,dialog span,dialog small').forEach(el=>{if(el.children.length<=1&&red(el))take(el)});
+      return out.filter(el=>!out.some(o=>o!==el&&el.contains(o)))};   // innermost only
+    const msgFor=(el,texts)=>{const ids=((el.getAttribute('aria-errormessage')||'')+' '+(el.getAttribute('aria-describedby')||'')).split(/\s+/).filter(Boolean);
+        for(const id of ids){const d=document.getElementById(id);if(d&&shown(d)){const t=(d.innerText||'').trim();if(t&&t.length<=160&&(texts.includes(d)||id===el.getAttribute('aria-errormessage')||/error|invalid/i.test(id+d.className)))return t}}
+        const r=el.getBoundingClientRect();let best=null,bd=1e9;for(const d of texts){const q=d.getBoundingClientRect(),dy=q.top>=r.top-4?q.top-r.bottom:1e9,dx=Math.abs(q.left-r.left);
+          const dist=dy>=-r.height&&dy<140?Math.max(dy,0)+dx*.3:1e9;if(dist<bd){bd=dist;best=d}}return best?(best.innerText||'').trim():''};
+    const softCheck=()=>{if(!ok('forms')||!M()||fixing()||lastAlert>gTried())return false;const texts=errTexts().filter(el=>preTexts.get(el)!==(el.innerText||'').trim()),fields=badFields().sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+      if(!fields.length&&!texts.length)return false;
+      if(fields.length){const el=fields[0],t=msgFor(el,texts)||el.validationMessage||'This one needs a look.',more=Math.max(fields.length,texts.length)-1;
+        lastAlert=Date.now();log(`Field marked invalid: ${label(el)}${more>0?` (+${more} more)`:''}`,'point');M().react('error',2400);host.goTo(el,{text:t.slice(0,110)+(more>0?` (and ${more} more)`:'')});return true}
+      texts.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);showAlerts(texts);return true};
+    let softT=[],preTexts=new Map();const softAfterTry=()=>{softT.forEach(clearTimeout);preTexts=new Map(errTexts().map(el=>[el,(el.innerText||'').trim()]));softT=[500,1400,3000].map(ms=>setTimeout(()=>{if(alerts().filter(visible).length&&lastAlert>gTried())return;softCheck()},ms))};
     // A submit-looking tap while errors are still on screen: if nothing new appears, point at the ones that are still there
     let againT=null,againAt=0;
-    on(document,'click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
+    on(document,'click',e=>{const t0=(e.composedPath&&e.composedPath()[0])||e.target,b=t0&&t0.closest&&t0.closest('button,[type=submit],[role=button]');if(!b||host.contains(b))return;
       if(!(b.type==='submit'||b.form||/sign|log ?in|submit|continue|save|create|join|send|next|pay|buy|register/i.test(b.textContent||'')))return;
-      triedAt=Date.now();const before=Date.now();clearTimeout(againT);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
+      triedAt=Date.now();if(!ok('forms'))return;softAfterTry();const before=Date.now();clearTimeout(againT);
+      // The browser blocked a submit for a missing field it can't report to us (inside a web component): find it ourselves
+      if(b.form&&b.type==='submit'&&!b.form.noValidate)setTimeout(()=>{if(lastAlert>before||!M())return;let inv=[];try{inv=[...b.form.querySelectorAll(':invalid')].filter(n=>n.matches(FIELD))}catch(er){}
+        if(!inv.length)return;const el=inv[0],more=inv.length-1;lastAlert=Date.now();log(`Form check failed: ${label(el)}`,'point');M().react('error',2400);host.goTo(el,{text:(el.validationMessage||'This one needs a look.')+(more>0?` (and ${more} more)`:'')})},120);againT=setTimeout(()=>{if(lastAlert>before||Date.now()-againAt<1500||!M())return;
         const still=alerts().filter(visible);if(still.length){againAt=Date.now();showAlerts(still)}},450)},true);
     if(typeof MutationObserver!=='undefined'&&document.body){const mo=new MutationObserver(()=>{clearTimeout(scanT);scanT=setTimeout(scan,60)});
       mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','style']});offs.push(()=>mo.disconnect())}
@@ -1078,9 +1187,9 @@ function definePipElement(engine,defaultConfig,painted,origin){
     /* text fields: eyes follow typing, password = cover eyes */
     const isField=el=>el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')&&!/^(checkbox|radio|button|submit|reset|range|color|file|hidden)$/i.test(el.type||'');
     const secret=el=>el&&(el.__pipSecret||(el.type==='password'&&(el.__pipSecret=true)));
-    const sync=()=>{const m=M(),a=document.activeElement;if(!m)return;if(a&&isField(a)&&secret(a))m.cover(true,a.type!=='password');else m.cover(false)};
-    on(document,'focusin',e=>{const el=e.target,m=M();if(!m||mine(e)||!isField(el))return;m.focusEl=el;sync();m.lookAtCaret(el)},true);
-    on(document,'input',e=>{const el=e.target,m=M();if(!m||!isField(el)||m.focusEl!==el)return;m.lookAtCaret(el);m.bump();sync()},true);
+    const sync=()=>{const m=M(),a=document.activeElement;if(!m)return;if(ok('typing')&&a&&isField(a)&&secret(a))m.cover(true,a.type!=='password');else m.cover(false)};
+    on(document,'focusin',e=>{const el=e.target,m=M();if(!m||mine(e)||!isField(el)||!ok('typing'))return;m.focusEl=el;sync();m.lookAtCaret(el)},true);
+    on(document,'input',e=>{const el=e.target,m=M();if(!m||!isField(el)||m.focusEl!==el||!ok('typing'))return;m.lookAtCaret(el);m.bump();sync()},true);
     on(document,'focusout',e=>{const m=M();if(!m||m.focusEl!==e.target)return;m.focusEl=null;setTimeout(sync,0)},true);
     // Phones: when the on-screen keyboard is up, sit on top of it (one steady spot) and watch whichever field is being typed in
     const coarse=matchMedia('(pointer: coarse)').matches,VV=window.visualViewport;let kbT=0,onKb=false;
@@ -1091,7 +1200,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const busy=()=>Date.now()-(host._goAt||0)<3800;
       host._kbSpot=()=>onKb&&kbUp()?spot():null;
       const follow=()=>{if(!onKb||host._walking||busy()||host._hiddenByUser)return;const p=spot();host._setPos(p[0],p[1])};
-      const sitOnKb=()=>{if(!isField(document.activeElement)||!kbUp()||!host._m)return;
+      const sitOnKb=()=>{if(!ok('typing')||!isField(document.activeElement)||!kbUp()||!host._m)return;
         if(onKb)return follow();onKb=true;if(busy())return;clearTimeout(host._homeT);if(host._abs)host._setAbs(false);
         const p=spot();host.walkTo(p[0],p[1],{ms:360}).then(follow)};
       const leave=()=>{if(!onKb)return;onKb=false;if(!busy())host.home()};
@@ -1105,7 +1214,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
     on(document,'click',e=>{if(mine(e))return;const n=Date.now(),btn=e.target&&e.target.closest&&e.target.closest('button,[role=button],a,input[type=submit]');
       if(btn)lastClick={t:n,btn};setTimeout(sync,0);
       clicks=clicks.filter(c=>n-c.t<1100&&Math.hypot(c.x-e.clientX,c.y-e.clientY)<70);clicks.push({t:n,x:e.clientX,y:e.clientY});
-      if(clicks.length>=4&&M()){clicks=[];log('Rage clicks detected','confused');M().react('confused',2800);
+      if(clicks.length>=4&&M()&&ok('problems')){clicks=[];log('Rage clicks detected','confused');M().react('confused',2800);
         host.goTo(btn||e.target,{text:pick(['Whoa, easy! Is that one stuck?','Something not working? I saw that.','Deep breaths. Want me to report it?'])})}},true);
 
     /* half-filled forms: a gentle nudge on exit intent (mouse heading for the tab bar) or after a long pause */
@@ -1114,7 +1223,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
     const unfinished=()=>{for(const f of touched){if(!f.isConnected){touched.delete(f);continue}
       const fields=[...f.querySelectorAll('input,select,textarea')].filter(i=>!['hidden','submit','button','checkbox','radio'].includes(i.type)&&!i.disabled&&i.offsetParent!==null);
       const empty=fields.filter(i=>!String(i.value||'').trim()),filled=fields.length-empty.length;if(filled>0&&(empty.length||fields.length))return {f,empty,left:empty.length}}return null};
-    const nudge=why=>{const m=M(),u=unfinished();if(!m||!u||host._hiddenByUser||Date.now()-nudgeAt<60000||Date.now()-((lastSubmit&&lastSubmit.t)||0)<5000)return;nudgeAt=Date.now();
+    const nudge=why=>{const m=M(),u=unfinished();if(!ok('nudges')||!m||!u||host._hiddenByUser||Date.now()-nudgeAt<60000||Date.now()-((lastSubmit&&lastSubmit.t)||0)<5000)return;nudgeAt=Date.now();
       const target=u.empty[0]||u.f.querySelector('[type=submit],button:not([type])')||u.f;log(`Half-filled form (${why})`,'nudge');
       host.goTo(target,{text:u.left===1?'Almost done, just one more!':u.left?`Almost there! ${u.left} more to go.`:'Don’t forget to hit send!'})};
     on(document,'input',e=>{const f=formOf(e.target);if(!f||mine(e))return;touched.add(f);clearTimeout(nudgeT);nudgeT=setTimeout(()=>nudge('paused'),25000)},true);
@@ -1123,15 +1232,19 @@ function definePipElement(engine,defaultConfig,painted,origin){
 
     /* tab switch, connection, crashes, copy */
     let hiddenAt=0;
-    on(document,'visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const m=M();
+    on(document,'visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const m=M();if(!ok('welcome')){hiddenAt=0;return}
       if(hiddenAt&&m&&Date.now()-hiddenAt>2500){const s=Math.round((Date.now()-hiddenAt)/1000);log(`You came back after ${s}s away`,'wave');
         m.react('wave',2200);m.say(s>60?'There you are! I missed you.':pick(['Welcome back!','Oh hi, you’re back!']),{hold:1800})}hiddenAt=0});
-    on(window,'offline',()=>{const m=M();if(!m)return;log('Internet connection lost','error');m.react('error',3200);m.say('We’re offline. I’ll wait right here.',{hold:2800})});
-    on(window,'online',()=>{const m=M();if(!m)return;log('Back online','success');m.react('success',1800);m.say('We’re back online!',{hold:1600})});
-    const crash=msg=>{const m=M();if(!m)return;log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
-    on(window,'error',e=>{if(e&&e.target&&e.target!==window)return;crash(e&&e.message)});
-    on(window,'unhandledrejection',e=>crash(e&&e.reason&&(e.reason.message||e.reason)));
-    on(document,'copy',e=>{const m=M();if(!m||mine(e))return;log('Text copied','love');m.react('love',1400);m.say('Copied!',{hold:900})});
+    on(window,'offline',()=>{const m=M();if(!m||!ok('connection'))return;log('Internet connection lost','error');m.react('error',3200);m.say('We’re offline. I’ll wait right here.',{hold:2800})});
+    on(window,'online',()=>{const m=M();if(!m||!ok('connection'))return;log('Back online','success');m.react('success',1800);m.say('We’re back online!',{hold:1600})});
+    // Only the page's own errors right after someone did something. Extensions, ad scripts, cross-origin "Script error.", ResizeObserver noise and cancelled requests are ignored, and Pip says it at most once a minute.
+    let crashAt=0;const NOISE=/^(script error\.?)?$|ResizeObserver|abort|cancel|Load failed|NetworkError|Failed to fetch|chrome-extension|moz-extension|safari-(web-)?extension|Non-Error promise rejection/i;
+    const crash=(msg,file)=>{const m=M();if(!m)return;msg=String(msg||'');
+      if(NOISE.test(msg)||(file&&(/^(chrome|moz|safari(-web)?)-extension:/.test(file)||(()=>{try{return new URL(file,location.href).origin!==location.origin}catch(e){return false}})())))return;
+      if(!ok('problems')||Date.now()-userAt>5000||Date.now()-crashAt<60000)return;crashAt=Date.now();log('Script error: '+String(msg||'').slice(0,60),'error');m.react('error',2400);m.say('Oops, something broke behind the scenes.',{hold:2000})};
+    on(window,'error',e=>{if(e&&e.target&&e.target!==window)return;crash(e&&e.message,e&&e.filename)});
+    on(window,'unhandledrejection',e=>{const r=e&&e.reason;if(!r||r.name==='AbortError'||!(r instanceof Error))return;crash(r.message)});
+    on(document,'copy',e=>{const m=M();if(!m||mine(e)||!ok('extras'))return;log('Text copied','love');m.react('love',1400);m.say('Copied!',{hold:900})});
     on(window,'scroll',()=>{if(!host._docked&&!host._walking&&Date.now()-(host._goAt||0)>1200)host.home()},{passive:true});
     log('Autopilot is on and watching this page','wave');
     return ()=>{offs.forEach(f=>f());clearTimeout(thinkT);clearTimeout(invT);clearTimeout(scanT)};
@@ -1445,7 +1558,7 @@ $('login').addEventListener('submit',e=>{e.preventDefault();pw.blur();email.blur
 
 
 /* ---------- live view ---------- */
-if(/vercel\.app$/.test(location.hostname))$('tabPaint').setAttribute('href','/paint');
+
 const paintedEngine=window.PipPaintedEngine?PipPaintedEngine():null;
 definePipElement(engine,PRESETS[0],paintedEngine,location.origin);
 const API={outage:false,tasks:['Ship the landing page','Reply to beta testers','Record the demo clip']};
@@ -1460,14 +1573,27 @@ const API={outage:false,tasks:['Ship the landing page','Reply to beta testers','
     if(url==='/api/tasks'&&method==='GET')return json(200,{tasks:API.tasks},1700);
     if(url==='/api/tasks')return json(200,{ok:true},900);
     return json(404,{error:'Not found'},400)}})();
-let liveEl=null,livePick='painted';const apLog=$('apLog');
-const paintedId=()=>{try{return localStorage.getItem('pip-painted-id')}catch(e){return null}};
-const paintedName=()=>{try{return localStorage.getItem('pip-painted-name')||'Painted mascot'}catch(e){return 'Painted mascot'}};
-function renderPick(){const pid=paintedId(),el=$('livePick');if(!pid||!paintedEngine){el.hidden=true;return}el.hidden=false;
-  el.innerHTML=`<button type="button" class="chip" data-p="painted" aria-pressed="${livePick==='painted'}">${paintedName().replace(/</g,'&lt;')} (painted)</button><button type="button" class="chip" data-p="vector" aria-pressed="${livePick==='vector'}">${cfg.name} (builder)</button>`;
+let liveEl=null,livePick=null;const apLog=$('apLog');
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+// Painted mascots this person has: the ones on their account (signed in with their key) plus the last one painted in this browser
+let liveList=null;
+function painteds(){if(liveList)return liveList;liveList=(async()=>{const out=[],key=ls('pip-pass'),last=ls('pip-painted-id');
+    if(key&&paintedEngine){try{const r=await fetch(location.origin+'/api/me',{headers:{'x-pip-pass':key}});/* full address skips the pretend app's fake server */if(r.ok){const j=await r.json();(j.mascots||[]).forEach(m=>out.push({id:m.id,name:m.name||'Painted mascot'}))}}catch(e){}}
+    if(last&&paintedEngine&&!out.some(m=>m.id===last))out.unshift({id:last,name:ls('pip-painted-name')||'Painted mascot'});
+    return out})();return liveList}
+const esc1=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function renderPick(){const list=await painteds(),el=$('livePick');
+  // Default: their most recent painted mascot. The drawn one only when nothing is painted, or when they pick it.
+  // Opened for one mascot (/builder?mascot=ID#live, from the My mascot page): show that one
+  const want=new URLSearchParams(location.search).get('mascot');
+  if(want&&/^[a-z0-9]{6,24}$/.test(want)&&paintedEngine&&!list.some(m=>m.id===want))list.unshift({id:want,name:new URLSearchParams(location.search).get('name')||'Your mascot'});
+  if(livePick===null&&want&&list.some(m=>m.id===want))livePick=want;
+  if(livePick===null)livePick=(list.find(m=>m.id===ls('pip-painted-id'))||list[0]||{id:'vector'}).id;
+  if(!list.length){el.hidden=true;return}el.hidden=false;
+  el.innerHTML=list.map(m=>`<button type="button" class="chip" data-p="${esc1(m.id)}" aria-pressed="${livePick===m.id}">${esc1(m.name)}</button>`).join('')+`<button type="button" class="chip" data-p="vector" aria-pressed="${livePick==='vector'}">${esc1(cfg.name)} (drawn)</button>`;
   el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{livePick=b.dataset.p;stopLive();startLive()}))}
-function startLive(){if(liveEl)return;apLog.innerHTML='';renderPick();
-  const pid=paintedId(),usePainted=!!(pid&&paintedEngine&&livePick==='painted');
+async function startLive(){if(liveEl)return;apLog.innerHTML='';await renderPick();if(liveEl||$('liveView').hidden)return;
+  const pid=livePick!=='vector'?livePick:null,usePainted=!!(pid&&paintedEngine);
   liveEl=document.createElement('critter-mascot');liveEl.setAttribute('autopilot','');liveEl.setAttribute('seasonal','off');liveEl.setAttribute('greet','');
   if(usePainted){liveEl.setAttribute('mascot',pid);liveEl.setAttribute('greeting',"I'm watching this app for you. Try breaking something!");liveEl.style.setProperty('--pip-size','150px')}
   liveEl.setAttribute('config',JSON.stringify({...cfg,greeting:`I'm ${cfg.name}. I'm watching this app for you. Try breaking something!`}));
@@ -1475,7 +1601,7 @@ function startLive(){if(liveEl)return;apLog.innerHTML='';renderPick();
     li.innerHTML=`<time>${tm.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})}</time><span class="tag ${d.action}">${d.action}</span>`;
     const sp=document.createElement('span');sp.textContent=d.signal;li.appendChild(sp);apLog.prepend(li)});
   document.body.appendChild(liveEl);
-  $('apCode').innerHTML=usePainted?`<span class="fn">&lt;!-- the only code added to Taskly --&gt;</span>\n&lt;script src="${location.origin}/critter.js"&gt;&lt;/script&gt;\n&lt;critter-mascot mascot="${pid}" autopilot greet&gt;&lt;/critter-mascot&gt;`:
+  $('apCode').innerHTML=usePainted?`<span class="fn">&lt;!-- the only code added to Taskly --&gt;</span>\n&lt;script src="${location.origin}/critter.js"&gt;&lt;/script&gt;\n&lt;critter-mascot mascot="${esc1(pid)}" autopilot greet&gt;&lt;/critter-mascot&gt;`:
     `<span class="fn">&lt;!-- the only code added to Taskly --&gt;</span>\n&lt;script src="/${fileName()}"&gt;&lt;/script&gt;\n&lt;critter-mascot autopilot greet&gt;&lt;/critter-mascot&gt;`}
 function stopLive(){if(liveEl){liveEl.remove();liveEl=null}}
 function showTab(live){$('tabBuild').setAttribute('aria-selected',String(!live));$('tabLive').setAttribute('aria-selected',String(live));

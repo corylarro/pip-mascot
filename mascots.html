@@ -173,6 +173,7 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
           <ul class="auto" id="auto"></ul>
           <p class="hint" id="autoPick" hidden>Quick picks: <button type="button" class="linkbtn" data-preset="all">Everything</button> · <button type="button" class="linkbtn" data-preset="minimal">Minimal</button> <span id="autoSaved" aria-live="polite"></span></p>
           <p class="hint" id="autoHint"></p>
+          <p style="margin:12px 0 0"><a class="ghost" id="demoLink" href="/builder#live">Watch it in a demo app</a></p>
         </section>
 
         <section class="step" aria-labelledby="s3">
@@ -337,6 +338,7 @@ function show(m) {
   pk.querySelectorAll('a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); show(mascots.find(x => x.id === a.dataset.id)); }));
   $('studio').href = '/studio?mascot=' + m.id;
   $('plain').href = '/embed-test?mascot=' + m.id;
+  $('demoLink').href = '/builder?mascot=' + encodeURIComponent(m.id) + '&name=' + encodeURIComponent(m.name || '') + '#live';
   // the live mascot on the stage
   if (pip) pip.remove();
   pip = document.createElement('critter-mascot');
