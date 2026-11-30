@@ -160,6 +160,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
 .textlink{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .calm-note{color:#CFCBEA;margin:28px 0 0}
 .wins .st-code{font-size:.9rem;padding:14px 18px;border-radius:16px}
+.play-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.play-row .btn{padding:11px 20px}
 @media (max-width:600px){.try-steps,.try-drag{display:none}.try .lede::after{content:" Open critterkit.com on your laptop to try it."}}
 .plan{border:2px solid var(--ink);border-radius:24px;padding:28px;background:var(--white);display:flex;flex-direction:column;gap:14px}
 .plan.paint{background:var(--peach)}
@@ -282,9 +283,15 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
   <div class="wins-copy">
     <h2 id="wh">Make the small wins feel big.</h2>
     <p class="lede">Streaks, purchases, level ups: one line each, and your mascot celebrates with your users so they come back tomorrow. Want something of your own? Put it together in the studio and copy the code.</p>
-<pre class="st-code" aria-label="Example code">pip.moment('streak', { count: 7 })</pre>
-    <p class="hint">Try it: finish today's session in this pretend meditation app.</p>
-    <p><a class="textlink" href="/studio">Build a custom moment in the studio</a></p>
+<pre class="st-code" aria-label="Example code"><span class="c">// a level-up, in four lines</span>
+pip.play([
+  { do: 'flip' },
+  { do: 'react', state: 'dance' },
+  { do: 'say', text: 'Level 5!' },
+  { do: 'emote', kind: 'spark' }
+])</pre>
+    <div class="play-row"><button class="btn ghost" id="playIt" type="button">Play it</button><a class="textlink" href="/studio">Build your own in the studio</a></div>
+    <p class="hint">Or finish today's session in this pretend meditation app.</p>
   </div>
   <div class="calm" id="calm" aria-label="Stillwater, a pretend meditation app">
     <div class="calm-top"><span class="calm-name">Stillwater</span><span class="calm-sub">Evening wind-down · 10 min</span></div>
@@ -398,7 +405,7 @@ async function resizePip(small) {
 // Hop out of the circle, walk to a field, point at it, then go home
 let roamTok = 0, homeT;
 async function roamTo(input, text, kind = 'help') {
-  if (!pip._m || !pip._pos) { if (kind === 'cheer') { pip.react('success', 2400); say(text); } else { pointAt(input); say(text); } return; }
+  if (!pip._m || !pip._pos) { if (kind === 'play') { pip.play && pip.play(PLAY_STEPS); return; } if (kind === 'cheer') { pip.react('success', 2400); say(text); } else { pointAt(input); say(text); } return; }
   const tok = ++roamTok; clearTimeout(homeT);
   const r0 = input.getBoundingClientRect();
   if (r0.top < 80 || r0.bottom > innerHeight - 80) { input.scrollIntoView({ block: 'center', behavior: 'smooth' }); await wait(500); }
@@ -416,6 +423,13 @@ async function roamTo(input, text, kind = 'help') {
   pip.react(kind === 'cheer' ? 'love' : 'surprised', 700);
   await pip.walkTo(Math.max(4, x), Math.max(4, y));
   if (tok !== roamTok) return;
+  if (kind === 'play') {   // run a routine right there, then head home when it's done
+    if (text) say(text, 1200);
+    await wait(700); if (tok !== roamTok) return;
+    try { await pip.play(PLAY_STEPS); } catch (e) {}
+    if (tok === roamTok) homeT = setTimeout(goHome, 900);
+    return;
+  }
   if (kind === 'cheer') {
     pip.react('success', 2600); say(text, 2800);
     setTimeout(() => { if (tok === roamTok) pip.react('love', 1800); }, 2700);
@@ -502,6 +516,9 @@ calmBtn.addEventListener('click', () => {
   calmBtn.disabled = true; calmBtn.textContent = 'Done for today'; calmReset.hidden = false;
   roamTo(calm, 'A full week in a row! So proud of you.', 'cheer');
 });
+// The routine shown in the code box above, played for real
+const PLAY_STEPS = [{ do: 'flip' }, { do: 'react', state: 'dance' }, { do: 'say', text: 'Level 5!' }, { do: 'emote', kind: 'spark' }];
+document.getElementById('playIt').addEventListener('click', () => roamTo(calm, 'Watch this!', 'play'));
 calmReset.addEventListener('click', () => {
   document.querySelector('#days li.today').classList.remove('done'); document.getElementById('streakN').textContent = '6'; calm.classList.remove('won');
   calmBtn.disabled = false; calmBtn.textContent = "Finish today's session"; calmReset.hidden = true; calmBtn.focus();
