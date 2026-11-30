@@ -3,22 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Critterkit painter</title>
+<title>Paint your mascot · Critterkit</title>
+<meta name="theme-color" content="#ECEBFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: phone-width column, painted stage pinned on top, controls below. */
 :root{
-  --bg:#EEF0F5;--surface:#FFFFFF;--stage:#DFE4F0;--ink:#1B1A26;--muted:#5D5C70;--line:#D7DAE6;--accent:#FFC23D;--accent-ink:#2A2140;--edge:#2A2140;--bad:#B4233A;--good:#1E7A45;
-  --font-display:"Fredoka",ui-rounded,system-ui,sans-serif;--font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --bg:#ECEBFF;--surface:#FFFFFF;--stage:#DCD9FB;--ink:#221E3F;--muted:#4A4570;--line:#D6D3F2;--accent:#FF9466;--accent-ink:#221E3F;--edge:#221E3F;--bad:#B4233A;--good:#1E7A45;--sprout:#2FAF74;
+  --font-display:'Bricolage Grotesque',ui-rounded,system-ui,sans-serif;--font-body:'Figtree',system-ui,-apple-system,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
   color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111118;--surface:#1B1B25;--stage:#252535;--ink:#F1F0F7;--muted:#A4A3B9;--line:#30303F;--edge:#FFC23D;--bad:#FF7A8A;--good:#5BD08A;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#111118;--surface:#1B1B25;--stage:#252535;--ink:#F1F0F7;--muted:#A4A3B9;--line:#30303F;--edge:#FFC23D;--bad:#FF7A8A;--good:#5BD08A;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
 main{max-width:460px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
-h1{font-family:var(--font-display);font-weight:600;font-size:28px;line-height:1.1;margin:0}
+h1{font-family:var(--font-display);font-weight:800;font-stretch:88%;letter-spacing:-.02em;font-size:30px;line-height:1.05;margin:0}
 h1 span{color:var(--muted);font:500 15px var(--font-body);margin-left:6px}
 header p{margin:2px 0 0;color:var(--muted);font-size:15px}
 header a{color:var(--ink)}
@@ -28,24 +27,27 @@ header a{color:var(--ink)}
 .bubble{position:absolute;left:12px;top:12px;max-width:62%;background:var(--surface);color:var(--ink);border:2px solid var(--edge);border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:14px;line-height:1.35;font-weight:500;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s;pointer-events:none}
 .bubble.show{opacity:1;transform:none}
 .badge{position:absolute;right:10px;top:10px;font-family:var(--font-mono);font-size:12px;background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.card h2{font-family:var(--font-display);font-weight:500;font-size:19px;margin:0}
+.card{background:var(--surface);border:2px solid var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--font-display);font-weight:800;font-stretch:88%;letter-spacing:-.01em;font-size:21px;margin:0}
 .sub{font-size:14px;color:var(--muted);margin:-4px 0 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .field{display:flex;flex-direction:column;gap:6px}
-label{font-size:14px;font-weight:500}
+label{font-size:14px;font-weight:600}
 input[type=text],input[type=email],input[type=password],select,textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{resize:vertical;min-height:64px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--edge);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 50%,transparent)}
 button{font:inherit;cursor:pointer;border-radius:10px}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.primary{background:var(--accent);color:var(--accent-ink);border:2px solid #2A2140;padding:11px 16px;font-weight:700}
+.primary{background:var(--accent);color:var(--accent-ink);border:2px solid var(--ink);border-radius:14px;padding:13px 18px;font-weight:700;font-size:16px;box-shadow:0 4px 0 var(--ink)}
+.primary:hover{background:#FFA27A}.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .primary:disabled{opacity:.6;cursor:progress}
-.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:8px 12px;font-size:14px;font-weight:500}
+.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--ink);padding:8px 13px;font-size:14px;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:500}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:#2A2140}
+.chip{border-color:var(--ink);background:var(--surface)}.chip:hover{background:#F6F5FF}
 .hint{margin:0;font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.label{font-size:14px;font-weight:600}
 .hint.err{color:var(--bad)}.hint.ok{color:var(--ink)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .steps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-align:center}
@@ -67,12 +69,27 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;border-radiu
 .tabs a:hover{color:var(--ink)}.tabs .cur{background:var(--accent);color:var(--accent-ink)}
 .beta{font:600 10px var(--font-mono);text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:0 5px}
 @media (prefers-reduced-motion: reduce){.bubble{transition:none}.steps li .th{animation:none!important}}
+/* Site header, shared with the other pages */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 6px}
+.mark{font:800 1.45rem/1 var(--font-display);font-stretch:88%;letter-spacing:-.03em;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
+.mark i{width:13px;height:17px;background:#FF9466;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;position:relative;display:inline-block}
+.mark i::after{content:"";position:absolute;left:5px;top:-7px;width:9px;height:7px;background:var(--sprout);border-radius:0 100% 0 100%}
+.bar nav{display:flex;gap:18px;font-weight:600;font-size:15px}.bar nav a{text-decoration:none;color:var(--muted)}.bar nav a:hover,.bar nav a[aria-current]{color:var(--ink)}
+header .lede{margin:10px 0 0;color:var(--muted);font-size:16px}
+/* Look picker: four picture cards, the rest under More options */
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 6px;background:var(--surface);border:2px solid var(--line);border-radius:14px;font:600 13px var(--font-body);color:var(--ink);cursor:pointer}
+.looks button img{width:100%;max-width:64px;aspect-ratio:1;object-fit:contain}.looks img.px{image-rendering:pixelated}
+.looks button[aria-pressed="true"]{border-color:var(--ink);background:#FFF1E8;box-shadow:0 3px 0 var(--ink)}
+details.more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}details.more[open] summary{margin-bottom:10px}
+details.more>.field+.field,details.more>.row{margin-top:10px}
+.otherlook{font-size:13px;color:var(--muted);margin:-4px 0 0}
 /* Desktop: Figma-style split. Settings scroll on the left; the canvas is pinned to the right edge of the window. */
 @media (min-width: 920px){
   :root{--gut:max(28px,calc((100vw - 1320px)/2 + 28px))}
   main{max-width:none;margin:0;padding:20px 0 40px var(--gut);width:calc(440px + var(--gut))}
   main>.stage{position:fixed;top:20px;bottom:20px;left:calc(var(--gut) + 468px);right:var(--gut);border:1px solid var(--line);box-shadow:none;
-    background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 13%,transparent) 1px,transparent 1.5px),radial-gradient(80% 70% at 50% 42%,color-mix(in srgb,var(--stage) 50%,#fff) 0%,var(--stage) 75%);
+    border:2px solid var(--ink);background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 10%,transparent) 1px,transparent 1.5px),radial-gradient(80% 70% at 50% 42%,color-mix(in srgb,var(--stage) 40%,#fff) 0%,var(--stage) 75%);
     background-size:22px 22px,100% 100%}
   #cv{height:100%}
   .bubble{left:24px;top:24px;font-size:16px;max-width:46%}
@@ -83,7 +100,7 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;border-radiu
 body.locked main{display:none}
 .gate{display:none;min-height:100vh;min-height:100dvh;align-items:center;justify-content:center;padding:24px}
 body.locked .gate{display:flex}
-.gate form{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.gate form{width:100%;max-width:360px;background:var(--surface);border:2px solid var(--ink);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px}
 .gate h1{font-size:24px}
 .gate p{margin:0;color:var(--muted);font-size:15px}
 .gate .err{color:var(--bad);font-size:14px;min-height:1.4em}
@@ -119,10 +136,11 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
 <body class="locked">
 <div class="gate" id="gate">
   <form id="gateForm" autocomplete="off">
-    <h1>Critterkit painter</h1>
+    <a class="mark" href="/"><i></i>critterkit</a>
+    <h1>Paint your mascot</h1>
     <p>Describe a character, or start from a photo. Critterkit paints it in twelve poses and brings it to life in your app.</p>
-    <a class="primary buy" href="/api/checkout?plan=painted">Create your mascot · $19</a>
-    <p class="fine">Launch price (normally $29). Includes 10 extra credits for custom poses or redos. All sales are final; by buying you agree to the <a href="/terms">Terms</a>.</p>
+    <a class="primary buy" href="/get?ref=paint">Create your mascot · $19</a>
+    <p class="fine">One payment, hosting included. Comes with 10 credits for custom poses. By buying you agree to the <a href="/terms">Terms</a>.</p>
     <div class="err" id="gateErr" role="alert"></div>
     <details class="have" id="haveKey"><summary>Already bought? Enter your key</summary>
       <div class="field"><label for="gatePass">Critterkit key</label><input type="password" id="gatePass" autocomplete="current-password" placeholder="ck_…"></div>
@@ -133,22 +151,22 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
 </div>
 <main>
   <header>
-    <h1>Critterkit <span>painted mascots · beta</span></h1>
-    <p>An image model paints your mascot and its expressions, then Critterkit rigs the painting so it moves and reacts.</p>
-    <nav class="tabs" aria-label="Views"><a href="/builder">Build</a><a href="/builder#live" id="liveLink">See it live</a><span class="cur" aria-current="page">Paint <span class="beta">beta</span></span><a href="/mascots">My mascots</a></nav>
+    <div class="bar"><a class="mark" href="/"><i></i>critterkit</a><nav aria-label="Site"><a href="/paint" aria-current="page">Paint</a><a href="/mascots">My mascots</a><a href="/docs">Docs</a></nav></div>
+    <h1>Paint your mascot</h1>
+    <p class="lede">Describe it, pick a look, and it’s painted in twelve poses in about a minute.</p>
   </header>
 
   <section class="stage" aria-label="Painted mascot stage">
     <canvas id="cv" aria-label="Painted mascot"></canvas>
     <div class="empty" id="empty">Your painted mascot will appear here.</div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
-    <div class="badge" id="badge" hidden>idle</div>
+    <div class="badge" id="badge" hidden aria-hidden="true">idle</div>
   </section>
 
   <section class="card" aria-labelledby="mk">
-    <h2 id="mk">Paint a mascot</h2>
+    <h2 id="mk">Describe your character</h2>
     <div class="field">
-      <label for="desc">Describe your character</label>
+      <label for="desc" class="sr">Description</label>
       <textarea id="desc" rows="2" placeholder="e.g. a sleepy baby dragon barista with a tiny apron"></textarea>
     </div>
     <div class="field">
@@ -159,10 +177,19 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
         <img id="photoThumb" alt="Chosen photo" hidden style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
         <button type="button" class="ghost" id="photoClear" hidden>Remove</button>
       </div>
-      <p class="hint">Your dog, yourself, a plush toy… it gets painted as a cartoon mascot in the look you pick. With a photo, the description is optional.</p>
+      <p class="hint">Your dog, yourself, a plush toy. It gets painted as a mascot in the look you pick, and the description becomes optional.</p>
     </div>
-    <div class="row">
-      <div class="field" style="flex:1"><label for="style">Look</label>
+    <div class="field"><span class="label" id="lookL">Look</span>
+      <div class="looks" role="group" aria-labelledby="lookL">
+        <button type="button" data-look="3d" aria-pressed="true"><img src="/img/looks/pip-3d.webp" alt="" width="64" height="64">3D</button>
+        <button type="button" data-look="plush" aria-pressed="false"><img src="/img/looks/pip-plush.webp" alt="" width="64" height="64">Plush</button>
+        <button type="button" data-look="flat" aria-pressed="false"><img src="/img/looks/pip-flat.webp" alt="" width="64" height="64">Flat</button>
+        <button type="button" data-look="pixel" aria-pressed="false"><img class="px" src="/img/looks/pip-pixel.webp" alt="" width="64" height="64">Pixel</button>
+      </div>
+      <p class="otherlook" id="otherLook" hidden></p>
+    </div>
+    <details class="more" id="more"><summary>More options</summary>
+      <div class="field"><label for="style">All looks</label>
         <select id="style">
           <option value="3d">3D animated film</option>
           <option value="plush">Plush toy</option>
@@ -175,14 +202,13 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
           <option value="lowpoly">Low-poly 3D</option>
           <option value="storybook">Storybook</option>
         </select></div>
-      <div class="field" style="flex:1"><label for="mode">Face</label>
-        <select id="mode"><option value="sheet">Painted expressions</option><option value="simple">Simple face (drawn live)</option></select></div>
-    </div>
-    <div class="row">
-      <div class="field" style="flex:1"><label for="quality">Quality</label>
-        <select id="quality"><option value="low">Draft (fastest)</option><option value="medium" selected>Standard</option><option value="high">High (slower)</option></select></div>
-    </div>
-    <p class="hint" id="modeHint"></p>
+      <div class="field"><label for="mode">Face</label>
+        <select id="mode"><option value="sheet">Painted expressions (recommended)</option><option value="simple">Simple face, drawn live</option></select></div>
+      <p class="hint" id="modeHint"></p>
+      <div class="field"><label for="quality">Detail</label>
+        <select id="quality"><option value="low">Quick sketch (fastest)</option><option value="medium" selected>Standard</option><option value="high">Extra detail (slower)</option></select></div>
+    </details>
+
     <div class="field" id="passWrap" hidden><label for="pass">Passcode</label><input type="password" id="pass" autocomplete="off" placeholder="The PAINT_PASSCODE you set in Vercel"></div>
     <div class="keybox" id="keyBox" hidden>
       <strong>Your Critterkit key</strong>
@@ -192,12 +218,31 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
     </div>
     <button type="button" class="primary" id="go">Paint it</button>
     <p class="credits" id="credits" hidden></p>
-    <p class="hint" id="status">Describe your character and pick a look. Painting takes about a minute.</p>
-    <ol class="steps" id="steps"></ol>
+    <p class="hint" id="status">Painting takes about a minute. You can keep this page open while it works.</p>
+    <details class="more" id="stepsWrap" hidden><summary>See all twelve poses</summary><ol class="steps" id="steps"></ol></details>
   </section>
 
+
+  <section class="card" id="useCard" aria-labelledby="use" hidden>
+    <h2 id="use">Use it in your app</h2>
+    <p class="sub">Saves this mascot and gives you the code for your website or iPhone app. It runs on autopilot: it reacts to loading, saves, errors and forms, and walks over to point at problems.</p>
+    <div class="field"><label for="mname">Mascot name</label><input type="text" id="mname" maxlength="24" autocomplete="off" placeholder="e.g. Basil"></div>
+    <button type="button" class="primary" id="save">Save and get the code</button>
+    <p class="hint" id="saveMsg"></p>
+    <div class="kind" id="snipKind" role="group" aria-label="Where it goes" hidden><button type="button" data-kind="web" aria-pressed="true">Website</button><button type="button" data-kind="ios" aria-pressed="false">iPhone app (Swift)</button></div>
+    <a class="primary next" id="openPage" href="/mascots" hidden>Open your mascot’s page</a>
+    <pre class="snippet" id="snippet" hidden></pre>
+    <div class="row" id="useActions" hidden><button type="button" class="ghost" id="copySnip">Copy code</button><button type="button" class="ghost" id="copyAI">Copy prompt for your AI builder</button><a class="ghost" href="/builder#live" id="tryLive">See it in a demo app</a><a class="ghost" href="/embed-test" id="tryPlain" target="_blank" rel="noopener">Try it on a plain page</a></div>
+  </section>
+
+  <section class="card" id="tryCard" aria-labelledby="ctl" hidden>
+    <h2 id="ctl">Try it out</h2>
+    <div class="chips" id="states"></div>
+    <div class="field"><label for="tryPw">Type a password and watch its eyes</label><input type="password" id="tryPw" placeholder="Try typing here" autocomplete="off"></div>
+    <p class="hint">Tap your mascot to poke it. It follows your cursor or finger, blinks, and dozes off when nothing happens.</p>
+  </section>
   <section class="card">
-    <details class="own"><summary><h2>Use your own art</h2><span class="sub">Bring a designer's drawings to life instead of painting.</span></summary>
+    <details class="own"><summary><h2>Have a designer’s drawings?</h2><span class="sub">Bring your own art to life instead of painting.</span></summary>
     <p class="sub">Got drawings from a designer? Add one image per pose and Critterkit's rig brings them to life. Transparent PNGs work best. Only Neutral is required: missing poses reuse it, and a single pointing pose is mirrored for the other side.</p>
     <div class="poses" id="poses"></div>
     <div class="row">
@@ -220,26 +265,7 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
     </details>
   </section>
 
-  <section class="card" id="useCard" aria-labelledby="use" hidden>
-    <h2 id="use">Use it in your app</h2>
-    <p class="sub">Saves this mascot and gives you the code for your website or iPhone app. It runs on autopilot: it reacts to loading, saves, errors and forms, and walks over to point at problems.</p>
-    <div class="field"><label for="mname">Mascot name</label><input type="text" id="mname" maxlength="24" autocomplete="off" placeholder="e.g. Basil"></div>
-    <button type="button" class="primary" id="save">Save and get the code</button>
-    <p class="hint" id="saveMsg"></p>
-    <div class="kind" id="snipKind" role="group" aria-label="Where it goes" hidden><button type="button" data-kind="web" aria-pressed="true">Website</button><button type="button" data-kind="ios" aria-pressed="false">iPhone app (Swift)</button></div>
-    <a class="primary next" id="openPage" href="/mascots" hidden>Open your mascot’s page</a>
-    <pre class="snippet" id="snippet" hidden></pre>
-    <div class="row" id="useActions" hidden><button type="button" class="ghost" id="copySnip">Copy code</button><button type="button" class="ghost" id="copyAI">Copy prompt for your AI builder</button><a class="ghost" href="/builder#live" id="tryLive">See it in the Taskly demo</a><a class="ghost" href="/embed-test" id="tryPlain" target="_blank" rel="noopener">Try it on a plain page</a></div>
-  </section>
-
-  <section class="card" aria-labelledby="ctl">
-    <h2 id="ctl">Make it react</h2>
-    <div class="chips" id="states"></div>
-    <div class="field"><label for="tryPw">Type a password (it closes its eyes)</label><input type="password" id="tryPw" placeholder="Try typing here" autocomplete="off"></div>
-    <p class="hint">Tap the mascot to poke it. It follows your cursor or finger, blinks, breathes and falls asleep after 20 seconds.</p>
-  </section>
-
-  <p class="mono" id="meta"></p>
+  <p class="mono" id="meta" hidden></p>
 </main>
 
 <script src="/snippets.js"></script>
@@ -256,20 +282,26 @@ const DB={open(){return new Promise((res,rej)=>{const r=indexedDB.open('pip-pain
 
 /* ---------- UI ---------- */
 const badge=$('badge'),statesEl=$('states'),status=$('status'),stepsEl=$('steps');
-const rig=new PaintRig($('cv'),{bubble:$('bubble'),onState:s=>{badge.textContent=s;[...statesEl.children].forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.s===s)))}});
-['idle','thinking','success','error','surprised','talking','love','wave','point','confused','dance','sad','peek','sleeping'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.s=s;
-  b.textContent=s[0].toUpperCase()+s.slice(1);b.setAttribute('aria-pressed',String(s==='idle'));
+const rig=new PaintRig($('cv'),{bubble:$('bubble'),onState:s=>{badge.textContent=s}});
+// Friendly reactions to try (label, state)
+[['Wave','wave'],['Cheer','success'],['Thinking','thinking'],['Oops','error'],['Surprised','surprised'],['Love','love'],['Point','point'],['Talk','talking'],['Dance','dance'],['Nap','sleeping']].forEach(([label,s])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.s=s;
+  b.textContent=label;
   b.addEventListener('click',()=>{if(s==='point'){const r=$('cv').getBoundingClientRect(),left=Math.random()<.5;rig.point(left?r.left-200:r.right+200,r.top+r.height*.5);rig.say(left?'Over there!':'Right here!',{hold:1200});return}
-    if(['success','error','surprised','love','wave','confused','dance','sad','peek'].includes(s))rig.react(s,s==='dance'||s==='sad'?3200:2300);else if(s==='talking'){rig.setState('idle');rig.say(`Hi! I'm ${current.name||'your mascot'}. I was painted, then rigged to move.`)}else rig.setState(s)});statesEl.appendChild(b)});
+    if(['success','error','surprised','love','wave','dance'].includes(s))rig.react(s,s==='dance'?3200:2300);else if(s==='talking'){rig.setState('idle');rig.say(`Hi! I'm ${current.name||'your new mascot'}. Nice to meet you!`)}else rig.setState(s)});statesEl.appendChild(b)});
 const pw=$('tryPw');pw.addEventListener('focus',()=>{rig.cover=true});pw.addEventListener('blur',()=>{rig.cover=false});pw.addEventListener('input',()=>rig.squash.v-=1.2);
 
-const MODES={sheet:{steps:[['sheet','Sheet'],['face','Find face'],['f0','Neutral'],['f1','Blink'],['f2','Happy'],['f3','Talking'],['f4','Worried'],['f5','Surprised'],['f6','Confused'],['f7','Wave'],['f8','Wave 2'],['f9','Point'],['f10','Point 2'],['f11','Talk (ee)']],
-    hint:'Paints all twelve poses and expressions together, so they always look like the same character.'},
-  simple:{steps:[['base','Character'],['face','Place face']],hint:'Paints the character with a blank face, then Critterkit draws the eyes and mouth live, so expressions, blinking, eye-tracking and talking are perfectly smooth. Best for toys, creatures and stylized characters.'}};
+const MODES={sheet:{steps:[['sheet','All poses'],['face','Face'],['f0','Neutral'],['f1','Blink'],['f2','Happy'],['f3','Talking'],['f4','Worried'],['f5','Surprised'],['f6','Confused'],['f7','Wave'],['f8','Wave 2'],['f9','Point'],['f10','Point 2'],['f11','Talk (ee)']],
+    hint:'Paints all twelve poses and expressions together, so it always looks like the same character.'},
+  simple:{steps:[['base','Character'],['face','Face']],hint:'Paints the character with a blank face, then draws the eyes and mouth live, so blinking, looking around and talking are extra smooth. Best for toys, creatures and simple characters.'}};
 let STEP_LIST=MODES.sheet.steps;
-function renderSteps(mode){STEP_LIST=MODES[mode].steps;stepsEl.innerHTML=STEP_LIST.map(([k,l])=>`<li data-k="${k}" data-s="wait"><span class="th"></span><span>${l}</span></li>`).join('')}
+function renderSteps(mode){$('stepsWrap').hidden=false;$('stepsWrap').open=true;STEP_LIST=MODES[mode].steps;stepsEl.innerHTML=STEP_LIST.map(([k,l])=>`<li data-k="${k}" data-s="wait"><span class="th"></span><span>${l}</span></li>`).join('')}
 function stepState(k,s,thumb){const li=stepsEl.querySelector(`[data-k="${k}"]`);if(!li)return;li.dataset.s=s;if(thumb){li.querySelector('.th').innerHTML='';const im=new Image();im.alt='';im.src=thumb;li.querySelector('.th').appendChild(im)}}
 const setStatus=(t,kind)=>{status.textContent=t;status.className='hint'+(kind?' '+kind:'')};
+// Look cards and the full list in More options stay in step
+const styleSel=$('style'),LOOK_CARDS=[...document.querySelectorAll('[data-look]')];
+function syncLook(){const v=styleSel.value,card=LOOK_CARDS.some(b=>b.dataset.look===v);LOOK_CARDS.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===v)));
+  $('otherLook').hidden=card;if(!card)$('otherLook').textContent=`Look: ${styleSel.options[styleSel.selectedIndex].text}, from More options.`}
+LOOK_CARDS.forEach(b=>b.addEventListener('click',()=>{styleSel.value=b.dataset.look;syncLook()}));styleSel.addEventListener('change',syncLook);
 const modeSel=$('mode');const syncHint=()=>{$('modeHint').textContent=MODES[modeSel.value].hint};modeSel.addEventListener('change',syncHint);syncHint();
 
 const STYLE={
@@ -342,7 +374,7 @@ async function api(body){const pass=$('pass').value.trim();try{if(pass)localStor
   let j={};try{j=await r.json()}catch(e){}
   if(r.status===402)showCredits(typeof j.credits==='number'?j.credits:0);if(!r.ok)throw {status:r.status,msg:j.error||r.statusText||'Request failed'};if(typeof j.credits==='number')showCredits(j.credits);return j}
 async function withRetry(fn,label){for(let a=0;;a++){try{return await fn()}catch(e){
-  if(e.status===429&&a<3){setStatus(`OpenAI asked us to slow down. Waiting a moment before ${label}…`,'');await new Promise(r=>setTimeout(r,20000*(a+1)));continue}throw e}}}
+  if(e.status===429&&a<3){setStatus(`Lots of people are painting right now. Trying again in a moment…`,'');await new Promise(r=>setTimeout(r,20000*(a+1)));continue}throw e}}}
 function explain(e){const m=(e&&e.msg)||String(e);
   if(e&&e.status===401){$('passWrap').hidden=false;return 'Your key didn’t work. Enter it above and try again.'}
   if(e&&e.status===422)return m;
@@ -382,9 +414,9 @@ async function paint(){
       $('meta').textContent=`Image model: ${r.model}`;
       await loadSimple(current,true);
     }
-    DB.put(current);showUse();
-    setStatus(`Done in ${Math.round((Date.now()-t0)/1000)}s. Tap it, type a password, or try the reactions below.`+droppedNote(current),'ok');
-    rig.react('wave',1800);rig.say('Ta-da! I was painted, then rigged.');
+    DB.put(current);showUse();$('stepsWrap').open=false;
+    setStatus(`Done in ${Math.round((Date.now()-t0)/1000)}s! Give it a name below to save it and get the code.`+droppedNote(current),'ok');
+    rig.react('wave',1800);rig.say('Ta-da! Hi there!');
   }catch(e){setStatus(explain(e),'err');STEP_LIST.forEach(([k])=>{const li=stepsEl.querySelector(`[data-k="${k}"]`);if(li&&li.dataset.s==='work')li.dataset.s='fail'})}
   finally{clearInterval(tick);busy=false;$('go').disabled=false;$('go').textContent='Paint it'}}
 $('go').addEventListener('click',paint);
@@ -434,9 +466,9 @@ $('useArt').addEventListener('click',async()=>{if(busy)return;if(!art[0]){$('art
   busy=true;$('useArt').disabled=true;$('useArt').textContent='Bringing it to life…';$('artStatus').textContent='Lining up your poses…';$('artStatus').className='hint';
   try{const sheet=await buildSheet();renderSteps('sheet');document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});
     current={mode:'sheet',desc:'Your own art',style:'own',quality:'',limbs:{},sheet,mime:'image/png',model:'your art',grid:[4,3]};$('mname').value='';$('meta').textContent='Made from your own art';
-    await loadSheet(current,true);DB.put(current);showUse();
-    $('artStatus').textContent='Done. Poke it, try the reactions, then save it below to get the code.';$('artStatus').className='hint ok';
-    setStatus('Your art is rigged. Try the reactions below.','ok');rig.react('wave',1800);rig.say('Hi! I came from your drawings.')}
+    await loadSheet(current,true);DB.put(current);showUse();$('stepsWrap').open=false;
+    $('artStatus').textContent='Done! Give it a name above to save it and get the code.';$('artStatus').className='hint ok';
+    setStatus('Your art came to life. Give it a name below to save it.','ok');rig.react('wave',1800);rig.say('Hi! I came from your drawings.')}
   catch(e){$('artStatus').textContent=e&&e.status?explain(e):'Couldn’t use that art: '+((e&&e.message)||e);$('artStatus').className='hint err'}
   finally{busy=false;$('useArt').disabled=false;$('useArt').textContent='Bring it to life'}});
 
@@ -450,7 +482,7 @@ async function loadSheet(m,fresh){
       const u=sm.toDataURL('image/jpeg',.85),r=await api({step:'limbs',image:u.split(',')[1],mime:'image/jpeg'});m.limbs=r.extra||{}}catch(e){if(e.status===401)throw e;m.limbs={}}}
   const dropped=[];for(const [panel,idx,name] of [['8',7,'wave'],['9',8,'wave'],['10',9,'point'],['11',10,'point']])if(m.limbs&&m.limbs[panel]===true){frames[idx]=frames[0];if(!dropped.includes(name))dropped.push(name)}
   m.dropped=dropped;
-  $('empty').hidden=true;$('badge').hidden=false;rig.simple=null;rig.setBase(frames[0]);if(fresh)frames.forEach((f,i)=>stepState('f'+i,'done',f.canvas.toDataURL('image/webp',.7)));
+  $('empty').hidden=true;$('tryCard').hidden=false;rig.simple=null;rig.setBase(frames[0]);if(fresh)frames.forEach((f,i)=>stepState('f'+i,'done',f.canvas.toDataURL('image/webp',.7)));
   let f=m.face;
   if(!f){setStatus('Finding the face…','ok');stepState('face','work');let face=null;
     try{const r=await api({step:'face',image:canvasB64(frames[0].canvas,'image/webp'),mime:'image/webp'});face=r.face}catch(e){if(e.status===401)throw e}
@@ -463,7 +495,7 @@ function faceThumb(fr,f){const c=canvasOf(fr.canvas.width,fr.canvas.height),x=c.
   const box=(b,col)=>{if(!b)return;x.strokeStyle=col;x.strokeRect(b.x,b.y,b.w,b.h)};box(f.box,'#FFC23D');(f.eyes||[]).forEach(e=>box(e,'#6E9BFF'));box(f.mouth,'#FF6B7A');
   return c.toDataURL('image/webp',.7)}
 async function loadSimple(m,fresh){
-  const k=keyOut(await loadImg(b64ToDataUrl(m.base,m.mime)));$('empty').hidden=true;$('badge').hidden=false;rig.face=null;rig.patches={};rig.setBase(k);
+  const k=keyOut(await loadImg(b64ToDataUrl(m.base,m.mime)));$('empty').hidden=true;$('tryCard').hidden=false;rig.face=null;rig.patches={};rig.setBase(k);
   if(fresh)stepState('base','done',k.canvas.toDataURL('image/webp',.7));
   let f=m.face;
   if(!f){setStatus('Placing the face…','ok');stepState('face','work');let face=null;
@@ -528,9 +560,9 @@ if(prepId)(async()=>{setStatus('Preparing this mascot so it loads fast everywher
   catch(e){setStatus('Couldn’t prepare it: '+(e.message||e),'err')}})();
 // restore the last painted mascot for free
 if(!prepId)(async()=>{const m=await DB.get();if(!m)return;try{
-  current=m;$('desc').value=m.desc||'';if(m.mode)modeSel.value=m.mode;syncHint();
+  current=m;$('desc').value=m.desc&&m.desc!=='Your own art'?m.desc:'';if(m.mode)modeSel.value=m.mode;if(m.style&&[...styleSel.options].some(o=>o.value===m.style)){styleSel.value=m.style;syncLook()}syncHint();
   if(m.mode==='sheet'&&m.sheet)await loadSheet(m,false);else if(m.mode==='simple'&&m.base)await loadSimple(m,false);else return;
-  showUse();DB.put(m);setStatus('Loaded your last painted mascot. Painting a new one replaces it.'+droppedNote(m),'ok');$('meta').textContent=m.model?`Image model: ${m.model}`:''}catch(e){}})();
+  showUse();DB.put(m);setStatus('Here’s your last mascot. Painting a new one replaces it here (saved ones stay on My mascots).'+droppedNote(m),'ok');$('meta').textContent=m.model?`Image model: ${m.model}`:''}catch(e){}})();
 })();
 </script>
 </body>
