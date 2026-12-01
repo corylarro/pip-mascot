@@ -13,7 +13,8 @@ Load the script once, then render the tag once near the end of <body>:
 <critter-mascot mascot="YOUR_MASCOT_ID" autopilot greet></critter-mascot>
 ```
 
-- `autopilot`: floats in a corner and reacts to the page on its own (typing, password fields, invalid forms, slow/failed/successful fetch and XHR requests, error messages, rage taps, tab return, offline/online). Do not rebuild these by hand.
+- `autopilot`: floats in a corner and reacts to the page on its own (typing, password fields, invalid forms and error messages, slow/failed/successful requests the visitor started, rage taps, tab return, offline/online). It ignores background requests (analytics, polling) and browser extension errors. Do not rebuild these by hand.
+- Choose what autopilot reacts to: `autopilot="minimal"` (typing, forms, connection), `autopilot="forms typing"` (only these), `autopilot="-extras -nudges"` (all but these). Switches: typing, forms, requests, problems, connection, nudges, welcome, extras. A plain `autopilot` follows the switches the owner saved on critterkit.com/mascots; a value in code wins.
 - `greet`: says hello on load. `greeting="Hi!"` sets the line.
 - `dock="#selector"`: lives inside that element instead of a corner, and steps out when it needs to.
 - `position` (bottom-right, bottom-left, top-right, top-left), `size`, `mobile-size`, `offset`.
@@ -85,11 +86,17 @@ Critter.play([["do": "flip"], ["do": "say", "text": "Level {level}!"]], values: 
 
 UIKit: `Critter.start(.init(mascotID: "YOUR_MASCOT_ID"))`.
 
+Autopilot on iOS reacts to typing (eyes follow the caret), password fields, the keyboard, returning to the app, screenshots, the connection, and error alerts the app shows. Choose with `autopilot: .minimal`, `autopilot: [.typing, .welcome]` or `autopilot: false` (`true` still works).
+
 ## Guidance for AI coding tools
 
 - Add the mascot once, globally. Use moments only for real events (purchase, streak, goal, level, first visit, empty state, failure), not on every click.
 - Keep lines short and in the app's voice.
 - Autopilot already handles forms, requests and errors.
+
+## Pricing
+
+A painted mascot is $19 once, hosting included, with 10 credits for custom poses. The drawn mascot is free. Works on the web and iOS (no Android yet).
 
 ## Links
 
@@ -97,3 +104,5 @@ UIKit: `Critter.start(.init(mascotID: "YOUR_MASCOT_ID"))`.
 - [Custom moments studio: build a play() sequence and copy the code](https://www.critterkit.com/studio)
 - [Create a painted mascot](https://www.critterkit.com/paint)
 - [Live demo](https://www.critterkit.com/demo)
+- [Recipes: common tasks for web and iOS](https://www.critterkit.com/docs#recipes)
+- [Guides: Critterkit vs Rive vs Lottie, Duolingo-style mascots, React/Next.js, SwiftUI](https://www.critterkit.com/guides)

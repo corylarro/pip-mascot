@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Critterkit vs Rive vs Lottie: which to use for an app mascot · Critterkit</title>
+<meta name="description" content="Rive, Lottie and Critterkit all put animated characters in apps, but they solve different problems. An honest comparison of effort, interactivity and when to pick each.">
+<link rel="canonical" href="https://www.critterkit.com/guides/rive-lottie-alternative">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Critterkit vs Rive vs Lottie: which to use for an app mascot">
+<meta property="og:description" content="Rive, Lottie and Critterkit all put animated characters in apps, but they solve different problems. An honest comparison of effort, interactivity and when to pick each.">
+<meta property="og:image" content="https://www.critterkit.com/og.png?v=3">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/critter.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Critterkit vs Rive vs Lottie for an app mascot", "description": "Rive, Lottie and Critterkit all put animated characters in apps, but they solve different problems. An honest comparison of effort, interactivity and when to pick each.", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "url": "https://www.critterkit.com/guides/rive-lottie-alternative", "author": {"@type": "Organization", "name": "Critterkit", "url": "https://www.critterkit.com"}, "publisher": {"@type": "Organization", "name": "Zero to Build LLC", "url": "https://www.critterkit.com"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Critterkit a Rive alternative?", "acceptedAnswer": {"@type": "Answer", "text": "For app mascots, yes. Rive is a full animation tool where you build every animation and state yourself. Critterkit gives you a finished mascot that already reacts to your app, without animation work. If you need total creative control, Rive is the better tool."}}, {"@type": "Question", "name": "Can Lottie animations react to users?", "acceptedAnswer": {"@type": "Answer", "text": "Not on their own. A Lottie file plays a fixed animation. Your code can play, pause or jump between segments, but deciding when to do that is up to you."}}, {"@type": "Question", "name": "Does Critterkit export Rive or Lottie files?", "acceptedAnswer": {"@type": "Answer", "text": "No. Critterkit mascots run with Critterkit's own player on the web and iOS."}}, {"@type": "Question", "name": "Can I use my own artwork with Critterkit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Upload a designer's drawings and Critterkit brings them to life, or describe a character and it gets painted for you."}}]}</script>
+<style>
+:root{--haze:#ECEBFF;--ink:#221E3F;--ink-2:#4A4570;--peach:#FF9466;--sprout:#2FAF74;--butter:#FFD35A;--white:#fff;--line:#D6D3F2;
+  --display:'Bricolage Grotesque',ui-rounded,system-ui,sans-serif;--body:'Figtree',system-ui,-apple-system,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--haze);color:var(--ink);font:400 1.0625rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0;font-stretch:88%}
+h1{font-size:clamp(2.1rem,4.6vw,3.2rem)}
+h2{font-size:1.75rem;margin-bottom:12px;scroll-margin-top:20px}
+h3{font-size:1.15rem;margin:22px 0 8px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:68ch}
+
+.bar{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.mark{font:800 1.5rem/1 var(--display);letter-spacing:-.03em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.mark i{width:14px;height:18px;background:var(--peach);border-radius:50% 50% 46% 46%/60% 60% 40% 40%;position:relative;display:inline-block}
+.mark i::after{content:"";position:absolute;left:5px;top:-7px;width:9px;height:7px;background:var(--sprout);border-radius:0 100% 0 100%}
+.bar nav{display:flex;gap:20px;font-weight:600}
+.bar nav a{text-decoration:none;color:var(--ink-2)}.bar nav a:hover{color:var(--ink)}
+
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px;padding:16px 0 120px}
+.toc{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.toc a{text-decoration:none;color:var(--ink-2);padding:5px 10px;border-radius:10px}
+.toc a:hover{background:var(--white);color:var(--ink)}
+main{min-width:0}
+main>section{background:var(--white);border:2px solid var(--ink);border-radius:22px;padding:28px;margin-bottom:22px}
+.intro{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+.intro p{font-size:1.15rem;color:var(--ink-2)}
+
+pre{margin:10px 0 14px;background:var(--ink);color:#F1EFFF;border-radius:14px;padding:14px 16px;font:500 .86rem/1.65 var(--mono);overflow-x:auto;white-space:pre}
+pre .c{color:#9C97C9}pre .t{color:var(--butter)}pre .a{color:#9EE6C2}pre .s{color:#FFC1A6}
+code{font:600 .9em var(--mono);background:var(--haze);padding:1px 6px;border-radius:6px}
+pre code{background:none;padding:0;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:.97rem;margin:6px 0 4px}
+th{text-align:left;font-weight:700;padding:10px 12px 10px 0;border-bottom:2px solid var(--ink)}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.tabs{display:flex;gap:6px;margin:6px 0 4px}.tabs button{font:600 .9rem var(--body);padding:6px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+.recipe h3{margin-top:26px}.recipe p{margin:0}pre[hidden]{display:none}
+.note{background:var(--haze);border-radius:14px;padding:12px 16px;margin:8px 0 4px}
+ul.list{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
+.try{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.try button{font:700 .95rem var(--body);padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--white);cursor:pointer;color:var(--ink)}
+.try button[aria-pressed="true"]{background:var(--ink);color:var(--white)}
+
+@media (max-width:860px){.layout{grid-template-columns:1fr}.toc{display:none}.bar nav a.opt{display:none}main>section{padding:20px}}
+
+.article{max-width:820px;margin:0 auto;padding:8px 0 120px}
+.article .intro{margin:18px 0 28px}
+.article main>section,.article>section{background:var(--white);border:2px solid var(--ink);border-radius:22px;padding:26px;margin-bottom:20px}
+.article h2{font-size:1.5rem}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--ink);color:#fff;border-radius:22px;padding:24px 26px;margin:26px 0}
+.cta p{margin:0;flex:1 1 260px;color:#E7E4FF}.cta b{color:#fff}
+.cta a{background:var(--peach);color:var(--ink);font-weight:700;text-decoration:none;padding:12px 18px;border-radius:14px;border:2px solid var(--ink);box-shadow:0 4px 0 #000}
+.faq dt{font-weight:700;margin-top:14px}.faq dd{margin:4px 0 0}
+.more{display:flex;flex-direction:column;gap:6px}
+.crumb{font-size:.9rem;color:var(--ink-2);margin-top:8px}.crumb a{color:var(--ink-2)}
+footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--ink-2);font-size:.92rem;padding:24px 0 40px;border-top:1px solid var(--line)}
+.article td:first-child{white-space:normal;font-weight:600;min-width:110px}.article table{min-width:620px}.article th{white-space:nowrap}
+@media (max-width:600px){.article main>section,.article>section{padding:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Critterkit home"><i aria-hidden="true"></i>critterkit</a>
+    <nav aria-label="Site"><a href="/guides">Guides</a><a href="/docs">Docs</a><a class="opt" href="/landing#pricing">Pricing</a></nav>
+  </header>
+  <article class="article">
+    <p class="crumb"><a href="/guides">Guides</a></p>
+    <div class="intro"><h1>Critterkit vs Rive vs Lottie for an app mascot</h1><p>Rive, Lottie and Critterkit can all put an animated character in your app. They solve different problems, though, and the right pick depends on how much animation work you want to do yourself.</p></div>
+    <main>
+
+<section><h2>The short answer</h2>
+<ul class="list">
+<li><b>Pick Rive</b> if you (or a designer) want full creative control and are happy to learn an animation editor. It's the most powerful option.</li>
+<li><b>Pick Lottie</b> if you already have an animation, from a designer, After Effects or the LottieFiles library, and just need it to play.</li>
+<li><b>Pick Critterkit</b> if you want a mascot that reacts to your app on its own and you don't want to animate anything. You describe a character, or upload a designer's drawings, and add it with two lines of code.</li>
+</ul></section>
+
+<section><h2>What each one is</h2>
+<h3>Rive</h3>
+<p>Rive is a design and animation tool with runtimes for web, iOS, Android, Flutter and more. You draw or import a character, rig it, animate it, and build a <i>state machine</i> that switches between animations based on inputs your code sends. Duolingo's character animations are a well-known example of what it can do.</p>
+<p>The catch is the learning curve. Rigging, timelines and state machines are a real skill, and every reaction you want has to be designed and wired up.</p>
+<h3>Lottie</h3>
+<p>Lottie is an animation file format (JSON), usually exported from Adobe After Effects or downloaded from LottieFiles. Players exist for web, iOS and Android. Your code can play, pause, loop or jump to a segment.</p>
+<p>A Lottie animation plays the same way every time. It doesn't look at the cursor or react to what's happening in your app unless you build that logic yourself.</p>
+<h3>Critterkit</h3>
+<p>Critterkit gives you a finished, interactive mascot. You describe a character and it's painted in twelve poses and expressions, or you upload a designer's drawings and Critterkit brings them to life. Then you add two lines of code, or a Swift package on iOS.</p>
+<p>Out of the box it watches what's going on (that's <i>autopilot</i>): its eyes follow typing, it covers them on password fields, it points at the form field someone missed, it thinks while things load and cheers when they save. For your own moments, like a streak or a level up, it's one line of code or a rule set up on the dashboard.</p>
+</section>
+
+<section><h2>Side by side</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Rive</th><th>Lottie</th><th>Critterkit</th></tr></thead>
+<tbody>
+<tr><td>You make the character by</td><td>Drawing and rigging in the Rive editor</td><td>Animating in After Effects, or downloading one</td><td>Describing it, or uploading drawings</td></tr>
+<tr><td>Reacts to your app</td><td>Yes, through a state machine you build</td><td>No, plays fixed animations</td><td>Yes, on its own, plus moments you trigger</td></tr>
+<tr><td>Skill needed</td><td>Animation and rigging</td><td>Animation (or none if you download)</td><td>None beyond adding a script tag</td></tr>
+<tr><td>Time to a working mascot</td><td>Days to weeks</td><td>Hours, if the animation exists</td><td>Minutes</td></tr>
+<tr><td>Platforms</td><td>Web, iOS, Android, Flutter, more</td><td>Web, iOS, Android, more</td><td>Web (any site or framework) and iOS</td></tr>
+<tr><td>Creative control</td><td>Total</td><td>Total, at design time</td><td>Pick from a set of poses, plus custom ones</td></tr>
+</tbody></table></div>
+</section>
+
+<section><h2>When Critterkit is the wrong choice</h2>
+<p>Be honest with yourself about these:</p>
+<ul class="list">
+<li><b>You need Android today.</b> Critterkit runs on the web and iOS only.</li>
+<li><b>You need frame-by-frame control</b> over every movement. That's Rive's strength.</li>
+<li><b>You have a designer.</b> Real artwork has more soul than anything generated. You can still bring a designer's drawings into Critterkit, or have them build it in Rive.</li>
+</ul>
+</section>
+
+<section><h2>Can you combine them?</h2>
+<p>Yes. A common setup is Lottie or Rive for one-off illustrations (an onboarding hero, a loading spinner) and Critterkit for the character that lives across the whole app and reacts to people.</p>
+</section>
+
+    <div class="cta"><p><b>See it on your own app first.</b> Try a mascot on your site with one bookmark, then describe your own.</p><a href="/?ref=guide-rive-lottie-alternative#try">Try it free</a></div>
+    <section class="faq"><h2>Questions</h2><dl><dt>Is Critterkit a Rive alternative?</dt><dd>For app mascots, yes. Rive is a full animation tool where you build every animation and state yourself. Critterkit gives you a finished mascot that already reacts to your app, without animation work. If you need total creative control, Rive is the better tool.</dd><dt>Can Lottie animations react to users?</dt><dd>Not on their own. A Lottie file plays a fixed animation. Your code can play, pause or jump between segments, but deciding when to do that is up to you.</dd><dt>Does Critterkit export Rive or Lottie files?</dt><dd>No. Critterkit mascots run with Critterkit&#x27;s own player on the web and iOS.</dd><dt>Can I use my own artwork with Critterkit?</dt><dd>Yes. Upload a designer&#x27;s drawings and Critterkit brings them to life, or describe a character and it gets painted for you.</dd></dl></section>
+    <section><h2>More guides</h2><div class="more"><a href="/guides/duolingo-style-mascot">How to add a Duolingo-style mascot to your app</a><a href="/guides/react-mascot">Add an animated mascot to a React or Next.js app</a><a href="/guides/swiftui-mascot">Add an animated mascot to a SwiftUI app</a></div></section>
+    </main>
+  </article>
+  <footer><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/docs">Docs</a> · <a href="/guides">Guides</a> · <a href="/demo">Live demo</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></span></footer>
+</div>
+<critter-mascot mascot="xyjv3nf5en3k" autopilot="minimal" no-ping></critter-mascot>
+</body>
+</html>
