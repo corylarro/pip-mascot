@@ -79,7 +79,7 @@ ul.list{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:
   <div class="layout">
     <nav class="toc" aria-label="On this page">
       <a href="#install">Install</a><a href="#frameworks">React and Next.js</a><a href="#ios">iOS (Swift)</a><a href="#placement">Placement and size</a><a href="#autopilot">Autopilot</a>
-      <a href="#api">Make the mascot react</a><a href="#recipes">Recipes</a><a href="#moments">Moments</a><a href="#poses">Custom poses</a><a href="#nocode">Without code</a><a href="#play">Choreography</a><a href="#events">Events</a><a href="#hiding">Hiding</a><a href="#theming">Theming</a><a href="#reference">All options</a>
+      <a href="#api">Make the mascot react</a><a href="#recipes">Recipes</a><a href="#effects">Effects</a><a href="#moments">Moments</a><a href="#poses">Custom poses</a><a href="#nocode">Without code</a><a href="#play">Choreography</a><a href="#events">Events</a><a href="#hiding">Hiding</a><a href="#theming">Theming</a><a href="#reference">All options</a>
     </nav>
 
     <main>
@@ -282,6 +282,34 @@ Critter.point(at: <span class="s">"email"</span>, say: <span class="s">"That ema
         <div class="recipe"><h3>A calmer mascot on one page</h3><p>Switch it to the short list on a screen where people need to focus, like checkout. It follows the change right away.</p>
 <pre data-plat="web">pip.setAttribute(<span class="s">'autopilot'</span>, <span class="s">'minimal'</span>)</pre>
 <pre data-plat="ios" hidden>Critter.start(.init(mascotID: <span class="s">"your-mascot-id"</span>, autopilot: .minimal))</pre></div>
+      </section>
+
+      <section id="effects" aria-labelledby="h-effects">
+        <h2 id="h-effects">Effects</h2>
+        <p>Your mascot can do things <i>to</i> your UI: set a card on fire, polish it until it gleams, stomp until it shakes, or freeze it solid. Each one puts the element back exactly as it was. Save them for big moments, like a streak or a purchase.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Effect</th><th>What happens</th><th>Pairs well with a pose like</th></tr></thead>
+          <tbody>
+            <tr><td><code>burn</code></td><td>Catches fire, burns away to ash, then rises again.</td><td>holding a lit match</td></tr>
+            <tr><td><code>shine</code></td><td>A gleam sweeps across it, with sparkles and a little pop.</td><td>polishing with a cloth</td></tr>
+            <tr><td><code>quake</code></td><td>Shakes like the ground moved, kicks up dust, then settles.</td><td>stomping one foot</td></tr>
+            <tr><td><code>freeze</code></td><td>Frosts over, cracks, shatters into ice, then thaws back.</td><td>blowing an icy breath</td></tr>
+          </tbody>
+        </table></div>
+<pre><span class="c">// web: returns a promise that resolves when it's done</span>
+pip.effect(<span class="s">'burn'</span>, <span class="s">'#streak'</span>, { from: <span class="s">'#flame'</span> })
+
+<span class="c">// or inside a routine</span>
+pip.play([
+  { <span class="t">do</span>: <span class="s">'goto'</span>, target: <span class="s">'#streak'</span> },
+  { <span class="t">do</span>: <span class="s">'pose'</span>, name: <span class="s">'match'</span>, ms: 4000 },
+  { <span class="t">do</span>: <span class="s">'effect'</span>, kind: <span class="s">'burn'</span>, target: <span class="s">'#streak'</span>, from: <span class="s">'#flame'</span> }
+])</pre>
+<pre><span class="c">// iOS 17+: any view marked with .critterTarget, no extra code</span>
+StreakCard().critterTarget(<span class="s">"streak"</span>)
+
+Critter.effect(.burn, on: <span class="s">"streak"</span>, from: <span class="s">"flame"</span>)   <span class="c">// returns how long it runs</span></pre>
+        <p><code>from</code> is where it starts (the icon that catches first, say). People who turn on reduced motion get a soft pulse instead.</p>
       </section>
 
       <section id="moments" aria-labelledby="h-moments">
