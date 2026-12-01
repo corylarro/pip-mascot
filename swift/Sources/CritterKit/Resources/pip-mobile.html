@@ -1323,6 +1323,7 @@ var paintedEngine=PipPaintedEngine();
           else if(d==='prop'){M.prop?M.prop(st.emoji,clamp(Number(st.ms)||2600,800,8000)):0}
           else if(d==='pose'){M.pose?M.pose(String(st.name||''),clamp(Number(st.ms)||2600,600,8000)):0}
           else if(d==='glide'){await this.glide(['across','left','right','center','home'].includes(st.to)?st.to:'across',clamp(Number(st.ms)||1500,500,4000))}
+          else if(d==='effect'){this.effect(st.kind,st.target,{from:st.from})}
           else if(d==='float'){if(this._float)await this._levitate(clamp(Number(st.ms)||3600,1400,9000),Number(st.height)||0);else await W(Number(st.ms)||1200)}
           else if(d==='jump'){M.hop&&M.hop(420);await W(650)}
           else if(d==='bigjump'){if(M.bigJump&&this._float){M.bigJump(false);await W(90);await this._arc(820,this._size()[1]*1.25);M.landed&&M.landed();await W(250)}else await W(M.bigJump?M.bigJump():(M.hop(600),1100))}
@@ -1338,12 +1339,15 @@ var paintedEngine=PipPaintedEngine();
       }
       if(moved&&id===this._play){await wait(1800);if(id===this._play)this.home()}}
     // lift the whole mascot along an arc (for flips and big jumps), so nothing gets cut off
+    // Do an effect to an element on the page: 'burn' (to ash and back), 'shine', 'quake', 'freeze'. from: where it starts (an element or selector).
+    effect(kind,target,opts={}){const el=typeof target==='string'?document.querySelector(target):target,from=typeof opts.from==='string'?document.querySelector(opts.from):opts.from;return runEffect(String(kind||'').toLowerCase(),el,from||null)}
     // Float: rise gently, hover with a slow bob, then settle back down (for a meditating or magic pose)
     _levitate(ms,height){const p0=this._pos.slice(),t0=performance.now(),h=Math.min(height||this._size()[1]*.45,innerHeight*.3),up=Math.min(1100,ms*.3),down=Math.min(900,ms*.25);
       if(RM<1)return wait(ms);
+      this._walking=true;
       return new Promise(res=>{const ease=x=>.5-.5*Math.cos(Math.PI*x);const step=now=>{const t=now-t0;let y;
         if(t<up)y=h*ease(t/up);else if(t<ms-down)y=h+5*Math.sin((t-up)/1600*Math.PI*2);else y=h*(1-ease(clamp((t-(ms-down))/down,0,1)));
-        this._setPos(p0[0],p0[1]-y);if(t<ms)requestAnimationFrame(step);else{this._setPos(p0[0],p0[1]);res()}};requestAnimationFrame(step)})}
+        this._setPos(p0[0],p0[1]-y);if(t<ms)requestAnimationFrame(step);else{this._setPos(p0[0],p0[1]);this._walking=false;res()}};requestAnimationFrame(step)})}
     _arc(ms,height){const p0=this._pos.slice(),t0=performance.now();if(RM<1){ms*=.6;height*=.4}
       return new Promise(res=>{const step=now=>{const p=clamp((now-t0)/ms,0,1);this._setPos(p0[0],p0[1]-4*height*p*(1-p));if(p<1)requestAnimationFrame(step);else{this._setPos(p0[0],p0[1]);res()}};requestAnimationFrame(step)})}
     // Glide: a smooth slide with no steps, for poses like a skateboard or scooter. to: across (to the far side and back), left, right, center, home.
@@ -1388,7 +1392,95 @@ var paintedEngine=PipPaintedEngine();
     get state(){return this._m?this._m.state:null}
   }
 
-  /* Autopilot switches */
+  /* Effects the mascot does to your UI: burn (to ash and back), shine, quake, freeze (frost, crack, shatter, thaw).
+   They work on the real element with a mask and Web Animations, draw fire/ash/shards on a canvas laid over it,
+   and always put the element back exactly as it was. Reduced motion: a soft pulse instead. */
+  const FX_T={burn:{burn:2.6,ash:1.7,reform:1.8},freeze:{frost:1.5,hold:.5,crack:.6,gone:.7,thaw:1.3}};
+  const FX_DUR={burn:6.1,shine:1.6,quake:1.3,freeze:4.6};
+  function fxRnd(i,k){const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)}
+  function fxNoise(){const h=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
+    const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+    return (x,y)=>{let s=0,a=.5;for(let o=0;o<5;o++){s+=a*n(x,y);x*=2.03;y*=2.03;a*=.5}return s}}
+  function runEffect(kind,el,fromEl){
+    if(!el||!el.isConnected||!FX_DUR[kind])return Promise.resolve();
+    const dur=FX_DUR[kind]*1000;
+    if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+      try{el.animate([{opacity:1},{opacity:.55},{opacity:1}],{duration:600})}catch(e){}return wait(650)}
+    const SP=90,cv=document.createElement('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+    Object.assign(cv.style,{position:'fixed',left:'0',top:'0',pointerEvents:'none',zIndex:'2147482999'});cv.setAttribute('aria-hidden','true');
+    document.body.appendChild(cv);
+    const keep={clip:el.style.clipPath,wclip:el.style.webkitClipPath};
+    const restore=()=>{el.style.clipPath=keep.clip;el.style.webkitClipPath=keep.wclip;cv.remove()};
+    const anims=[];const animate=(k,o)=>{try{const a=el.animate(k,o);anims.push(a);return a}catch(e){return null}};
+    let r0=el.getBoundingClientRect();
+    const origin=()=>{const r=el.getBoundingClientRect();if(fromEl&&fromEl.isConnected){const f=fromEl.getBoundingClientRect();return [f.left+f.width/2-r.left,f.top+f.height/2-r.top]}return [Math.min(28,r.width/2),r.height/2]};
+    // mask grid for burn
+    const GW=Math.max(8,Math.min(180,Math.round(r0.width/4))),GH=Math.max(6,Math.min(120,Math.round(r0.height/4))),fbm=fxNoise();
+    const noise=new Float32Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)noise[j*GW+i]=fbm(i*r0.width/GW/34,j*r0.height/GH/34);
+    const pc=document.createElement('canvas');pc.width=GW;pc.height=GH;const px2=pc.getContext('2d'),pimg=px2.createImageData(GW,GH),P=pimg.data;
+    const shards=[];
+    // draw the per-cell colors as one small image, scaled up smoothly over the element
+    const blit=(x,y,w,h,blur)=>{px2.putImageData(pimg,0,0);ctx.save();ctx.imageSmoothingEnabled=true;if(blur)ctx.filter=`blur(${blur}px)`;ctx.drawImage(pc,x,y,w,h);ctx.restore()};
+    if(kind==='shine')animate([{scale:'1'},{scale:'1.045'},{scale:'1'}],{duration:900,easing:'ease-in-out'});
+    if(kind==='quake'){const fr=[];for(let i=0;i<=60;i++){const t=i/60*1.2,k=Math.max(0,1-t/1.2),a=9*k*k;fr.push({translate:`${(Math.sin(t*58)*a).toFixed(2)}px ${(Math.cos(t*47)*a*.55).toFixed(2)}px`,rotate:`${(Math.sin(t*39)*1.6*k).toFixed(2)}deg`})}animate(fr,{duration:1200})}
+    if(kind==='freeze'){const F=FX_T.freeze,a=F.frost+F.hold+F.crack,b=a+F.gone,T=FX_DUR.freeze;
+      animate([{opacity:1,scale:'1',offset:0},{opacity:1,scale:'1',offset:a/T},{opacity:0,scale:'1',offset:(a+.05)/T},{opacity:0,scale:'.92',offset:b/T},{opacity:1,scale:'1',offset:1}],{duration:T*1000})}
+    const t0=performance.now();
+    return new Promise(res=>{
+      const frame=now=>{
+        const t=(now-t0)/1000;
+        if(t*1000>=dur||!el.isConnected){restore();return res()}
+        const r=el.getBoundingClientRect(),[ox,oy]=origin(),W=r.width+SP*2,H=r.height+SP*2;
+        if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}
+        cv.style.transform=`translate(${r.left-SP}px,${r.top-SP}px)`;
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+        const cx=SP,cy=SP,diag=Math.hypot(r.width,r.height)||1,O=[cx+ox,cy+oy];
+        if(kind==='burn'){const B=FX_T.burn;let prog,cool=false;
+          if(t<B.burn){const x=t/B.burn;prog=x*x*(3-2*x)}else if(t<B.burn+B.ash)prog=1;else{const x=Math.min(1,(t-B.burn-B.ash)/B.reform);prog=1-x*x*(3-2*x);cool=true}
+          // cut burned cells out of the real element (even-odd path of burned runs), and color the edge
+          const band=.11,cw=r.width/GW,ch=r.height/GH;let path='';P.fill(0);
+          for(let j=0;j<GH;j++){let run=-1;for(let i=0;i<=GW;i++){let burned=false;
+            if(i<GW){const px=(i+.5)*cw,py=(j+.5)*ch,d=Math.hypot(px-ox,py-oy)/diag,when=d*.78+noise[j*GW+i]*.42,edge=prog*1.45-when;burned=edge>band;
+              const q=(j*GW+i)*4;
+              if(edge>0&&edge<=band){const k=edge/band;if(cool){P[q]=217-100*k;P[q+1]=255-55*k;P[q+2]=235-60*k}else{P[q]=255;P[q+1]=209-150*k;P[q+2]=89-76*k}P[q+3]=255*(1-k*k)*.95}
+              else if(!cool&&edge>-.07&&edge<=0){P[q]=20;P[q+1]=12;P[q+2]=9;P[q+3]=255*(1+edge/.07)*.75}}
+            const keepIt=i<GW&&!burned;if(keepIt&&run<0)run=i;if(!keepIt&&run>=0){path+=`M${(run*cw-.5).toFixed(1)} ${(j*ch-.6).toFixed(1)}H${(i*cw+.5).toFixed(1)}V${((j+1)*ch+.6).toFixed(1)}H${(run*cw-.5).toFixed(1)}Z`;run=-1}}}
+          // keep only the unburned cells (overlapping a hair, so there are no seams); nothing left = fully gone
+          el.style.clipPath=el.style.webkitClipPath=path?`path(nonzero,'${path}')`:'inset(50%)';
+          blit(cx,cy,r.width,r.height,1.5);
+          if(!cool)for(let i=0;i<140;i++){const r1=fxRnd(i,1),r2=fxRnd(i,2),r3=fxRnd(i,3),r4=fxRnd(i,4),x0=cx+r2*r.width,y0=cy+r3*r.height,reach=Math.hypot(x0-O[0],y0-O[1])/diag;
+            if(i<90){const born=Math.min(B.burn*.95,reach*B.burn*.9+r1*.35),life=.7+r4*.9,age=t-born;if(age<=0||age>=life)continue;const p=age/life,x=x0+Math.sin(age*7+r3*6)*(4+r1*6),y=y0-age*(45+r4*90),rad=(1-p)*(1.4+r2*2.6);
+              ctx.fillStyle=`rgba(255,${Math.round(115+115*(1-p))},${Math.round(30+50*(1-p))},${.3*(1-p)})`;ctx.beginPath();ctx.arc(x,y,rad*2,0,7);ctx.fill();ctx.fillStyle=`rgba(255,${Math.round(115+115*(1-p))},${Math.round(30+50*(1-p))},${1-p*p})`;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill()}
+            else{const born=B.burn*.75+reach*.8+r1*.5,life=1.4+r4*.9,age=t-born;if(age<=0||age>=life)continue;const p=age/life,x=x0+Math.sin(age*2.2+r3*6)*16+age*(r2-.5)*30,y=y0-age*(18+r4*30),w=2.2+r2*3.8,g=Math.round(128+76*r1);
+              ctx.save();ctx.translate(x,y);ctx.rotate(age*(1.5+r3*3));ctx.fillStyle=`rgba(${g},${g},${g},${(1-p)*.85})`;ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(0,-w*.55);ctx.lineTo(w*.9,w*.1);ctx.lineTo(0,w*.6);ctx.closePath();ctx.fill();ctx.restore()}}}
+        else if(kind==='shine'){const p=Math.min(1,Math.max(0,(t-.1)/1.2)),cs=getComputedStyle(el),rad=parseFloat(cs.borderTopLeftRadius)||0;
+          ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(cx,cy,r.width,r.height,rad):ctx.rect(cx,cy,r.width,r.height);ctx.clip();
+          const c=p*1.9-.45,L=r.width*.75+r.height*.45,g=ctx.createLinearGradient(cx,cy,cx+r.width*.75/L*L,cy+r.height*.45/L*L);
+          const st=(v,a)=>{v=Math.min(1,Math.max(0,v));g.addColorStop(v,`rgba(255,248,217,${a})`)};st(c-.2,0);st(c-.08,.5);st(c,.75);st(c+.08,.5);st(c+.2,0);
+          ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(cx,cy,r.width,r.height);ctx.restore();
+          for(let i=0;i<16;i++){const born=.25+fxRnd(i,1)*.9,age=t-born;if(age<=0||age>=.55)continue;const k=Math.sin(age/.55*Math.PI),sz=(5+fxRnd(i,3)*7)*k,x=cx+fxRnd(i,2)*r.width,y=cy+fxRnd(i,3)*r.height;
+            ctx.fillStyle=`rgba(255,247,204,${k})`;ctx.beginPath();for(let q=0;q<8;q++){const a=q*Math.PI/4-Math.PI/2,rr=q%2?sz*.28:sz;ctx[q?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}}
+        else if(kind==='quake'){for(let i=0;i<22;i++){const r1=fxRnd(i,1),r2=fxRnd(i,2),r3=fxRnd(i,3),born=r1*.25,life=.8+r3*.4,age=t-born;if(age<=0||age>=life)continue;const p=age/life,side=r2<.5?-1:1,x=cx+r2*r.width+side*age*(30+r3*40),y=cy+r.height-age*(10+r1*22),rr=(4+r3*8)*(.5+p);
+            ctx.fillStyle=`rgba(190,190,190,${.5*(1-p)})`;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fill()}}
+        else if(kind==='freeze'){const F=FX_T.freeze,cA=F.frost+F.hold,bA=cA+F.crack,gA=bA+F.gone;let fr;
+          if(t<F.frost){const x=t/F.frost;fr=x*x*(3-2*x)}else if(t<gA)fr=1;else fr=1-Math.min(1,(t-gA)/F.thaw);
+          if(t<bA||t>=gA){const cs=getComputedStyle(el),rad=parseFloat(cs.borderTopLeftRadius)||0,cw=r.width/GW,ch=r.height/GH,alpha=t>=gA?Math.min(1,(t-gA)/F.thaw*2.2):1;
+            P.fill(0);
+            for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const px=(i+.5)*cw,py=(j+.5)*ch,d=Math.hypot(px-ox,py-oy)/diag,n=noise[j*GW+i],when=d*.8+n*.35,f=Math.min(1,Math.max(0,(fr*1.25-when+.05)/.07));
+              if(f<=0)continue;const crystal=Math.pow(1-Math.abs(n*2-1),6),rim=Math.max(0,1-Math.abs(fr*1.25-when)/.06)*(fr<.999?1:0),q=(j*GW+i)*4;
+              P[q]=215+30*crystal;P[q+1]=238+15*crystal;P[q+2]=255;P[q+3]=255*Math.min(.85,.5*f+.35*crystal*f+.5*rim)*alpha}
+            ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(cx,cy,r.width,r.height,rad):ctx.rect(cx,cy,r.width,r.height);ctx.clip();blit(cx,cy,r.width,r.height,1);
+            ctx.restore();
+            if(t>=cA&&t<bA){const k=(t-cA)/F.crack;ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(cx,cy,r.width,r.height,rad):ctx.rect(cx,cy,r.width,r.height);ctx.clip();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=1.5;ctx.shadowColor='rgba(120,170,220,.9)';ctx.shadowBlur=3;
+              for(let c=0;c<7;c++){let x=O[0],y=O[1],a=c/7*Math.PI*2+fxRnd(c,9);ctx.beginPath();ctx.moveTo(x,y);const steps=Math.round(10*k);
+                for(let q=0;q<steps;q++){a+=(fxRnd(c*31+q,5)-.5)*.9;const L=diag/9;x+=Math.cos(a)*L;y+=Math.sin(a)*L*.7;ctx.lineTo(x,y)}ctx.stroke()}ctx.shadowBlur=0;ctx.restore()}}
+          if(t>=bA){if(!shards.length)for(let i=0;i<60;i++){const x0=cx+fxRnd(i,2)*r.width,y0=cy+fxRnd(i,3)*r.height,dx=x0-(cx+r.width/2),dy=y0-(cy+r.height/2),len=Math.max(1,Math.hypot(dx,dy));shards.push({x0,y0,vx:dx/len*(120+fxRnd(i,4)*160),vy:dy/len*(120+fxRnd(i,4)*160)*.6,w:4+fxRnd(i,1)*9,spin:4+fxRnd(i,2)*6,life:.9+fxRnd(i,4)*.5,d:fxRnd(i,1)*.08})}
+            for(const sh of shards){const age=t-bA-sh.d;if(age<=0||age>=sh.life)continue;const p=age/sh.life,x=sh.x0+sh.vx*age,y=sh.y0+sh.vy*age+380*age*age;
+              ctx.save();ctx.translate(x,y);ctx.rotate(age*sh.spin);ctx.beginPath();ctx.moveTo(0,-sh.w);ctx.lineTo(sh.w*.6,sh.w*.4);ctx.lineTo(-sh.w*.5,sh.w*.7);ctx.closePath();
+              ctx.fillStyle=`rgba(219,242,255,${.9*(1-p)})`;ctx.fill();ctx.strokeStyle=`rgba(255,255,255,${.8*(1-p)})`;ctx.lineWidth=.8;ctx.stroke();ctx.restore()}}}
+        requestAnimationFrame(frame)};
+      requestAnimationFrame(frame)}).finally(()=>{anims.forEach(a=>{try{a.cancel()}catch(e){}});if(cv.isConnected)restore()})}
+/* Autopilot switches */
   const REACTS=['typing','forms','requests','problems','connection','nudges','welcome','extras'],PRESETS={all:REACTS,minimal:['typing','forms','connection'],none:[]};
   function parseReacts(v,remote){const t=String(v||'').split(/[\s,]+/).filter(Boolean);
     if(!t.length)return new Set(Array.isArray(remote)?remote.filter(k=>REACTS.includes(k)):REACTS);
