@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readKey, writeKey, newKey, findCheckout, saveCheckout } from './_keys.js';
 
 // Credits each plan adds. painted: the mascot itself (5) plus 10 to start. 'credits' is the old name of credits10.
-export const CREDITS = { painted: 15, credits: 10, credits10: 10, credits30: 30, credits100: 100 };
+export const CREDITS = { painted: 15, done: 15, credits: 10, credits10: 10, credits30: 30, credits100: 100 };
 
 export async function stripe(method, path, form) {
   const r = await fetch('https://api.stripe.com/v1' + path, {
@@ -25,7 +25,8 @@ export async function fulfil(s) {
   if (meta.topup) { rec = await readKey(meta.topup); if (rec) key = meta.topup; }
   if (!key) { key = newKey(); rec = { credits: 0, cv: 2, email: (s.customer_details && s.customer_details.email) || null, created: new Date().toISOString(), orders: [] }; }
   rec.credits = (rec.credits || 0) + CREDITS[plan];
-  rec.orders = [...(rec.orders || []), { checkout: s.id, plan, total: s.amount_total ?? null, currency: s.currency || 'usd', at: new Date().toISOString() }];
+  const field = k => { const f = (s.custom_fields || []).find(x => x.key === k); return f && f.text && f.text.value || undefined; };
+  rec.orders = [...(rec.orders || []), { checkout: s.id, plan, ...(plan === 'done' ? { link: field('link'), notes: field('notes') } : {}), total: s.amount_total ?? null, currency: s.currency || 'usd', at: new Date().toISOString() }];
   await saveCheckout(s.id, { key, plan });   // record first, so a second caller finds it
   await writeKey(key, rec);
   return { key, credits: rec.credits };

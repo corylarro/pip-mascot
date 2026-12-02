@@ -15,6 +15,9 @@ const pack = (n, cents) => ({ cents, name: `Critterkit ${n} credits`, desc: `Add
 const PRICES = {
   painted: { cents: Number(process.env.PRICE_PAINTED) || 1900, name: 'Critterkit painted mascot',
     desc: 'Your own mascot, painted in 12 poses and expressions from your description. It reacts to your app on its own, and you can add moments without code. Works on any website and iOS, hosted for you, plus 10 credits for custom poses.' },
+  // Done for you: we design and set it up. A service, so it skips Managed Payments (that only covers digital products).
+  done: { cents: Number(process.env.PRICE_DONE) || 9900, name: 'Critterkit done for you', service: true,
+    desc: 'We design a mascot for your brand, paint it in 12 poses plus 4 custom poses, set up its moments, and send install code for your website or iPhone app. Includes 2 rounds of changes.' },
   credits10: pack(10, 900), credits30: pack(30, 1900), credits100: pack(100, 4900)
 };
 PRICES.credits = PRICES.credits10;   // old links
@@ -72,6 +75,7 @@ export default async function handler(req, res) {
     const topup = q.key && await readKey(String(q.key)) ? String(q.key) : '';
     if (p.topup && !topup) { res.status(400).json({ error: 'Open this from your mascot page so the credits go on your key.' }); return; }
     const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+    const managed = MANAGED && !p.service;
     const form = {
       mode: 'payment',
       'line_items[0][quantity]': 1,
@@ -79,18 +83,25 @@ export default async function handler(req, res) {
       'line_items[0][price_data][unit_amount]': p.cents,
       'line_items[0][price_data][product_data][name]': p.name,
       'line_items[0][price_data][product_data][description]': p.desc,
-      'line_items[0][price_data][product_data][tax_code]': TAX_CODE,
+      'line_items[0][price_data][product_data][tax_code]': p.service ? (process.env.STRIPE_TAX_CODE_DONE || 'txcd_20030000') : TAX_CODE,
       'line_items[0][price_data][product_data][images][0]': 'https://www.critterkit.com/img/checkout-pip.png',
-      success_url: p.topup ? `${origin}/mascots?checkout_id={CHECKOUT_SESSION_ID}` : `${origin}/paint?checkout_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: p.topup ? `${origin}/mascots` : `${origin}/`,
+      success_url: p.service ? `${origin}/get?thanks={CHECKOUT_SESSION_ID}` : p.topup ? `${origin}/mascots?checkout_id={CHECKOUT_SESSION_ID}` : `${origin}/paint?checkout_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: p.topup ? `${origin}/mascots` : p.service ? `${origin}/get#done` : `${origin}/`,
       allow_promotion_codes: 'true',
       'metadata[plan]': plan,
       'metadata[source]': source(req),
       'payment_intent_data[metadata][plan]': plan,
       ...(topup ? { 'metadata[topup]': topup } : {}),
-      ...(MANAGED ? { 'managed_payments[enabled]': 'true' } : {
+      ...(p.service ? {   // what we need to make it: their app, and anything they want us to know
+        'custom_fields[0][key]': 'link', 'custom_fields[0][type]': 'text',
+        'custom_fields[0][label][type]': 'custom', 'custom_fields[0][label][custom]': 'Your app or website link',
+        'custom_fields[0][text][maximum_length]': 255,
+        'custom_fields[1][key]': 'notes', 'custom_fields[1][type]': 'text', 'custom_fields[1][optional]': 'true',
+        'custom_fields[1][label][type]': 'custom', 'custom_fields[1][label][custom]': 'Ideas for the mascot (optional)',
+        'custom_fields[1][text][maximum_length]': 255 } : {}),
+      ...(managed ? { 'managed_payments[enabled]': 'true' } : {
         // without Managed Payments: our own note on the pay button, our own invoice, optional Stripe Tax
-        'custom_text[submit][message]': 'All sales are final. By paying you agree to the Terms at critterkit.com/terms.',
+        'custom_text[submit][message]': p.service ? 'We’ll email you at the address above to get started. Includes 2 rounds of changes. By paying you agree to the Terms at critterkit.com/terms.' : 'All sales are final. By paying you agree to the Terms at critterkit.com/terms.',
         ...(process.env.STRIPE_INVOICES !== '0' ? { 'invoice_creation[enabled]': 'true',
           'invoice_creation[invoice_data][footer]': 'Critterkit is a product of Zero to Build LLC. All sales are final.' } : {}),
         ...(process.env.STRIPE_TAX === '1' ? { 'automatic_tax[enabled]': 'true', 'billing_address_collection': 'required' } : {})
