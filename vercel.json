@@ -1,7 +1,18 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/", "destination": "/landing" }
+    {
+      "source": "/googlefa5aadb2e627aa1f.html",
+      "destination": "/api/gverify"
+    },
+    {
+      "source": "/",
+      "destination": "/landing"
+    }
   ],
-  "functions": { "api/*.js": { "maxDuration": 300 } }
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 300
+    }
+  }
 }
