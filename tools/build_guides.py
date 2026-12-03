@@ -2,7 +2,7 @@
 import json, html, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://www.critterkit.com'
-DATE = '2026-12-01'
+DATE = '2026-12-03'
 
 def S(t): return f'<span class="s">{t}</span>'
 
@@ -65,6 +65,63 @@ faq=[
  ('Can Lottie animations react to users?','Not on their own. A Lottie file plays a fixed animation. Your code can play, pause or jump between segments, but deciding when to do that is up to you.'),
  ('Does Critterkit export Rive or Lottie files?','No. Critterkit mascots run with Critterkit\'s own player on the web and iOS.'),
  ('Can I use my own artwork with Critterkit?','Yes. Upload a designer\'s drawings and Critterkit brings them to life, or describe a character and it gets painted for you.'),
+]))
+
+PAGES.append(dict(
+slug='ai-mascot-generator-vs-reactive-mascot',
+title='AI mascot generators vs a mascot that reacts to your app',
+h1='AI mascot generators vs a mascot that reacts to your app',
+desc='AI mascot generators make the character and its animations. A reactive mascot also knows when to use them. What each gives you, and how to pick.',
+intro='There are lots of AI mascot generators now. They are great at making a character and animating it. What they hand you, though, is files: what happens in your app, and when, is still up to you. Critterkit takes the other half of the job.',
+body=f"""
+<section><h2>The short answer</h2>
+<ul class="list">
+<li><b>Pick a generator</b> (Masko, Mascot Maker and others) if you want the best-looking animations, stickers, logo packs or marketing clips, and you're happy to decide in code when each animation plays.</li>
+<li><b>Pick Critterkit</b> if you want a mascot that already behaves in your app: it watches typing, covers its eyes on passwords, points at the field someone missed, notices errors and going offline, and cheers when things work, with no wiring.</li>
+</ul></section>
+
+<section><h2>What a generator gives you</h2>
+<p>A generator turns a description or your brand into a character, then makes animations of it: usually short videos with a transparent background, GIFs, Lottie files or image sequences. Some include a player and a way to connect animations into states, so your code can say “play celebrate now”.</p>
+<p>Because each animation is a rendered clip, it can look very polished. The trade-off is that a clip plays in its own box. Your code decides when to play it, and it can't move around your page or interact with your interface.</p>
+</section>
+
+<section><h2>What a reactive mascot gives you</h2>
+<p>Critterkit paints your character in twelve poses and expressions, then brings it to life in your app in real time. Because it lives in the page rather than in a video, it can:</p>
+<ul class="list">
+<li><b>React on its own</b> (autopilot): follow typing, cover its eyes on password fields, point at form errors, notice failed requests and lost connections, celebrate saves.</li>
+<li><b>Move around your interface:</b> walk to a button, point at a field, sit on a card.</li>
+<li><b>Act on your UI:</b> set a card on fire, polish it, shake the screen or freeze it, then put it back.</li>
+<li><b>Take new moments without code:</b> “when someone taps Upgrade, celebrate”, set from a dashboard.</li>
+</ul>
+<p>Each reaction can be turned on or off, in code or from the dashboard, so it can be as quiet or as lively as your app needs.</p>
+</section>
+
+<section><h2>Side by side</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>AI mascot generator</th><th>Critterkit</th></tr></thead>
+<tbody>
+<tr><td>You get</td><td>Character art and animation files</td><td>A character that runs in your app</td></tr>
+<tr><td>Reacts to your app</td><td>When your code tells it to</td><td>On its own, plus moments you add</td></tr>
+<tr><td>Moves around your page</td><td>No, plays in a fixed spot</td><td>Yes</td></tr>
+<tr><td>Animation look</td><td>Rendered video, very polished</td><td>Painted poses animated live</td></tr>
+<tr><td>Platforms</td><td>Varies, often web, iOS and Android</td><td>Web (any site or framework) and iOS</td></tr>
+<tr><td>Pricing</td><td>Usually per generation or monthly</td><td>One payment, hosting included</td></tr>
+</tbody></table></div>
+</section>
+
+<section><h2>When Critterkit is the wrong choice</h2>
+<ul class="list">
+<li><b>You mostly need marketing assets</b>, like clips, stickers or a logo pack. A generator is built for that.</li>
+<li><b>You need Android today.</b> Critterkit runs on the web and iOS.</li>
+<li><b>You have a designer.</b> Real artwork has more soul than anything generated. You can bring a designer's drawings into Critterkit, too.</li>
+</ul>
+</section>
+""",
+faq=[
+ ('What is the best AI mascot generator for apps?','It depends on what you need. If you want polished animation files to place yourself, a generator like Masko is a good fit. If you want a mascot that reacts to your app without wiring each moment, Critterkit does that out of the box.'),
+ ('Can an AI mascot react to what users do?','Most generators give you animations that your code triggers. Critterkit has autopilot: it notices typing, passwords, form errors, failed requests and successes on its own.'),
+ ('Can I use a mascot from another tool in Critterkit?','You can upload drawings or images of your character, one per pose, and Critterkit brings them to life.'),
+ ('Is Critterkit a subscription?','No. One payment, with hosting included.'),
 ]))
 
 PAGES.append(dict(
