@@ -359,7 +359,7 @@ def page(p, others):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
-<meta property="og:image" content="{SITE}/og.png?v=3">
+<meta property="og:image" content="{SITE}/og.png?v=4">
 <meta property="og:type" content="article">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
