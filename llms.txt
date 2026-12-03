@@ -107,4 +107,5 @@ A painted mascot is $19 once, hosting included, with 10 credits for custom poses
 - [Create a painted mascot](https://www.critterkit.com/paint)
 - [Live demo](https://www.critterkit.com/demo)
 - [Recipes: common tasks for web and iOS](https://www.critterkit.com/docs#recipes)
-- [Guides: Critterkit vs Rive vs Lottie, Duolingo-style mascots, React/Next.js, SwiftUI](https://www.critterkit.com/guides)
+- [Guides: Critterkit vs Rive vs Lottie, AI mascot generators vs a reactive mascot, Duolingo-style mascots, React/Next.js, SwiftUI](https://www.critterkit.com/guides)
+- [AI mascot generators vs a mascot that reacts to your app](https://www.critterkit.com/guides/ai-mascot-generator-vs-reactive-mascot)
