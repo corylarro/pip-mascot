@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dozy, a sleep app · Critterkit example</title>
+<meta name="description" content="A pretend sleep app with a mascot that yawns, dozes off when you say goodnight, and stretches awake in the morning. Built with Critterkit.">
+<meta name="theme-color" content="#14122B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="/critter.js"></script>
+<style>
+:root{--night:#14122B;--night-2:#1E1B3D;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--text:#F3EEFF;--dim:#A9A3CC;--moon:#F7E7B4;--lav:#B9A9FF;
+  --dawn-1:#FFB48A;--dawn-2:#F6D7C3;--serif:'Fraunces',Georgia,serif;--sans:'Manrope',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0B0A18;color:var(--text);font:500 16px/1.45 var(--sans);-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+.app{position:relative;width:100%;max-width:430px;min-height:100vh;min-height:100dvh;overflow:hidden;
+  background:radial-gradient(120% 70% at 80% 0%,#2C2660 0%,var(--night-2) 45%,var(--night) 100%);padding:max(24px,env(safe-area-inset-top)) 22px 34px;transition:background 1.6s ease}
+.stars{position:absolute;inset:0;pointer-events:none;opacity:.55;transition:opacity 1.6s;
+  background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff 50%,transparent),radial-gradient(1px 1px at 30% 8%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 72% 14%,#fff 50%,transparent),radial-gradient(1px 1px at 88% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 52% 24%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 20% 42%,#fff 50%,transparent),radial-gradient(1px 1px at 64% 48%,#fff 50%,transparent),radial-gradient(1px 1px at 92% 60%,#fff 50%,transparent),radial-gradient(1px 1px at 8% 70%,#fff 50%,transparent)}
+.app > *:not(.stars):not(.sky){position:relative}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font:600 22px var(--serif);letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{width:18px;height:18px;border-radius:50%;box-shadow:inset -6px -2px 0 0 var(--moon);transform:rotate(-20deg)}
+.date{color:var(--dim);font-size:14px}
+h1{font:400 30px/1.15 var(--serif);margin:26px 0 0;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--lav)}
+
+.alarm{margin-top:70px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 22px 20px;backdrop-filter:blur(8px)}
+.alarm small{color:var(--dim);font-size:13px;letter-spacing:.02em}
+.time{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.time b{font:400 64px/1 var(--serif);letter-spacing:-.03em}
+.time span{color:var(--dim);font-weight:700}
+.until{color:var(--dim);font-size:14px;margin-top:6px}
+.until b{color:var(--text);font-weight:700}
+#nest{position:absolute;right:14px;top:-62px;width:116px;height:116px}
+
+.week{margin-top:22px}
+.week h2,.sounds h2{font:600 15px var(--sans);margin:0 0 12px;color:var(--dim)}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:84px}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:12px;color:var(--dim)}
+.bars i{width:100%;border-radius:8px;background:linear-gradient(var(--lav),#6E5FD6)}
+.bars .today i{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 4px,transparent 4px 8px);border:1px dashed rgba(255,255,255,.35);height:30%}
+
+.sounds{margin-top:22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{font:600 14px var(--sans);color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 15px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--text);color:var(--night)}
+
+.go{margin-top:26px;width:100%;font:700 17px var(--sans);padding:18px;border-radius:20px;border:0;cursor:pointer;color:var(--night);background:var(--moon);box-shadow:0 10px 30px rgba(247,231,180,.18);transition:background .6s,color .6s,transform .1s}
+.go:active{transform:scale(.98)}
+
+/* asleep: everything dims except the moon and Nimbus */
+.app.asleep{background:radial-gradient(120% 70% at 80% 0%,#1B1840 0%,#0E0D22 55%,#08071A 100%)}
+.app.asleep .stars{opacity:1}
+.fade{transition:opacity 1.2s ease,filter 1.2s ease}
+.app.asleep .fade{opacity:.18;filter:blur(1px)}
+.app.asleep .go{background:rgba(255,255,255,.08);color:var(--dim);box-shadow:none}
+.zz{position:absolute;right:30px;top:-74px;pointer-events:none;font:600 22px var(--serif);color:var(--lav);opacity:0}
+.app.asleep .zz{opacity:1}
+.zz span{position:absolute;animation:zz 3s ease-in infinite;opacity:0}
+.zz span:nth-child(2){animation-delay:1s;font-size:17px}.zz span:nth-child(3){animation-delay:2s;font-size:13px}
+@keyframes zz{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(18px,-46px);opacity:0}}
+
+/* morning */
+.sky{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.8s ease;background:linear-gradient(180deg,#7EA7E8 0%,#C9B3E6 45%,var(--dawn-2) 75%,var(--dawn-1) 100%)}
+.app.morning .sky{opacity:1}
+.app.morning .stars{opacity:0}
+.app.morning{color:#2A2246}
+.app.morning .date,.app.morning .alarm small,.app.morning .until,.app.morning .week h2,.app.morning .sounds h2,.app.morning .bars div{color:#5B5080}
+.app.morning .alarm,.app.morning .chips button{background:rgba(255,255,255,.45);border-color:rgba(255,255,255,.6);color:#2A2246}
+.app.morning .until b{color:#2A2246}
+.app.morning h1 em{color:#8A5BD6}
+.app.morning .go{background:#2A2246;color:#fff;box-shadow:none}
+.app.morning .bars .today i{background:linear-gradient(#FFB48A,#F08A6B);border:0}
+@media (prefers-reduced-motion:reduce){.app,.stars,.sky,.fade{transition:none}.zz span{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="stars" aria-hidden="true"></div>
+  <div class="sky" aria-hidden="true"></div>
+  <header class="fade"><div class="brand"><i aria-hidden="true"></i>Dozy</div><div class="date" id="date">Monday, Dec 7</div></header>
+  <h1 id="greet" class="fade">Time to wind down, <em>Sam</em>.</h1>
+
+  <section class="alarm" aria-label="Alarm">
+    <div id="nest"></div>
+    <div class="zz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div>
+    <div class="fade">
+      <small id="alarmLabel">Alarm</small>
+      <div class="time"><b id="clock">6:45</b><span>AM</span></div>
+      <p class="until" id="until">Wake up in <b>8h 15m</b> · goal 8h</p>
+    </div>
+  </section>
+
+  <section class="week fade" aria-label="Last 7 nights">
+    <h2>Last 7 nights</h2>
+    <div class="bars" id="bars">
+      <div><i style="height:70%"></i>T</div><div><i style="height:82%"></i>W</div><div><i style="height:58%"></i>T</div>
+      <div><i style="height:90%"></i>F</div><div><i style="height:96%"></i>S</div><div><i style="height:76%"></i>S</div>
+      <div class="today"><i></i>M</div>
+    </div>
+  </section>
+
+  <section class="sounds fade" aria-label="Sleep sounds">
+    <h2>Fall asleep to</h2>
+    <div class="chips"><button aria-pressed="true">Soft rain</button><button aria-pressed="false">Brown noise</button><button aria-pressed="false">Ocean</button></div>
+  </section>
+
+  <button class="go" id="go" type="button">Goodnight</button>
+</div>
+
+<critter-mascot id="nimbus" dock="#nest" seasonal="off"></critter-mascot>
+
+<script>
+// Which mascot: ?mascot=ID lets us swap in any painted character without changing the page.
+const q = new URLSearchParams(location.search), nim = document.getElementById('nimbus');
+nim.setAttribute('mascot', q.get('mascot') || 'xyjv3nf5en3k');
+const name = q.get('name') || 'Nimbus';
+
+const app = document.getElementById('app'), go = document.getElementById('go');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let phase = 'night', busy = false;
+
+// Say hi once it's ready
+nim.addEventListener('ready', () => setTimeout(() => nim.play([{ do: 'react', state: 'wave', ms: 1800 }, { do: 'say', text: "I'm " + name + ". Ready for bed?" }]), 500), { once: true });
+
+// Sound chips
+document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.chips button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  nim.play([{ do: 'say', text: b.textContent + '. Nice pick.', ms: 1600 }]);
+}));
+
+go.addEventListener('click', async () => {
+  if (busy) return; busy = true;
+  if (phase === 'night') {
+    // Goodnight: a big yawn, the room goes dark, and Nimbus dozes off
+    await nim.play([{ do: 'pose', name: 'yawn', ms: 2200 }, { do: 'say', text: '*big yawn* Night night.', ms: 2000 }, { do: 'wait', ms: 1600 }]);
+    app.classList.add('asleep'); go.textContent = 'Wake up';
+    nim.setState('sleeping');
+    phase = 'asleep';
+  } else if (phase === 'asleep') {
+    // Morning: sunrise, a long stretch, and last night's sleep fills in
+    nim.setState('idle'); app.classList.remove('asleep'); app.classList.add('morning');
+    document.getElementById('greet').innerHTML = 'Good morning, <em>Sam</em>.';
+    document.getElementById('alarmLabel').textContent = 'Last night';
+    document.getElementById('clock').textContent = '7:52';
+    document.querySelector('.time span').textContent = 'slept';
+    document.getElementById('until').innerHTML = '<b>Goal hit</b> · your best night this week';
+    document.querySelector('.bars .today i').style.height = '98%';
+    go.textContent = 'Start my day';
+    await wait(900);
+    await nim.play([{ do: 'pose', name: 'stretch', ms: 2400 }, { do: 'say', text: 'Mmm. 7 hours 52. Best night all week!', ms: 2600 }, { do: 'emote', kind: 'spark' }]);
+    phase = 'morning';
+  } else {
+    // Reset the demo
+    app.classList.remove('morning');
+    document.getElementById('greet').innerHTML = 'Time to wind down, <em>Sam</em>.';
+    document.getElementById('alarmLabel').textContent = 'Alarm';
+    document.getElementById('clock').textContent = '6:45';
+    document.querySelector('.time span').textContent = 'AM';
+    document.getElementById('until').innerHTML = 'Wake up in <b>8h 15m</b> · goal 8h';
+    document.querySelector('.bars .today i').style.height = '';
+    go.textContent = 'Goodnight'; phase = 'night';
+    nim.play([{ do: 'react', state: 'wave', ms: 1600 }, { do: 'say', text: 'See you tonight.' }]);
+  }
+  busy = false;
+});
+</script>
+</body>
+</html>
