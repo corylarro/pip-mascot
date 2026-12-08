@@ -2,7 +2,7 @@
 
 > Critterkit gives a web or iOS app an animated, AI-painted mascot that reacts to what people do: it watches typing, points at invalid fields, cheers successful saves, worries about errors, and celebrates moments like streaks and purchases. One script tag on the web, one Swift package on iOS.
 
-Each mascot has an id (for example "xyjv3nf5en3k"). Create one at https://www.critterkit.com/paint. Leave `mascot` out to use the free drawn mascot.
+Each mascot has an id (for example "e5vy2ewhmfk2"). Create one at https://www.critterkit.com/paint. Leave `mascot` out to use the free drawn mascot.
 
 ## Web install
 

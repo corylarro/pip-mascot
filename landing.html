@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://www.critterkit.com/og.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preload" as="fetch" href="https://www.critterkit.com/api/mascot?id=xyjv3nf5en3k" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="https://www.critterkit.com/api/mascot?id=e5vy2ewhmfk2" crossorigin="anonymous">
 <script src="/critter.js"></script>
 <style>
 :root{
@@ -92,7 +92,7 @@ p{margin:0}
 .play button{font:600 .92rem var(--body);padding:7px 13px;border-radius:999px;border:2px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer}
 .play button:hover{background:var(--haze)}
 .art{display:flex;flex-direction:column;align-items:center;gap:26px;width:100%}
-.looks{display:flex;flex-direction:column;align-items:center;gap:10px;font:600 .95rem var(--body);color:var(--ink-2)}
+.looks[hidden]{display:none!important}.looks{display:flex;flex-direction:column;align-items:center;gap:10px;font:600 .95rem var(--body);color:var(--ink-2)}
 .look-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .look-row button{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 .88rem var(--body);color:var(--ink);background:var(--white);border:2px solid var(--ink);border-radius:18px;padding:6px 8px 7px;cursor:pointer;transition:transform .12s}
 .look-row button:hover{transform:translateY(-2px)}
@@ -224,15 +224,15 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
     <div class="stage">
       <span class="play-label">Hi, I'm Pip. Poke me.</span>
       <div class="spot" id="pipHome"></div>
-      <critter-mascot id="pipPainted" class="loading" mascot="xyjv3nf5en3k" dock="#pipHome" seasonal="off" greeting="Hi! I'm Pip."></critter-mascot>
+      <critter-mascot id="pipPainted" class="loading" mascot="e5vy2ewhmfk2" dock="#pipHome" seasonal="off" greeting="Hi! I'm Pip."></critter-mascot>
       <div class="play" role="group" aria-label="Make Pip react">
         <button data-r="wave">Wave</button><button data-r="point">Point</button><button data-r="dance">Dance</button><button data-r="error">Oops</button><button data-r="sleeping">Nap</button>
       </div>
     </div>
-    <div class="looks" role="group" aria-labelledby="looksL">
+    <div class="looks" role="group" aria-labelledby="looksL" hidden>
       <span id="looksL">Same Pip, four looks. Pick one:</span>
       <div class="look-row">
-        <button data-look="xyjv3nf5en3k" aria-pressed="true"><img src="/img/looks/pip-3d.webp" alt="" width="64" height="64">3D</button>
+        <button data-look="e5vy2ewhmfk2" aria-pressed="true"><img src="/img/looks/pip-3d.webp" alt="" width="64" height="64">3D</button>
         <button data-look="duy8dpsfjwqs" aria-pressed="false"><img src="/img/looks/pip-plush.webp" alt="" width="64" height="64">Plush</button>
         <button data-look="h29qwnqw4bwz" aria-pressed="false"><img src="/img/looks/pip-flat.webp" alt="" width="64" height="64">Flat</button>
         <button data-look="pwrkwdd6i8dc" aria-pressed="false"><img class="px" src="/img/looks/pip-pixel.webp" alt="" width="64" height="64">Pixel</button>
