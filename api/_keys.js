@@ -38,8 +38,11 @@ export async function readJson(path) {
     const v = await redis(['GET', 'ck:' + path]);
     if (v != null) return JSON.parse(v);
     if (/^(usage|rate)\//.test(path)) return null;                 // counters start fresh: no need to look in Blob
-    const old = await blobRead(path).catch(() => null);           // not moved yet
+    // Not moved yet? Look in Blob, but at most once a day per file: Blob listing is the costly kind of request.
+    if (await redis(['GET', 'ck:miss:' + path]).catch(() => null)) return null;
+    const old = await blobRead(path).catch(() => null);
     if (old != null) await redis(['SET', 'ck:' + path, JSON.stringify(old)]).catch(() => {});
+    else await redis(['SET', 'ck:miss:' + path, '1', 'EX', 86400]).catch(() => {});
     return old;
   }
   return blobRead(path);
@@ -48,6 +51,7 @@ export async function writeJson(path, data) {
   if (REDIS_URL() && REDIS_TOKEN()) {
     const ttl = /^(usage|rate)\//.test(path) ? ['EX', 60 * 60 * 24 * 3] : [];   // counters tidy themselves up
     await redis(['SET', 'ck:' + path, JSON.stringify(data), ...ttl]);
+    redis(['DEL', 'ck:miss:' + path]).catch(() => {});
     return { pathname: path };
   }
   const out = await put(`${path}@${stamp()}`, JSON.stringify(data), { access: 'public', contentType: 'application/json', addRandomSuffix: false });
@@ -103,3 +107,8 @@ export async function spend(who, n = 1) {
   await writeKey(who.key, rec);
   return rec.credits;
 }
+
+// A list of every mascot, newest first, kept in Redis so the owner's "My mascots" never has to list Blob.
+export async function indexMascot(id, when = Date.now()) { if (REDIS_URL() && REDIS_TOKEN()) await redis(['ZADD', 'ck:index:mascots', String(when), id]).catch(() => {}); }
+export async function indexBuilt(set) { if (!(REDIS_URL() && REDIS_TOKEN())) return false; try { return set ? await redis(['SET', 'ck:index:built', '1']) : !!(await redis(['GET', 'ck:index:built'])); } catch (e) { return false; } }
+export async function indexedMascots(n = 60) { if (!(REDIS_URL() && REDIS_TOKEN())) return null; try { return await redis(['ZREVRANGE', 'ck:index:mascots', '0', String(n - 1)]); } catch (e) { return null; } }

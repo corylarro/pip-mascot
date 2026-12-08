@@ -2,8 +2,8 @@
 //   POST /api/mascot                 { mode, image(base64), mime, face, grid, name, greeting, desc } -> { id }
 //   GET  /api/mascot?id=ID           -> mascot JSON (with an image URL that has CORS enabled)
 //   GET  /api/mascot?id=ID&img=1     -> the painting itself
-import { put, list } from '@vercel/blob';
-import { whoIs, refuse, readKey, writeKey, readJson, writeJson, storeName } from './_keys.js';
+import { saveFile, loadFile, filesStore } from './_files.js';
+import { whoIs, refuse, readKey, writeKey, readJson, writeJson, storeName, indexMascot } from './_keys.js';
 import { sanitize, clean } from './_steps.js';
 
 // No-code moments: "when this happens on my site, do that". Saved on the mascot, read by critter.js.
@@ -43,14 +43,14 @@ async function findData(id) {
 
 async function saveAtlas(id, b) {
   const mime = /^image\/(webp|png)$/.test(b.atlasMime) ? b.atlasMime : 'image/webp';
-  const v = Date.now().toString(36), blob = await put(`mascots/${id}/atlas-${v}.${mime.split('/')[1]}`, Buffer.from(b.atlas, 'base64'), { access: 'public', contentType: mime, addRandomSuffix: false, allowOverwrite: true });   // new address per save: never stale
+  const v = Date.now().toString(36), blob = await saveFile(`mascots/${id}/atlas-${v}.${mime.split('/')[1]}`, Buffer.from(b.atlas, 'base64'), mime);   // new address per save: never stale
   return { atlasUrl: blob.url, atlasMime: mime, atlasMeta: b.atlasMeta || null, atlasFace: b.atlasFace || null, atlasV: v };
 }
 
 export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) { res.status(500).json({ error: 'Mascot storage isn’t connected yet. Create a Blob store in Vercel and connect it to this project.' }); return; }
+  if (!process.env.BLOB_READ_WRITE_TOKEN && filesStore() !== 'r2') { res.status(500).json({ error: 'Mascot storage isn’t connected yet. Create a Blob store in Vercel and connect it to this project.' }); return; }
 
   try {
     if (req.method === 'POST') {
@@ -62,7 +62,7 @@ export default async function handler(req, res) {
       const mime = /^image\/(webp|png|jpeg)$/.test(b.mime) ? b.mime : 'image/webp';
       const ext = mime.split('/')[1];
       const id = newId();
-      const img = await put(`mascots/${id}/image.${ext}`, Buffer.from(b.image, 'base64'), { access: 'public', contentType: mime, addRandomSuffix: false });
+      const img = await saveFile(`mascots/${id}/image.${ext}`, Buffer.from(b.image, 'base64'), mime);
       const meta = {
         id, mode, grid: Array.isArray(b.grid) ? b.grid.slice(0, 2).map(Number) : [3, 2], face: b.face,
         name: String(b.name || '').slice(0, 40), greeting: String(b.greeting || '').slice(0, 120), desc: String(b.desc || '').slice(0, 300),
@@ -70,6 +70,7 @@ export default async function handler(req, res) {
       };
       if (b.atlas) Object.assign(meta, await saveAtlas(id, b));
       await writeJson(`mascots/${id}/data.json`, meta);
+      await indexMascot(id);
       // remember it on the buyer's key, so "My mascots" can list it on any device
       if (who && who.key) {
         try { const rec = (await readKey(who.key)) || who.rec; rec.mascots = [{ id, name: meta.name, created: meta.created }, ...(rec.mascots || [])].slice(0, 50); await writeKey(who.key, rec); }
@@ -105,21 +106,21 @@ export default async function handler(req, res) {
         if (!b.image) { res.status(400).json({ error: 'Missing pose image.' }); return; }
         if (poses.length >= 40) { res.status(400).json({ error: 'That’s 40 poses, the most a mascot can have. Remove one first.' }); return; }
         const mime = /^image\/(webp|png)$/.test(b.mime) ? b.mime : 'image/png', pv = Date.now().toString(36);
-        const blob = await put(`mascots/${id}/poses/${name}-${pv}.${mime.split('/')[1]}`, Buffer.from(b.image, 'base64'), { access: 'public', contentType: mime, addRandomSuffix: false, allowOverwrite: true });
+        const blob = await saveFile(`mascots/${id}/poses/${name}-${pv}.${mime.split('/')[1]}`, Buffer.from(b.image, 'base64'), mime);
         let url2 = null;
         if (b.image2) { const m2 = /^image\/(webp|png)$/.test(b.mime2) ? b.mime2 : 'image/png';
-          url2 = (await put(`mascots/${id}/poses/${name}-${pv}-2.${m2.split('/')[1]}`, Buffer.from(b.image2, 'base64'), { access: 'public', contentType: m2, addRandomSuffix: false, allowOverwrite: true })).url; }
+          url2 = (await saveFile(`mascots/${id}/poses/${name}-${pv}-2.${m2.split('/')[1]}`, Buffer.from(b.image2, 'base64'), m2)).url; }
         // frames 3 and 4 of a short move
         const more = [];
         for (const [i, f] of (Array.isArray(b.more) ? b.more.slice(0, 2) : []).entries()) {
           if (!url2 || !f || !f.image) continue; const mf = /^image\/(webp|png)$/.test(f.mime) ? f.mime : 'image/png';
-          more.push({ url: (await put(`mascots/${id}/poses/${name}-${pv}-${i + 3}.${mf.split('/')[1]}`, Buffer.from(f.image, 'base64'), { access: 'public', contentType: mf, addRandomSuffix: false, allowOverwrite: true })).url, mime: mf });
+          more.push({ url: (await saveFile(`mascots/${id}/poses/${name}-${pv}-${i + 3}.${mf.split('/')[1]}`, Buffer.from(f.image, 'base64'), mf)).url, mime: mf });
         }
         // a board trick: the board is its own picture, and the trick is done in code
         const TRICKS = ['kickflip', 'ollie', 'shuvit', 'hop'];
         let prop = null; const trick = TRICKS.includes(b.trick) ? b.trick : null;
         if (trick && b.prop && b.prop.image) { const mp = /^image\/(webp|png)$/.test(b.prop.mime) ? b.prop.mime : 'image/png';
-          prop = { url: (await put(`mascots/${id}/poses/${name}-${pv}-prop.${mp.split('/')[1]}`, Buffer.from(b.prop.image, 'base64'), { access: 'public', contentType: mp, addRandomSuffix: false, allowOverwrite: true })).url, mime: mp }; }
+          prop = { url: (await saveFile(`mascots/${id}/poses/${name}-${pv}-prop.${mp.split('/')[1]}`, Buffer.from(b.prop.image, 'base64'), mp)).url, mime: mp }; }
         const nf = 1 + (url2 ? 1 : 0) + more.length, air = Array.isArray(b.air) ? b.air.slice(0, nf).map(Boolean) : [];
         poses = [...poses, { name, url: blob.url, mime, ...(url2 ? { url2, mime2: /^image\/(webp|png)$/.test(b.mime2) ? b.mime2 : 'image/png' } : {}), ...(more.length ? { more } : {}), ...(b.once && url2 ? { once: true } : {}), ...(air.some(Boolean) ? { air } : {}), ...(prop ? { prop, trick } : {}), ...(Number(b.pace) >= .5 && Number(b.pace) <= 2.5 && Number(b.pace) !== 1 ? { pace: Number(b.pace) } : {}), desc: String(b.desc || '').slice(0, 200), v: pv, created: new Date().toISOString(), ...(prevRole ? { role: prevRole } : {}) }];
       }
@@ -169,17 +170,17 @@ export default async function handler(req, res) {
         if (!p) { res.status(404).json({ error: 'No pose with that name.' }); return; }
         const fi = req.query.f === 'prop' ? 0 : (Number(req.query.f) || 1), two = fi === 2 && p.url2, extra = fi === 0 ? p.prop : fi > 2 && (p.more || [])[fi - 3];
         if ((fi > 2 || fi === 0) && !extra) { res.status(404).json({ error: 'No such frame.' }); return; }
-        const r = await fetch(`${extra ? extra.url : two ? p.url2 : p.url}?v=${p.v}`, { cache: 'no-store' });
-        if (!r.ok) { res.status(502).json({ error: 'Could not load the pose.' }); return; }
-        let bytes = Buffer.from(await r.arrayBuffer()), type = (extra ? extra.mime : two ? p.mime2 : p.mime) || 'image/png';
+        let bytes = await loadFile(extra ? extra.url : two ? p.url2 : p.url, p.v);
+        if (!bytes) { res.status(502).json({ error: 'Could not load the pose.' }); return; }
+        let type = (extra ? extra.mime : two ? p.mime2 : p.mime) || 'image/png';
         if (req.query.fmt === 'png' && type !== 'image/png') { try { const sharp = (await import('sharp')).default; bytes = await sharp(bytes).png().toBuffer(); type = 'image/png'; } catch (e) {} }
         res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.send(bytes); return;
       }
       if (req.query.img) {
         const atlas = req.query.img === 'atlas' && meta.atlasUrl;
-        const r = await fetch(atlas ? `${meta.atlasUrl}?v=${meta.atlasV || ''}` : meta.imageUrl, { cache: 'no-store' });
-        if (!r.ok) { res.status(502).json({ error: 'Could not load the painting.' }); return; }
-        let bytes = Buffer.from(await r.arrayBuffer()), type = (atlas ? meta.atlasMime : meta.mime) || 'image/webp';
+        let bytes = atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
+        if (!bytes) { res.status(502).json({ error: 'Could not load the painting.' }); return; }
+        let type = (atlas ? meta.atlasMime : meta.mime) || 'image/webp';
         // ?fmt=png converts for places that can't read WebP (like the iOS simulator)
         if (req.query.fmt === 'png' && type !== 'image/png') {
           try { const sharp = (await import('sharp')).default; bytes = await sharp(bytes).png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer(); type = 'image/png'; }

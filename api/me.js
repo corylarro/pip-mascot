@@ -1,9 +1,19 @@
 // "My mascots": what a Critterkit key holds. GET /api/me with the key in x-pip-pass.
 // With the owner passcode it lists every mascot on the site (newest first), so the owner can open any of them.
 import { list } from '@vercel/blob';
-import { whoIs, refuse, readJson } from './_keys.js';
+import { whoIs, refuse, readJson, indexMascot, indexedMascots, indexBuilt } from './_keys.js';
 
 async function allMascots() {
+  // Normally from the Redis list. The first time (list empty), build it once from Blob.
+  const fromIndex = async () => Promise.all(((await indexedMascots(60)) || []).map(async id => {
+    const d = await readJson(`mascots/${id}/data.json`).catch(() => null);
+    return { id, name: (d && d.name) || '', created: (d && d.created) || '' };
+  }));
+  if (await indexBuilt()) return fromIndex();
+  try { await buildFromBlob(); await indexBuilt(true); } catch (e) {}
+  return fromIndex();
+}
+async function buildFromBlob() {
   const ids = new Map();
   let cursor;
   do {
@@ -14,11 +24,7 @@ async function allMascots() {
     }
     cursor = r.hasMore ? r.cursor : null;
   } while (cursor);
-  const newest = [...ids.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60);
-  return Promise.all(newest.map(async ([id, t]) => {
-    const d = await readJson(`mascots/${id}/data.json`).catch(() => null);
-    return { id, name: (d && d.name) || '', created: (d && d.created) || new Date(t).toISOString() };
-  }));
+  for (const [id, t] of ids) await indexMascot(id, t);
 }
 
 export default async function handler(req, res) {

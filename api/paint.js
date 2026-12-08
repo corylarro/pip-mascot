@@ -82,6 +82,7 @@ async function counted(who, kind) {
 }
 import { moderate } from './_moderate.js';
 import { list } from '@vercel/blob';
+import { loadFile } from './_files.js';
 
 // Custom pose: the same character, painted in a new pose. The reference is the mascot's own neutral frame.
 const POSE_PROMPT = (desc, transparent) => `The image shows a cartoon mascot character. Paint this SAME character again: identical design, colours, proportions, materials, face and art style, so it is clearly the same character.
@@ -154,7 +155,7 @@ async function poseReference(id) {
   const meta = await readJson(`mascots/${id}/data.json`);
   if (!meta) return null;
   if (!meta.atlasUrl || !meta.atlasMeta) return { meta };
-  const atlas = Buffer.from(await (await fetch(`${meta.atlasUrl}?v=${meta.atlasV || ''}`)).arrayBuffer());
+  const atlas = await loadFile(meta.atlasUrl, meta.atlasV || '');
   const sharp = (await import('sharp')).default, n = meta.atlasMeta.size;
   const png = await sharp(atlas).extract({ left: 0, top: 0, width: n, height: n }).resize(1024, 1024).png().toBuffer();
   return { meta, png };
