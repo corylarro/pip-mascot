@@ -2,7 +2,7 @@
    Adds Pip with autopilot to the page you're on, plus a small card. Nothing is installed: reload and he's gone.
    Clicking the bookmark again takes him away. */
 (() => {
-  const ORIGIN = 'https://www.critterkit.com', PIP = 'xyjv3nf5en3k', ID = 'critterkit-try';
+  const ORIGIN = 'https://www.critterkit.com', PIP = 'e5vy2ewhmfk2', ID = 'critterkit-try';
   const old = document.getElementById(ID);
   if (old) { old.remove(); const m = document.getElementById(ID + '-pip'); if (m) m.remove(); return; }   // second click: take him away
 
