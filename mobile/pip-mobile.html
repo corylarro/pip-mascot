@@ -1788,6 +1788,19 @@ var paintedEngine=PipPaintedEngine();
       return el.tour(list, { done: done || undefined });
     },
     stopTour: function () { if (el && el.stopTour) el.stopTour(); },
+    // Someone took a screenshot: a camera flash, then a photo pose (if the mascot has one named "photo") and a line
+    snap: function () {
+      if (!el || !el._m) return;
+      var f = document.createElement('div');
+      f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.85;pointer-events:none;z-index:2147483647;transition:opacity .45s ease-out';
+      document.body.appendChild(f); requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '0'; }); }); setTimeout(function () { f.remove(); }, 600);
+      var lines = ['Ooh, did I make it in?', 'Get my good side!', 'Send me that one.', 'Wait, I blinked!', 'Frame that one.'];
+      var m = el._m, hasPose = (m.poses && m.poses.photo) || (m._posePending && m._posePending.photo) || (m.rig && m.rig.poses && m.rig.poses.photo);
+      setTimeout(function () {
+        if (hasPose) el.pose('photo', 2600); else el.react('love', 2400);
+        el.say(lines[Math.floor(Math.random() * lines.length)], { hold: 2400 });
+      }, 250);
+    },
     // Dashboard moments in an iOS app: Swift reports taps (kind 'click') and screens (kind 'visit'), plus where each .critterTarget is
     rule: function (kind, value, targets) { if (el && el._ruleHit) el._ruleHit(kind, value, targets); },
     play: function (steps, values) { if (el && el.play) el.play(steps || [], values || {}); },
