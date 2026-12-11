@@ -88,6 +88,8 @@ Critter.play([["do": "flip"], ["do": "say", "text": "Level {level}!"]], values: 
 
 UIKit: `Critter.start(.init(mascotID: "YOUR_MASCOT_ID"))`.
 
+Dashboard moments on iOS: moments set up on the mascot's page (tap triggers and visit triggers) run in iOS apps too. Taps on a `.critterTarget("upgrade")` view count as tapping "upgrade"; `.critterScreen("thank-you")` on a screen counts as visiting /thank-you; `Critter.tapped("Upgrade")` reports a tap from anywhere. The "words appear on the page" trigger is web only.
+
 Autopilot on iOS reacts to typing (eyes follow the caret), password fields, the keyboard, returning to the app, screenshots, the connection, and error alerts the app shows. Choose with `autopilot: .minimal`, `autopilot: [.typing, .welcome]` or `autopilot: false` (`true` still works).
 
 ## Guidance for AI coding tools
