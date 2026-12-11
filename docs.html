@@ -155,7 +155,18 @@ Critter.say(<span class="s">"Hi!"</span>)
 <span class="c">// walk people through a screen</span>
 Critter.tour([(<span class="s">"feelings"</span>, <span class="s">"Tap how you feel today."</span>),
               (<span class="s">"session"</span>, <span class="s">"Then start tonight's session."</span>)])</pre>
-        <p>On iOS the mascot sits above the keyboard while people type, covers its eyes on password fields, and says welcome back when someone returns to the app. Options for <code>Critter.Configuration</code>: <code>mascotID</code>, <code>corner</code>, <code>offset</code>, <code>size</code>, <code>greets</code>, <code>greeting</code>, <code>autopilot</code>, <code>hideable</code>, <code>sleepAfter</code>, <code>seasonal</code>.</p>
+        <h3>What it does out of the box</h3>
+        <p>With just the package and <code>.critterMascot(…)</code>, it follows typing with its eyes, covers its eyes on password fields, sits above the keyboard, says welcome back when someone returns, poses for screenshots, notices losing and getting back the connection, and reacts to error alerts your app shows. Switch any of it off with <code>autopilot:</code>, or from your dashboard.</p>
+        <h3>One line each</h3>
+<pre>Critter.moment(.firstPurchase)                  <span class="c">// built-in moments</span>
+Critter.effect(.burn, on: <span class="s">"streak"</span>)             <span class="c">// burn, shine, quake, freeze (iOS 17+)</span>
+Critter.play([[<span class="s">"do"</span>: <span class="s">"flip"</span>], [<span class="s">"do"</span>: <span class="s">"say"</span>, <span class="s">"text"</span>: <span class="s">"Level 5!"</span>]])</pre>
+        <h3>Moments from your dashboard</h3>
+        <p>Moments set up on your mascot’s page run in your app too, with no app update. Taps on a <code>.critterTarget</code> count as tapping that name, and <code>.critterScreen</code> counts as visiting that page:</p>
+<pre>Button(<span class="s">"Upgrade"</span>) { showPaywall() }.critterTarget(<span class="s">"upgrade"</span>)
+ThankYouView().critterScreen(<span class="s">"thank-you"</span>)
+Critter.tapped(<span class="s">"Upgrade"</span>)   <span class="c">// or report a tap yourself</span></pre>
+        <p>Options for <code>Critter.Configuration</code>: <code>mascotID</code>, <code>corner</code>, <code>offset</code>, <code>size</code>, <code>greets</code>, <code>greeting</code>, <code>autopilot</code>, <code>hideable</code>, <code>sleepAfter</code>, <code>seasonal</code>.</p>
       </section>
 
       <section id="placement" aria-labelledby="h-place">
@@ -335,11 +346,11 @@ pip.play([{ do: <span class="s">'pose'</span>, name: <span class="s">'skateboard
       </section>
       <section id="nocode" aria-labelledby="h-nocode">
         <h2 id="h-nocode">Moments without code</h2>
-        <p>On websites, you can set up moments on your mascot’s page at <a href="/mascots">critterkit.com/mascots</a> instead of writing code. Pick when it happens and what the mascot does:</p>
+        <p>You can set up moments on your mascot’s page at <a href="/mascots">critterkit.com/mascots</a> instead of writing code. They work on websites and in iOS apps (see <a href="#ios">iOS</a>). Pick when it happens and what the mascot does:</p>
         <ul>
           <li><strong>Someone visits a page</strong>, like <code>/thank-you</code>. Use <code>*</code> for any, like <code>/blog/*</code>.</li>
           <li><strong>Someone taps a button or link</strong> whose text contains what you type, like <code>Upgrade</code>.</li>
-          <li><strong>Some words appear on the page</strong>, like <code>Order confirmed</code>.</li>
+          <li><strong>Some words appear on the page</strong>, like <code>Order confirmed</code> (websites only).</li>
         </ul>
         <p>Then it plays a moment, says something, points at a button or link, or plays a custom moment from the studio. Each one can run once per visitor or every time. Changes reach your site within a minute. To turn them off on a page, add <code>no-rules</code> to the tag. Listen for <code>pip:rule</code> to see when one runs.</p>
       </section>

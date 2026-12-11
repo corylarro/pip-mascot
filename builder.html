@@ -851,15 +851,20 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const KEY=id=>'ck-rule:'+mid+':'+id,done=id=>{try{return localStorage.getItem(KEY(id))==='1'}catch(e){return false}},mark=id=>{try{localStorage.setItem(KEY(id),'1')}catch(e){}};
       const findByText=txt=>{const n=norm(txt);for(const el of document.querySelectorAll('button,a,[role=button],input[type=submit],input[type=button],label,h1,h2,h3')){
         if(el===this||!el.getClientRects().length)continue;const v=norm(el.innerText||el.value||el.getAttribute('aria-label'));if(v&&v.includes(n))return el}return null};
+      // In an iOS app the taps and screens come from Swift (Critter.tapped / .critterScreen), with where each .critterTarget is
+      const nativeEl=txt=>{const n=norm(txt),T=this._nativeTargets||{};const k=Object.keys(T).find(k=>norm(k)===n)||Object.keys(T).find(k=>n&&(norm(k).includes(n)||n.includes(norm(k))));if(!k)return null;const r=T[k];
+        return{scrollIntoView(){},getClientRects(){return[1]},getBoundingClientRect(){return{left:r.x,top:r.y,right:r.x+r.w,bottom:r.y+r.h,width:r.w,height:r.h,x:r.x,y:r.y}}}};
+      this._ruleHit=(kind,value,targets)=>{if(targets)this._nativeTargets=targets;const v=norm(value);if(!v)return;
+        R().filter(r=>kind==='click'?r.when.type==='click'&&v.includes(norm(r.when.value)):kind==='visit'&&r.when.type==='visit'&&pathOk(r.when.value,value)).forEach(r=>setTimeout(()=>fire(r),kind==='visit'?600:0))};
       const fire=r=>{if(!this._m||this._hiddenByUser)return;if(r.once){if(done(r.id))return;mark(r.id)}const t=r.then||{};
         this.dispatchEvent(new CustomEvent('pip:rule',{detail:{id:r.id,when:r.when,then:t}}));
         const mv=['across','left','right','center'].includes(t.move)?t.move:null;if(mv)setTimeout(()=>this.glide(mv,1500,true),t.type==='moment'?700:150);
         if(t.type==='moment')this.moment(t.name,Object.assign({},t.say?{say:t.say}:{},t.count!=null?{count:t.count}:{}));
         else if(t.type==='say')this._m.say(t.text,{hold:2800});
-        else if(t.type==='point'){const el=findByText(t.target);if(el)this.point(el,t.text||undefined);else if(t.text)this._m.say(t.text,{hold:2600})}
+        else if(t.type==='point'){const el=findByText(t.target)||nativeEl(t.target);if(el)this.point(el,t.text||undefined);else if(t.text)this._m.say(t.text,{hold:2600})}
         else if(t.type==='pose'){this.pose(t.name,mv?4200:3000);if(t.say)this._m.say(t.say,{hold:2600})}
         else if(t.type==='play')this.play(t.steps)};
-      const pathOk=pat=>{const p=(location.pathname.replace(/\/+$/,'')||'/').toLowerCase();pat=String(pat||'').trim();try{if(/^https?:/i.test(pat))pat=new URL(pat).pathname}catch(e){}
+      const pathOk=(pat,at)=>{const p=((at!=null?'/'+String(at).replace(/^\/+/,''):location.pathname).replace(/\/+$/,'')||'/').toLowerCase();pat=String(pat||'').trim();try{if(/^https?:/i.test(pat))pat=new URL(pat).pathname}catch(e){}
         pat=(pat.split(/[?#]/)[0].replace(/\/+$/,'')||'/').toLowerCase();if(pat[0]!=='/')pat='/'+pat;
         if(pat.includes('*'))return new RegExp('^'+pat.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(p);return p===pat};
       const seenText=new Set();let lastPath=null,q=0;

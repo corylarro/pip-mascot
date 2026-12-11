@@ -111,6 +111,8 @@
       return el.tour(list, { done: done || undefined });
     },
     stopTour: function () { if (el && el.stopTour) el.stopTour(); },
+    // Dashboard moments in an iOS app: Swift reports taps (kind 'click') and screens (kind 'visit'), plus where each .critterTarget is
+    rule: function (kind, value, targets) { if (el && el._ruleHit) el._ruleHit(kind, value, targets); },
     play: function (steps, values) { if (el && el.play) el.play(steps || [], values || {}); },
     moment: function (name, opts) { if (!el || !el.moment) return; opts = opts || {}; if (opts.rect) { opts.at = stand(opts.rect); delete opts.rect; } el.moment(name, opts); },
     season: function (name) { if (el) el.setAttribute('seasonal', name || 'auto'); },
