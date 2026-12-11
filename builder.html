@@ -553,7 +553,7 @@ class Mascot{
   lookAtCaret(inp){const r=inp.getBoundingClientRect(),cs=getComputedStyle(inp);if(meas)meas.font=cs.font;
     const txt=inp.type==='password'?'•'.repeat(inp.value.length):inp.value,w=meas?meas.measureText(txt).width:txt.length*8;
     this.lookAt(r.left+parseFloat(cs.paddingLeft||0)+Math.min(w,r.width-24),r.top+r.height/2)}
-  bump(){this.squash.v-=1.4}
+  bump(){const t=performance.now(),gap=t-(this._bk||0);this._bk=t;if(t-(this._bb||0)<380)return;this._bb=t;this.squash.v-=gap>700?1.2:.55}
   hop(v){if(this.jumpY>-1&&this.jumpV>=0&&!this._hopT){if(RM<1){this.jumpV=-v*Math.sqrt(RM);return}
     this.squash.v-=v*.0075;this._hopT=setTimeout(()=>{this._hopT=null;this.jumpV=-v},75)}}
   poke(){const now=performance.now();this.pokes=this.pokes.filter(p=>now-p<4000);this.pokes.push(now);this.squash.v-=4;
