@@ -47,6 +47,15 @@ async function saveAtlas(id, b) {
   return { atlasUrl: blob.url, atlasMime: mime, atlasMeta: b.atlasMeta || null, atlasFace: b.atlasFace || null, atlasV: v };
 }
 
+
+// Old paintings were saved as big PNGs (around 2 MB). Serve them as WebP instead, which looks the same with transparency
+// and is a fraction of the size. The CDN keeps the result, so this runs once per picture. ?fmt=png still gets PNG.
+async function slim(bytes, type, req) {
+  if (type !== 'image/png' || req.query.fmt === 'png' || bytes.length < 150000) return [bytes, type];
+  try { const sharp = (await import('sharp')).default; return [await sharp(bytes).webp({ quality: 86, alphaQuality: 100, effort: 4 }).toBuffer(), 'image/webp']; }
+  catch (e) { return [bytes, type]; }
+}
+
 export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
@@ -173,6 +182,7 @@ export default async function handler(req, res) {
         let bytes = await loadFile(extra ? extra.url : two ? p.url2 : p.url, p.v);
         if (!bytes) { res.status(502).json({ error: 'Could not load the pose.' }); return; }
         let type = (extra ? extra.mime : two ? p.mime2 : p.mime) || 'image/png';
+        [bytes, type] = await slim(bytes, type, req);
         if (req.query.fmt === 'png' && type !== 'image/png') { try { const sharp = (await import('sharp')).default; bytes = await sharp(bytes).png().toBuffer(); type = 'image/png'; } catch (e) {} }
         res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.send(bytes); return;
       }
@@ -181,6 +191,7 @@ export default async function handler(req, res) {
         let bytes = atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
         if (!bytes) { res.status(502).json({ error: 'Could not load the painting.' }); return; }
         let type = (atlas ? meta.atlasMime : meta.mime) || 'image/webp';
+        [bytes, type] = await slim(bytes, type, req);
         // ?fmt=png converts for places that can't read WebP (like the iOS simulator)
         if (req.query.fmt === 'png' && type !== 'image/png') {
           try { const sharp = (await import('sharp')).default; bytes = await sharp(bytes).png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer(); type = 'image/png'; }
