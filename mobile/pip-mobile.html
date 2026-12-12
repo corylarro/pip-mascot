@@ -1789,12 +1789,9 @@ var paintedEngine=PipPaintedEngine();
       return el.tour(list, { done: done || undefined });
     },
     stopTour: function () { if (el && el.stopTour) el.stopTour(); },
-    // Someone took a screenshot: a camera flash, then a photo pose (if the mascot has one named "photo") and a line
+    // Someone took a screenshot: a photo pose (if the mascot has one named "photo") and a line
     snap: function () {
       if (!el || !el._m) return;
-      var f = document.createElement('div');
-      f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.85;pointer-events:none;z-index:2147483647;transition:opacity .45s ease-out';
-      document.body.appendChild(f); requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '0'; }); }); setTimeout(function () { f.remove(); }, 600);
       // iOS only tells us after the picture is taken, so the first one always misses the pose. Make that the joke:
       // he asks for another and holds the pose, so the second screenshot catches it.
       var m = el._m, hasPose = (m.poses && m.poses.photo) || (m._posePending && m._posePending.photo) || (m.rig && m.rig.poses && m.rig.poses.photo);
