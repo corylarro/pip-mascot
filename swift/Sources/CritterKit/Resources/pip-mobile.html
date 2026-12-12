@@ -1702,6 +1702,7 @@ var paintedEngine=PipPaintedEngine();
     img.src = 'data:image/webp;base64,UklGRjoCAABXRUJQVlA4WAoAAAAwAAAABwAABwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIDwAAAAEH0MyICAAE4f/bQ0T/QwBWUDggNAAAABACAJ0BKggACAAAwBIloAJ0ugH4AfgAA8gA/vCbQ/9rP84yn8lX/8mO/kx38mO/+SgAAAA=';
   }
   var el = null, kbTop = null, lastRect = '', target = null, timer = 0;
+  var snapAt = 0;
   var busy = function () { return el && (el._touring || Date.now() - (el._goAt || 0) < 3800); };
 
   // An invisible stand-in for a native view, so the web mascot can walk to it and point at it
@@ -1794,11 +1795,22 @@ var paintedEngine=PipPaintedEngine();
       var f = document.createElement('div');
       f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.85;pointer-events:none;z-index:2147483647;transition:opacity .45s ease-out';
       document.body.appendChild(f); requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '0'; }); }); setTimeout(function () { f.remove(); }, 600);
-      var lines = ['Ooh, did I make it in?', 'Get my good side!', 'Send me that one.', 'Wait, I blinked!', 'Frame that one.'];
+      // iOS only tells us after the picture is taken, so the first one always misses the pose. Make that the joke:
+      // he asks for another and holds the pose, so the second screenshot catches it.
       var m = el._m, hasPose = (m.poses && m.poses.photo) || (m._posePending && m._posePending.photo) || (m.rig && m.rig.poses && m.rig.poses.photo);
+      var now = Date.now(), second = now - (snapAt || 0) < 6000; snapAt = second ? 0 : now;
+      var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
       setTimeout(function () {
-        if (hasPose) el.pose('photo', 2600); else el.react('love', 2400);
-        el.say(lines[Math.floor(Math.random() * lines.length)], { hold: 2400 });
+        if (second) {
+          if (hasPose) el.pose('photo', 2200); else el.react('love', 2200);
+          el.say(pick(['Perfect. Frame that one.', 'Nailed it.', 'That\'s my good side.']), { hold: 2200 });
+        } else if (hasPose) {
+          el.pose('photo', 5200);
+          el.say(pick(['Wait, I wasn\'t ready! Take another one.', 'Hold on, again! I\'m ready now.', 'I blinked! One more.']), { hold: 3000 });
+        } else {
+          el.react('love', 2400);
+          el.say(pick(['Ooh, did I make it in?', 'Get my good side!', 'Send me that one.']), { hold: 2400 });
+        }
       }, 250);
     },
     // Dashboard moments in an iOS app: Swift reports taps (kind 'click') and screens (kind 'visit'), plus where each .critterTarget is
