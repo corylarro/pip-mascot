@@ -66,9 +66,10 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 .pack-body{display:flex;flex-direction:column;gap:10px;background:var(--haze);border-radius:16px;padding:14px}
 .pack-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pack-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--white);border-radius:12px;padding:10px 12px;font-size:.95rem}
-.pack-list input[type=checkbox]{grid-row:span 2;width:18px;height:18px}
+.pack-list > li > input[type=checkbox]{width:18px;height:18px;align-self:start;margin-top:4px}
 .pack-list .pw{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.pack-list .pw input{font:inherit;padding:5px 9px;border:1.5px solid var(--line);border-radius:9px;min-width:0;width:13em;max-width:100%}
+.pack-list .pi{display:flex;flex-direction:column;gap:6px;min-width:0}.pack-list .po{font-size:.9rem;color:var(--ink-2)}.pack-list .pw select{font:inherit;padding:5px 8px;border:1.5px solid var(--line);border-radius:9px;background:var(--white)}
+.pack-list .pw input:not([type=checkbox]){font:inherit;padding:5px 9px;border:1.5px solid var(--line);border-radius:9px;min-width:0;flex:1 1 12em;max-width:100%}
 .pack-list small{color:var(--ink-2)}
 .ruleform{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .rf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -293,7 +294,7 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
             <div class="pack-body" id="packBody" hidden>
               <p class="hint" id="packDesc" style="margin:0"></p>
               <ul class="pack-list" id="packList"></ul>
-              <p class="hint" style="margin:0">Change the words to match your app's buttons, pages and messages. Untick any you don't want.</p>
+              <p class="hint" style="margin:0">Everything is a starting point. Change the buttons, pages, moments and lines to fit your app, and untick any you don't want.</p>
               <div class="row"><button class="btn" type="button" id="packAdd">Add these moments</button><button class="ghost" type="button" id="packCancel">Cancel</button></div>
             </div>
           </div>
@@ -571,16 +572,34 @@ function openPack(id) {
   pack = PACKS.find(p => p.id === id); if (!pack) return;
   document.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pack === id)));
   $('packDesc').textContent = pack.desc;
-  $('packList').innerHTML = pack.items.map((it, i) => `<li><input type="checkbox" checked data-on="${i}" aria-label="Include this moment"><span class="pw">When ${esc(WHEN_SHORT[it.when.type])} <input data-val="${i}" value="${esc(it.when.value)}" maxlength="80" aria-label="${esc(WHEN_SHORT[it.when.type])}"></span><small>${esc(thenText(it.then))} · ${it.once ? 'once per visitor' : 'every time'}</small></li>`).join('');
-  $('packBody').hidden = false; $('packAdd').textContent = 'Add these moments';
+  const momentOpts = sel => CK.MOMENTS.map(x => `<option value="${x.m}"${x.m === sel ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  const thenFields = (t, i) => t.type === 'moment'
+      ? `<span class="pw">play <select data-moment="${i}" aria-label="Moment">${momentOpts(t.name)}</select> and say <input data-say="${i}" value="${esc(t.say || '')}" maxlength="70" placeholder="(optional)" aria-label="What it says"></span>`
+    : t.type === 'point'
+      ? `<span class="pw">point at <input data-target="${i}" value="${esc(t.target)}" maxlength="80" aria-label="Button or link text"> and say <input data-say="${i}" value="${esc(t.text || '')}" maxlength="70" placeholder="(optional)" aria-label="What it says"></span>`
+      : `<span class="pw">say <input data-say="${i}" value="${esc(t.text || '')}" maxlength="70" aria-label="What it says"></span>`;
+  $('packList').innerHTML = pack.items.map((it, i) => `<li><input type="checkbox" checked data-on="${i}" aria-label="Include this moment"><div class="pi">
+      <span class="pw">When ${esc(WHEN_SHORT[it.when.type])} <input data-val="${i}" value="${esc(it.when.value)}" maxlength="80" aria-label="${esc(WHEN_SHORT[it.when.type])}"></span>
+      ${thenFields(it.then, i)}
+      <label class="pw po"><input type="checkbox" data-once="${i}"${it.once ? ' checked' : ''}> Only once per visitor</label></div></li>`).join('');
+  $('packBody').hidden = false;
+}
+// Read a pack moment back from what the person typed
+function packItem(it, i) {
+  const v = sel => { const e = document.querySelector(sel); return e ? e.value.trim() : ''; };
+  const say = v(`[data-say="${i}"]`); let then;
+  if (it.then.type === 'moment') then = { type: 'moment', name: v(`[data-moment="${i}"]`) || it.then.name, ...(say ? { say } : {}) };
+  else if (it.then.type === 'point') then = { type: 'point', target: v(`[data-target="${i}"]`) || it.then.target, text: say };
+  else { if (!say) return null; then = { type: 'say', text: say }; }
+  return { when: { type: it.when.type, value: v(`[data-val="${i}"]`) }, then, once: document.querySelector(`[data-once="${i}"]`).checked };
 }
 $('packCancel').addEventListener('click', () => { pack = null; $('packBody').hidden = true; document.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', 'false')); });
 $('packAdd').addEventListener('click', async () => {
   if (!pack) return;
   const sig = r => JSON.stringify([r.when.type, String(r.when.value).toLowerCase(), r.then]);
   const have = new Set(rules.map(sig));
-  const add = pack.items.map((it, i) => ({ ...it, when: { type: it.when.type, value: (document.querySelector(`[data-val="${i}"]`).value || '').trim() } }))
-    .filter((it, i) => document.querySelector(`[data-on="${i}"]`).checked && it.when.value && !have.has(sig(it)));
+  const add = pack.items.map((it, i) => document.querySelector(`[data-on="${i}"]`).checked ? packItem(it, i) : null)
+    .filter(it => it && it.when.value && !have.has(sig(it)));
   if (!add.length) { $('rErr').textContent = 'Those moments are already on the list.'; return; }
   if (rules.length + add.length > 30) { $('rErr').textContent = 'That would go past 30 moments. Remove a few first.'; return; }
   $('packAdd').disabled = true;
