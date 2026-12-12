@@ -58,6 +58,18 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 .rules li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--haze);border-radius:14px;padding:10px 12px;font-size:.95rem}
 .rules li small{display:block;color:var(--ink-2)}
 .rules li button{font:600 .85rem var(--body);padding:5px 11px;border-radius:999px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer}
+.packs{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.packs-h{margin:0;font-weight:700}
+.pack-row{display:flex;flex-wrap:wrap;gap:8px}
+.pack-row button{font:600 .92rem var(--body);padding:8px 14px;border-radius:999px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer}
+.pack-row button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+.pack-body{display:flex;flex-direction:column;gap:10px;background:var(--haze);border-radius:16px;padding:14px}
+.pack-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pack-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--white);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.pack-list input[type=checkbox]{grid-row:span 2;width:18px;height:18px}
+.pack-list .pw{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pack-list .pw input{font:inherit;padding:5px 9px;border:1.5px solid var(--line);border-radius:9px;min-width:0;width:13em;max-width:100%}
+.pack-list small{color:var(--ink-2)}
 .ruleform{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .rf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rf label{font-weight:700;min-width:44px}
@@ -274,7 +286,17 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 
         <section class="step" id="rules-step" aria-labelledby="s4r">
           <h2 id="s4r"><b>4</b>Moments without code</h2>
-          <p class="sub">For websites. Tell your mascot when to celebrate and it just does it, with no changes to your code. Changes reach your site within a minute.</p>
+          <p class="sub">For websites and iPhone apps. Tell your mascot when to celebrate and it just does it, with no changes to your code. Changes reach your app within a minute.</p>
+          <div class="packs" id="mpacks" hidden>
+            <p class="packs-h">Start from a pack</p>
+            <div class="pack-row" role="group" aria-label="Packs"></div>
+            <div class="pack-body" id="packBody" hidden>
+              <p class="hint" id="packDesc" style="margin:0"></p>
+              <ul class="pack-list" id="packList"></ul>
+              <p class="hint" style="margin:0">Change the words to match your app's buttons, pages and messages. Untick any you don't want.</p>
+              <div class="row"><button class="btn" type="button" id="packAdd">Add these moments</button><button class="ghost" type="button" id="packCancel">Cancel</button></div>
+            </div>
+          </div>
           <ul class="rules" id="rules"></ul>
           <form class="ruleform" id="ruleForm" hidden>
             <div class="rf"><label for="rWhen">When</label><select id="rWhen"><option value="visit">someone visits a page</option><option value="click">someone taps a button or link</option><option value="text">some words appear on the page</option></select>
@@ -506,10 +528,66 @@ let data = null;
 async function fresh() { try { const r = await fetch(`/api/mascot?id=${cur.id}&fresh=${Date.now()}`); data = r.ok ? await r.json() : null; } catch (e) { data = null; } return data; }
 let freshP = null;
 async function loadRules() {
-  rules = []; canEdit = !!key; renderRules(); $('ruleForm').hidden = !canEdit;
+  rules = []; canEdit = !!key; renderRules(); $('ruleForm').hidden = !canEdit; showPacks();
   $('rulesHint').textContent = canEdit ? '' : 'Sign in with your key to add moments here.';
   const d = await (freshP = fresh()); if (d) { rules = d.rules || []; renderRules(); reacts = Array.isArray(d.reacts) ? d.reacts : null; renderAuto(); }
 }
+// Packs: ready-made moments for common kinds of apps. Each one is just a set of normal moments the person can edit.
+const PACKS = [
+  { id: 'habit', name: 'Habit or streak app', desc: 'Cheer the daily check-in, count the streak, celebrate a finished day.', items: [
+    { when: { type: 'click', value: 'Done' }, then: { type: 'moment', name: 'goal', say: 'Nice, one more done!' }, once: false },
+    { when: { type: 'text', value: 'day streak' }, then: { type: 'say', text: 'Look at that streak. Keep it going!' }, once: true },
+    { when: { type: 'text', value: 'All done for today' }, then: { type: 'moment', name: 'level-up', say: 'All done for today!' }, once: true },
+    { when: { type: 'text', value: 'Nothing here yet' }, then: { type: 'moment', name: 'empty' }, once: true } ] },
+  { id: 'saas', name: 'SaaS onboarding', desc: 'Welcome new signups, point at the first step, cheer the first thing they make.', items: [
+    { when: { type: 'visit', value: '/welcome' }, then: { type: 'moment', name: 'welcome', say: "Welcome! Let's get you set up." }, once: true },
+    { when: { type: 'visit', value: '/dashboard' }, then: { type: 'point', target: 'Create', text: 'Start here. Make your first one.' }, once: true },
+    { when: { type: 'click', value: 'Create' }, then: { type: 'moment', name: 'milestone', say: 'Your first one. Nice!' }, once: true },
+    { when: { type: 'click', value: 'Upgrade' }, then: { type: 'moment', name: 'purchase', say: 'Great choice!' }, once: false },
+    { when: { type: 'text', value: 'No projects yet' }, then: { type: 'moment', name: 'empty' }, once: true } ] },
+  { id: 'store', name: 'Store or checkout', desc: 'React to adding to cart, cheer at checkout, celebrate the order.', items: [
+    { when: { type: 'click', value: 'Add to cart' }, then: { type: 'say', text: 'Good pick!' }, once: false },
+    { when: { type: 'visit', value: '/checkout' }, then: { type: 'point', target: 'Place order', text: 'Almost there!' }, once: true },
+    { when: { type: 'text', value: 'Order confirmed' }, then: { type: 'moment', name: 'first-purchase', say: 'Order in. Thank you!' }, once: true },
+    { when: { type: 'text', value: 'Your cart is empty' }, then: { type: 'moment', name: 'empty' }, once: true } ] },
+  { id: 'fitness', name: 'Fitness or workouts', desc: 'Hype the start, cheer the finish, celebrate personal bests.', items: [
+    { when: { type: 'click', value: 'Start workout' }, then: { type: 'say', text: "Let's go!" }, once: false },
+    { when: { type: 'click', value: 'Finish' }, then: { type: 'moment', name: 'goal', say: 'Workout done. Strong!' }, once: false },
+    { when: { type: 'text', value: 'personal best' }, then: { type: 'moment', name: 'level-up', say: 'New personal best!' }, once: false } ] },
+  { id: 'list', name: 'Newsletter or waitlist', desc: 'Nudge the signup, then thank people when they join.', items: [
+    { when: { type: 'visit', value: '/' }, then: { type: 'point', target: 'Subscribe', text: 'Get the next one in your inbox.' }, once: true },
+    { when: { type: 'visit', value: '/thank-you' }, then: { type: 'moment', name: 'welcome', say: "You're in. Thanks for joining!" }, once: true },
+    { when: { type: 'text', value: "You're subscribed" }, then: { type: 'say', text: "You're in. Thanks for joining!" }, once: true } ] },
+];
+const WHEN_SHORT = { visit: 'someone visits', click: 'someone taps', text: 'these words appear' };
+let pack = null;
+function showPacks() {
+  const box = $('mpacks'); box.hidden = !canEdit; if (!canEdit) return;
+  const row = box.querySelector('.pack-row');
+  row.innerHTML = PACKS.map(p => `<button type="button" data-pack="${p.id}" aria-pressed="false">${esc(p.name)}</button>`).join('');
+  row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openPack(b.dataset.pack)));
+}
+function openPack(id) {
+  pack = PACKS.find(p => p.id === id); if (!pack) return;
+  document.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pack === id)));
+  $('packDesc').textContent = pack.desc;
+  $('packList').innerHTML = pack.items.map((it, i) => `<li><input type="checkbox" checked data-on="${i}" aria-label="Include this moment"><span class="pw">When ${esc(WHEN_SHORT[it.when.type])} <input data-val="${i}" value="${esc(it.when.value)}" maxlength="80" aria-label="${esc(WHEN_SHORT[it.when.type])}"></span><small>${esc(thenText(it.then))} · ${it.once ? 'once per visitor' : 'every time'}</small></li>`).join('');
+  $('packBody').hidden = false; $('packAdd').textContent = 'Add these moments';
+}
+$('packCancel').addEventListener('click', () => { pack = null; $('packBody').hidden = true; document.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', 'false')); });
+$('packAdd').addEventListener('click', async () => {
+  if (!pack) return;
+  const sig = r => JSON.stringify([r.when.type, String(r.when.value).toLowerCase(), r.then]);
+  const have = new Set(rules.map(sig));
+  const add = pack.items.map((it, i) => ({ ...it, when: { type: it.when.type, value: (document.querySelector(`[data-val="${i}"]`).value || '').trim() } }))
+    .filter((it, i) => document.querySelector(`[data-on="${i}"]`).checked && it.when.value && !have.has(sig(it)));
+  if (!add.length) { $('rErr').textContent = 'Those moments are already on the list.'; return; }
+  if (rules.length + add.length > 30) { $('rErr').textContent = 'That would go past 30 moments. Remove a few first.'; return; }
+  $('packAdd').disabled = true;
+  const ok = await saveRules([...rules, ...add]);
+  $('packAdd').disabled = false;
+  if (ok) { $('packBody').hidden = true; document.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('rulesHint').textContent = `Added ${add.length} moment${add.length === 1 ? '' : 's'}. Open or switch back to your app in about 30 seconds and they're there.`; pack = null; }
+});
 async function saveRules(list) {
   $('rErr').textContent = '';
   const r = await fetch('/api/mascot?id=' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-pip-pass': key }, body: JSON.stringify({ rules: list }) });
