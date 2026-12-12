@@ -121,14 +121,14 @@
       // iOS only tells us after the picture is taken, so the first one always misses the pose. Make that the joke:
       // he asks for another and holds the pose, so the second screenshot catches it.
       var m = el._m, hasPose = (m.poses && m.poses.photo) || (m._posePending && m._posePending.photo) || (m.rig && m.rig.poses && m.rig.poses.photo);
-      var now = Date.now(), second = now - (snapAt || 0) < 6000; snapAt = second ? 0 : now;
+      var now = Date.now(), second = now - (snapAt || 0) < 45000; snapAt = second ? 0 : now;
       var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
       setTimeout(function () {
         if (second) {
           if (hasPose) el.pose('photo', 2200); else el.react('love', 2200);
           el.say(pick(['Perfect. Frame that one.', 'Nailed it.', 'That\'s my good side.']), { hold: 2200 });
         } else if (hasPose) {
-          el.pose('photo', 5200);
+          el.pose('photo', 8000);
           el.say(pick(['Wait, I wasn\'t ready! Take another one.', 'Hold on, again! I\'m ready now.', 'I blinked! One more.']), { hold: 3000 });
         } else {
           el.react('love', 2400);
