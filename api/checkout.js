@@ -87,7 +87,7 @@ export default async function handler(req, res) {
       'line_items[0][price_data][product_data][images][0]': 'https://www.critterkit.com/img/checkout-pip.png',
       success_url: p.service ? `${origin}/get?thanks={CHECKOUT_SESSION_ID}` : p.topup ? `${origin}/mascots?checkout_id={CHECKOUT_SESSION_ID}` : `${origin}/paint?checkout_id={CHECKOUT_SESSION_ID}`,
       cancel_url: p.topup ? `${origin}/mascots` : p.service ? `${origin}/get#done` : `${origin}/`,
-      allow_promotion_codes: 'true',
+      ...(plan === 'painted' ? { allow_promotion_codes: 'true' } : {}),   // tester codes only work on the $19 plan
       'metadata[plan]': plan,
       'metadata[source]': source(req),
       'payment_intent_data[metadata][plan]': plan,
