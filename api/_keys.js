@@ -78,7 +78,7 @@ const MAX_FAILS = 10, WINDOW = 60 * 60 * 1000;
 export const ipTag = req => crypto.createHash('sha256').update('critterkit:' + (String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown')).digest('hex').slice(0, 32);
 
 export async function whoIs(req) {
-  const pass = process.env.PAINT_PASSCODE, v = String(req.headers['x-pip-pass'] || '').trim();
+  const pass = (process.env.PAINT_PASSCODE || '').trim(), v = String(req.headers['x-pip-pass'] || '').trim();   // ignore stray spaces or line breaks on either side
   if (!pass) return { owner: true };          // no passcode set (preview deployments): open, like before
   if (!v) return null;                        // nothing entered yet: not a guess
   const canStore = !!process.env.BLOB_READ_WRITE_TOKEN, tag = ipTag(req), now = Date.now();
