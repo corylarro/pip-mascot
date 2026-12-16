@@ -382,6 +382,7 @@ function explain(e){const m=(e&&e.msg)||String(e);
   if(e&&e.status===402)return 'A new mascot uses 5 credits. Get more on your mascot page, then try again.';
   if(/verif/i.test(m))return 'OpenAI says your organization must be verified to use its image models. Verify it at platform.openai.com → Settings → Organization, then try again. ('+m+')';
   if(/billing|quota|credit|insufficient/i.test(m))return 'OpenAI says the account is out of credit or over its limit: '+m;
+  if(/rejected Critterkit’s OpenAI key/.test(m))return 'Painting is down right now: the painting service rejected the OpenAI key on the server. Your key is fine and no credits were used. ('+m+')';
   if(/OPENAI_API_KEY/.test(m))return 'The OpenAI key isn’t set up on Vercel yet. Add OPENAI_API_KEY in the Vercel project settings, then redeploy.';
   return 'Painting failed: '+m}
 // Optional reference photo, shrunk in the browser so uploads stay small.
