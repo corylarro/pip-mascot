@@ -43,7 +43,8 @@ Reply with ONLY this JSON (no prose). All numbers are fractions of the image wid
 const LIMBS_PROMPT = `This image is a character sheet: 12 panels in a grid of 4 columns and 3 rows, all showing the same character. Panels are numbered 1 to 12, left to right, top to bottom (panel 1 is top-left, panel 8 is the right end of the middle row).
 For panels 1, 8, 9, 10 and 11, count the character's ARMS: the upper limbs, including any arm that is raised to wave or stretched out to point. For a four-legged animal, count its FRONT legs instead (a lifted front paw still counts as one front leg). Do not count back legs or feet. Look carefully at each panel on its own; a raised arm usually means the other arm stays down, so two arms is normal.
 Also say whether the character in panel 1 is an animal with paws, and for panels 8 to 11 whether a hand with separate human-style fingers appears.
-Reply with ONLY this JSON (no prose): {"arms":{"1":2,"8":2,"9":2,"10":2,"11":2},"pawAnimal":false,"fingers":{"8":false,"9":false,"10":false,"11":false}}`;
+For a four-legged animal, ALSO count every leg in panels 1, 8, 9, 10 and 11: legs on the ground plus any lifted, waving or pointing leg. Trace each leg back to where it joins the body; a raised paw that sits beside two front legs that are both still on the ground is an extra leg. Fluffy fur can hide where legs start, so look closely. For other characters put 0.
+Reply with ONLY this JSON (no prose): {"arms":{"1":2,"8":2,"9":2,"10":2,"11":2},"legs":{"1":0,"8":0,"9":0,"10":0,"11":0},"pawAnimal":false,"fingers":{"8":false,"9":false,"10":false,"11":false}}`;
 
 import { whoIs, spend, refuse, MASCOT_COST, readJson, writeJson, storeStatus } from './_keys.js';
 import { createHash } from 'node:crypto';
@@ -491,7 +492,9 @@ export default async function handler(req, res) {
           if (v && v.arms) {
             // only drop a pose on a clear miscount (more arms than the standing pose), not on a hunch
             const base = Number(v.arms['1']) || 2, extra = {};
-            for (const p of ['8', '9', '10', '11']) extra[p] = (Number(v.arms[p]) > base) || !!(v.pawAnimal && v.fingers && v.fingers[p]);
+            const legs = v.legs || {}, legBase = Math.max(4, Number(legs['1']) || 4);
+            for (const p of ['8', '9', '10', '11']) extra[p] = (Number(v.arms[p]) > base) || !!(v.pawAnimal && v.fingers && v.fingers[p])
+              || !!(v.pawAnimal && Number(legs[p]) > legBase);   // four-legged animals: a fifth leg on a wave or point
             res.json({ extra, arms: v.arms, model }); return; } last = { status: 502, msg: 'Could not read the check.' }; continue; }
         last = r; if (!tryNext(r.status, r.msg)) break;
       }
