@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face and head framing · Critterkit</title><meta name="robots" content="noindex">
+<style>
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,sans-serif;background:#F6F1FA;color:#2A2140}
+  .app{max-width:420px;margin:0 auto;min-height:100vh;background:#fff}
+  .hero{background:linear-gradient(#E6D9FF,#F6F1FA)}
+  .hero critter-mascot{height:300px}
+  h1{font-size:26px;margin:18px 20px 4px}p{margin:0 20px 16px;color:#6B6180}
+  .row{display:flex;align-items:center;gap:12px;margin:0 20px;padding:12px 0;border-top:1px solid #EEE7F5}
+  .row critter-mascot{flex:none;width:52px;height:52px;border-radius:50%;background:#F1EAFB}
+  .row.small critter-mascot{width:32px;height:32px}
+  .row b{display:block}.row span{color:#6B6180;font-size:14px}
+  button{margin:20px;width:calc(100% - 40px);padding:14px;border:0;border-radius:14px;background:#2A2140;color:#fff;font:600 16px system-ui}
+</style></head><body>
+<div class="app">
+  <div class="hero"><critter-mascot id="face" framing="face"></critter-mascot></div>
+  <h1>Good evening</h1><p>Move your finger or mouse around. Tap the button and the face looks at it.</p>
+  <div class="row"><critter-mascot framing="head"></critter-mascot><div><b>52px avatar</b><span>framing="head"</span></div></div>
+  <div class="row small"><critter-mascot framing="head"></critter-mascot><div><b>32px avatar</b><span>framing="head"</span></div></div>
+  <button id="go">Start session</button>
+</div>
+<script>
+  const id=new URLSearchParams(location.search).get('mascot')||'e5vy2ewhmfk2';
+  document.querySelectorAll('critter-mascot').forEach(m=>m.setAttribute('mascot',id));
+</script>
+<script src="/critter.js"></script>
+<script>
+  const f=document.getElementById('face'),b=document.getElementById('go');
+  b.addEventListener('click',()=>{f.react&&f.react('love');f.say('Here we go.')});
+  setTimeout(()=>f.point&&f.point(b,'Tap here when you\'re ready.'),2500);
+</script>
+</body></html>
