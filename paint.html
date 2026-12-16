@@ -192,6 +192,7 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
       <div class="field"><label for="style">All looks</label>
         <select id="style">
           <option value="3d">3D animated film</option>
+          <option value="fluffy">Fluffy 3D creature</option>
           <option value="plush">Plush toy</option>
           <option value="clay">Clay figure</option>
           <option value="vinyl">Vinyl collectible</option>
@@ -306,6 +307,7 @@ const modeSel=$('mode');const syncHint=()=>{$('modeHint').textContent=MODES[mode
 
 const STYLE={
   '3d':'High-quality 3D animated film character render, appealing stylized proportions, soft global illumination, subtle subsurface scattering, crisp details',
+  fluffy:'Soft fluffy 3D creature render, a rounded chubby shape covered in dense, soft fur with gentle highlights, big glossy expressive eyes, warm pastel studio lighting, cozy and cuddly. Keep the outer edge of the fur neat and well defined: short tufts are fine, but no long wispy strands fading into the background',
   plush:'Photorealistic plush stuffed toy, soft fuzzy fabric texture, visible stitching, felt details, soft studio lighting',
   clay:'Handmade claymation figure, soft polymer clay texture with subtle fingerprints, warm studio lighting',
   vinyl:'Glossy vinyl designer-toy collectible figure, smooth plastic, soft reflections, studio product lighting',
@@ -325,7 +327,11 @@ ${bgLine(desc)}`}
 function sheetPrompt(desc,style){return `Character sheet for an app mascot: ${desc}.
 ${STYLE[style]||STYLE['3d']}.
 Layout: exactly twelve panels in a grid of 4 columns and 3 rows. Every panel shows the SAME character, full body, standing upright on the same spot and facing the viewer straight on, at the IDENTICAL size and position within its panel, with the same lighting. Body, clothing, hair and accessories are identical in every panel. In panels 1 to 7 and 12 the pose is IDENTICAL and only the face changes.
-Limbs: every panel has exactly the same arms, legs and paws as panel 1. A waving or pointing hand or paw is one of those same limbs lifted up, NEVER an extra limb added. For a four-legged animal, the front legs act as arms: lift one front leg off the ground to wave or point, so it is no longer touching the ground. Count them: a four-legged animal always has exactly two front legs, so when one is raised, only ONE front leg is on the ground.
+Limbs: every panel has exactly the same arms, legs and paws as panel 1. A waving or pointing hand or paw is one of those same limbs lifted up, NEVER an extra limb added. For a four-legged animal, the front legs act as arms: lift one front leg off the ground to wave, so it is no longer touching the ground (to point, it uses its head instead; see panels 10 and 11). Count them: a four-legged animal always has exactly two front legs, so when one is raised, only ONE front leg is on the ground.
+No arms: if the character has no arms (a blob, a ball, a cloud, a snake), never add any. It waves by leaning and tilting to that side with a big smile, and points by turning and leaning toward that side with its eyes looking there.
+No legs: if the character has no visible legs, never add legs. Its bottom rests on the same ground line in every panel.
+Props and loose parts: anything the character holds, wears or carries (a leash, a scarf, a bag, a tool) is the same shape and size in every panel and stays in the same place on the body; only move it if the pose itself moves that limb. Loose dangling ends hang the same way in every panel. Tails, ears and hair keep the same shape and position in every panel too.
+Size: wide or tall characters (big ears, wings, long tails) must still fit completely inside their own panel with margin on every side; make the character a little smaller if needed, but keep it the same size in all twelve panels.
 Row 1:
 Panel 1: neutral, friendly; both eyes open looking at the viewer, mouth closed in a gentle smile.
 Panel 2: blinking; eyes gently closed, calm neutral mouth.

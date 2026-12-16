@@ -156,7 +156,9 @@ class PaintRig{
     this._iv=setInterval(()=>this._tick(),250);
     this._last=performance.now();this._raf=requestAnimationFrame(this._frame.bind(this));
   }
-  _resize(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5);this.cv.width=Math.round(r.width*dpr);this.cv.height=Math.round(r.height*dpr);this.dpr=dpr;this.W=r.width;this.H=r.height}
+  _resize(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5);this.cv.width=Math.round(r.width*dpr);this.cv.height=Math.round(r.height*dpr);this.dpr=dpr;
+    // view: draw as if on a bigger virtual canvas (W css px wide) shifted by ox,oy, so a close-up stays sharp without a huge canvas
+    const V=this.view;if(V){this.W=V.W;this.H=V.W*1.624/1.8}else{this.W=r.width;this.H=r.height}}
   destroy(){this._dead=true;cancelAnimationFrame(this._raf);clearInterval(this._iv);clearTimeout(this.timer);clearTimeout(this._hopT);if(this._ro)this._ro.disconnect();this._ls.forEach(([t,ev,fn,o])=>t.removeEventListener(ev,fn,o))}
   get lean(){return this.s.lean.t}set lean(v){this.s.lean.t=v}
   /* Typing: a small hop at most ~2.5 times a second, softer while typing fast, so quick typing doesn't look jittery */
@@ -215,7 +217,15 @@ class PaintRig{
     if(n==='error'){this.shake=10;this.squash.v-=3;this.emote('sweat')}
     if(n==='surprised'){this.hop(220);this.squash.v+=2;this.emote('bang')}
     if(n==='love')this.burst('hearts');if(n==='wave')this.hop(140);if(n==='dance')this.hop(220);if(n==='sad')this.squash.v+=1.5}
-  lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;this.look=[clamp((x-(r.left+r.width/2))/(r.width*.7),-1,1),clamp((y-(r.top+r.height*.45))/(r.height*.8),-1,1)]}
+  lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;
+    // Framed close-ups (framing="face" / "head") look from the face, not the middle of a big canvas
+    const f=this.lookFromFace&&this.faceRect();if(f){const V=this.view||{ox:0,oy:0},cx=r.left+V.ox+f.x+f.w/2,cy=r.top+V.oy+f.y+f.h/2,R=Math.max(f.w,60)*2.2;this.look=[clamp((x-cx)/R,-1,1),clamp((y-cy)/R,-1,1)];return}
+    this.look=[clamp((x-(r.left+r.width/2))/(r.width*.7),-1,1),clamp((y-(r.top+r.height*.45))/(r.height*.8),-1,1)]}
+  // Where the face and the whole body sit on the canvas right now, in CSS pixels (resting pose, no hops or sways)
+  faceRect(){if(!this.base||!this.face||!this.W)return null;const W=this.W,H=this.H,B=this.base.bbox,F=this.face.box;
+    const ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h);
+    const X=v=>W/2+(v-(B.x+B.w/2))*scale,Y=v=>ground+(v-(B.y+B.h))*scale;
+    return {x:X(F.x),y:Y(F.y),w:F.w*scale,h:F.h*scale,body:{x:X(B.x),y:Y(B.y),w:B.w*scale,h:B.h*scale}}}
   hop(v){if(this.jumpY>-1&&this.jumpV>=0&&!this._hopT){if(RM<1){this.jumpV=-v*Math.sqrt(RM);return}this.squash.v-=v*.0075;this._hopT=setTimeout(()=>{this._hopT=null;this.jumpV=-v},75)}}
   poke(){if(!this.base)return;const now=performance.now();this.pokes=this.pokes.filter(p=>now-p<4000);this.pokes.push(now);this.squash.v-=5.5*RM;this.sway.v+=(this.pokes.length%2?1:-1)*1.6*RM;
     if(this.pokes.length>=5){this.pokes=[];this.react('confused',2400);this.say("Okay, okay! I'm awake!");return}
@@ -294,7 +304,7 @@ class PaintRig{
     // Wave: hold one painted waving frame and rock gently side to side (swapping two paintings looked jumpy)
     const WAVE_HZ=1.3,wp=(t*WAVE_HZ)%1,wvK=this._waveK||0,
       wr=Math.sin(wp*Math.PI*2)*2.6*RM*wvK,wb=-Math.sin(Math.PI*((t*WAVE_HZ*2)%1))*1.6*RM*wvK;
-    const ctx=this.ctx,W=this.W,H=this.H;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H);
+    const ctx=this.ctx,W=this.W,H=this.H;const V=this.view;if(V){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.cv.width,this.cv.height);ctx.setTransform(this.dpr,0,0,this.dpr,this.dpr*V.ox,this.dpr*V.oy);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}else{ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H)}
     if(this._dead)return;
     if(!this.base){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const B=this.base.bbox,ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h),footX=B.x+B.w/2,footY=B.y+B.h;

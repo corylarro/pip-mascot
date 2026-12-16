@@ -564,7 +564,9 @@ class PaintRig{
     this._iv=setInterval(()=>this._tick(),250);
     this._last=performance.now();this._raf=requestAnimationFrame(this._frame.bind(this));
   }
-  _resize(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5);this.cv.width=Math.round(r.width*dpr);this.cv.height=Math.round(r.height*dpr);this.dpr=dpr;this.W=r.width;this.H=r.height}
+  _resize(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5);this.cv.width=Math.round(r.width*dpr);this.cv.height=Math.round(r.height*dpr);this.dpr=dpr;
+    // view: draw as if on a bigger virtual canvas (W css px wide) shifted by ox,oy, so a close-up stays sharp without a huge canvas
+    const V=this.view;if(V){this.W=V.W;this.H=V.W*1.624/1.8}else{this.W=r.width;this.H=r.height}}
   destroy(){this._dead=true;cancelAnimationFrame(this._raf);clearInterval(this._iv);clearTimeout(this.timer);clearTimeout(this._hopT);if(this._ro)this._ro.disconnect();this._ls.forEach(([t,ev,fn,o])=>t.removeEventListener(ev,fn,o))}
   get lean(){return this.s.lean.t}set lean(v){this.s.lean.t=v}
   /* Typing: a small hop at most ~2.5 times a second, softer while typing fast, so quick typing doesn't look jittery */
@@ -623,7 +625,15 @@ class PaintRig{
     if(n==='error'){this.shake=10;this.squash.v-=3;this.emote('sweat')}
     if(n==='surprised'){this.hop(220);this.squash.v+=2;this.emote('bang')}
     if(n==='love')this.burst('hearts');if(n==='wave')this.hop(140);if(n==='dance')this.hop(220);if(n==='sad')this.squash.v+=1.5}
-  lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;this.look=[clamp((x-(r.left+r.width/2))/(r.width*.7),-1,1),clamp((y-(r.top+r.height*.45))/(r.height*.8),-1,1)]}
+  lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;
+    // Framed close-ups (framing="face" / "head") look from the face, not the middle of a big canvas
+    const f=this.lookFromFace&&this.faceRect();if(f){const V=this.view||{ox:0,oy:0},cx=r.left+V.ox+f.x+f.w/2,cy=r.top+V.oy+f.y+f.h/2,R=Math.max(f.w,60)*2.2;this.look=[clamp((x-cx)/R,-1,1),clamp((y-cy)/R,-1,1)];return}
+    this.look=[clamp((x-(r.left+r.width/2))/(r.width*.7),-1,1),clamp((y-(r.top+r.height*.45))/(r.height*.8),-1,1)]}
+  // Where the face and the whole body sit on the canvas right now, in CSS pixels (resting pose, no hops or sways)
+  faceRect(){if(!this.base||!this.face||!this.W)return null;const W=this.W,H=this.H,B=this.base.bbox,F=this.face.box;
+    const ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h);
+    const X=v=>W/2+(v-(B.x+B.w/2))*scale,Y=v=>ground+(v-(B.y+B.h))*scale;
+    return {x:X(F.x),y:Y(F.y),w:F.w*scale,h:F.h*scale,body:{x:X(B.x),y:Y(B.y),w:B.w*scale,h:B.h*scale}}}
   hop(v){if(this.jumpY>-1&&this.jumpV>=0&&!this._hopT){if(RM<1){this.jumpV=-v*Math.sqrt(RM);return}this.squash.v-=v*.0075;this._hopT=setTimeout(()=>{this._hopT=null;this.jumpV=-v},75)}}
   poke(){if(!this.base)return;const now=performance.now();this.pokes=this.pokes.filter(p=>now-p<4000);this.pokes.push(now);this.squash.v-=5.5*RM;this.sway.v+=(this.pokes.length%2?1:-1)*1.6*RM;
     if(this.pokes.length>=5){this.pokes=[];this.react('confused',2400);this.say("Okay, okay! I'm awake!");return}
@@ -702,7 +712,7 @@ class PaintRig{
     // Wave: hold one painted waving frame and rock gently side to side (swapping two paintings looked jumpy)
     const WAVE_HZ=1.3,wp=(t*WAVE_HZ)%1,wvK=this._waveK||0,
       wr=Math.sin(wp*Math.PI*2)*2.6*RM*wvK,wb=-Math.sin(Math.PI*((t*WAVE_HZ*2)%1))*1.6*RM*wvK;
-    const ctx=this.ctx,W=this.W,H=this.H;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H);
+    const ctx=this.ctx,W=this.W,H=this.H;const V=this.view;if(V){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.cv.width,this.cv.height);ctx.setTransform(this.dpr,0,0,this.dpr,this.dpr*V.ox,this.dpr*V.oy);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}else{ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H)}
     if(this._dead)return;
     if(!this.base){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const B=this.base.bbox,ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h),footX=B.x+B.w/2,footY=B.y+B.h;
@@ -1028,7 +1038,8 @@ var paintedEngine=PipPaintedEngine();
     connectedCallback(){
       if(this._m)return;const root=this.shadowRoot||this.attachShadow({mode:'open'});
       this._anchor=this.hasAttribute('dock')?(this.getAttribute('dock')?document.querySelector(this.getAttribute('dock')):this.parentElement):null;
-      this._float=!!this._anchor||this.hasAttribute('float')||this.hasAttribute('autopilot');
+      this._framing=/^(face|head)$/.test(this.getAttribute('framing')||'')?this.getAttribute('framing'):null;if(this._framing)this._anchor=null;
+      this._float=!this._framing&&(!!this._anchor||this.hasAttribute('float')||this.hasAttribute('autopilot'));
       const mid=this.getAttribute('mascot'),isPainted=!!(mid&&painted);this.toggleAttribute('painted',isPainted);this._ratio=isPainted?1.12:254/240;
       root.innerHTML=`<style>:host{display:inline-block;position:relative;width:var(--pip-size,${this._float?'118px':'180px'});vertical-align:bottom;-webkit-tap-highlight-color:transparent}
         svg{width:100%;height:auto;display:block;overflow:visible;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -1051,15 +1062,21 @@ var paintedEngine=PipPaintedEngine();
         :host([data-hidden]){pointer-events:none}
         :host([data-hidden]) .peek{display:grid}
         :host([data-hidden]) canvas,:host([data-hidden]) svg[role=img],:host([data-hidden]) .bubble,:host([data-hidden]) .hide{visibility:hidden}
+        :host([framing]){display:block;overflow:hidden;width:100%;height:auto;aspect-ratio:1;vertical-align:top;contain:paint}
+        :host([framing]) canvas[role=img]{position:absolute;margin:0;inset:0;width:100%;height:100%;aspect-ratio:auto;opacity:0;transition:opacity .25s}
+        :host([framing][data-framed]) canvas[role=img]{opacity:1}
+        :host([framing]) .season{display:none}
+        :host([framing]) .bubble,:host([framing]) .bubble.below{left:50%;right:auto;top:auto;bottom:10px;transform:translate(-50%,4px);max-width:min(240px,86%)}
+        :host([framing]) .bubble.show{transform:translate(-50%,0)}
         </style><canvas class="season" part="season" aria-hidden="true"></canvas><div class="bubble" part="bubble" aria-live="polite"></div>${isPainted?'<canvas role="img" aria-label="Animated mascot"></canvas>':'<svg viewBox="0 -22 240 254" role="img"></svg>'}<button class="hide" part="hide" type="button" aria-label="Hide the mascot" title="Hide"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="peek" part="peek" type="button" aria-label="Show the mascot" title="Show"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFD35A" stroke="#2A2140" stroke-width="2"/><circle cx="9" cy="10.5" r="1.5" fill="#2A2140"/><circle cx="15" cy="10.5" r="1.5" fill="#2A2140"/><path d="M8.3 14.6c1.3 1.7 6.1 1.7 7.4 0" stroke="#2A2140" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>`;
       this._season();
       let cfg=defaultConfig;try{const a=this.getAttribute('config');if(a)cfg=JSON.parse(a)}catch(e){}
       const sa=this.getAttribute('sleep-after');
       const onState=(s,why)=>this.dispatchEvent(new CustomEvent('statechange',{detail:{state:s,reason:why||null}}));
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
-      if(isPainted){const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
+      if(isPainted){if(this._framing)this.setAttribute('framing',this._framing);const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;return painted.mountMascot(rig,d)}).then(()=>{this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
       else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);
@@ -1149,7 +1166,18 @@ var paintedEngine=PipPaintedEngine();
     _pin(){if(!this._float)return;for(const p of ['position','left','top','right','bottom','margin','z-index','inset','border','padding','background','overflow','max-width','max-height']){const v=this.style.getPropertyValue(p);if(v)this.style.setProperty(p,v,'important')}
       this.style.setProperty('transition','none','important');this.style.setProperty('animation','none','important')}
     _setPos(x,y){this._pos=[x,y];if(this._float)this.style.setProperty('transform',`translate(${this._rel[0]}px,${this._rel[1]}px)`,'important');else this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
-    _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
+    // framing="face" or "head": zoom the painted canvas so the face (or the whole head) fills this element, which the page sizes
+    _frame(){const g=this._m&&this._m.rig,cv=this.shadowRoot.querySelector('canvas[role=img]');if(!g||!cv)return;g.lookFromFace=true;
+      const fit=()=>{const hw=this.clientWidth,hh=this.clientHeight;if(!hw||!hh)return;
+        g.view={W:600,ox:0,oy:0};g._resize();const f=g.faceRect();if(!f){g.view=null;g._resize();return}
+        const B=f.body,head=this._framing==='head';let bx,by,bw,bh;
+        if(head){const top=Math.max(B.y,f.y-f.h*1.1),bot=f.y+f.h*1.35,w=Math.min(B.w,Math.max(f.w*1.9,(bot-top)*.9));bx=f.x+f.w/2-w/2;bw=w;by=top-(bot-top)*.06;bh=(bot-top)*1.12}
+        else{const w=Math.min(B.w,f.w*2.1),h=f.h*2;bx=f.x+f.w/2-w/2;bw=w;by=f.y+f.h*.55-h/2;bh=h}
+        // head fits inside the frame; face zooms in further and may crop a little at the edges, but never so far it gets blurry
+        const kIn=Math.min(hw/bw,hh/bh),k=head?kIn:Math.min(Math.max(hw/bw,hh/bh),kIn*1.35);
+        g.view={W:600*k,ox:hw/2-(bx+bw/2)*k,oy:head?(hh-bh*k)/2-by*k:hh/2-(by+bh/2)*k};g._resize();this.setAttribute('data-framed','')};
+      fit();if(typeof ResizeObserver!=='undefined'&&!this._fro){this._fro=new ResizeObserver(()=>fit());this._fro.observe(this)}}
+    _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b||this._framing)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
       b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
     // entrance: falls in from above the screen and lands with a squash and a puff of dust
     // Tells the mascot's owner it's live on their site (their "My mascot" page shows "Seen on yoursite.com"). Once a day per browser; sends only the mascot id.
@@ -1223,6 +1251,9 @@ var paintedEngine=PipPaintedEngine();
           if(p<1)requestAnimationFrame(step);else{m.lean=0;if(gait)m.walkStop();this._walking=false;res()}};
         requestAnimationFrame(step)})}
     async goTo(el,{mode='point',text,state,stay}={}){if(this._hiddenByUser)return;
+      // A framed close-up stays put: it turns its eyes to the target and talks instead of walking over
+      if(this._framing&&el&&this._m){const t=this._visibleTarget(el),r=t.getBoundingClientRect(),g=this._m.rig||this._m;g.lookAt(r.left+r.width/2,r.top+r.height/2);g.focusLook=performance.now()+4000;
+        if(state)this._m.setState(state);if(text)this._m.say(text);return}
       if(!this._float||!el||!this._m)return;clearTimeout(this._homeT);this._goAt=Date.now();this._m.unpoint();
       const id=this._goAt;clearInterval(this._trkT);el=this._visibleTarget(el);
       // Let the page finish moving first (keyboard opening, popups resizing, the browser scrolling to the field), then make sure the field is really in view
