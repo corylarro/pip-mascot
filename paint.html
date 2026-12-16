@@ -209,7 +209,7 @@ details.guide ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut
         <select id="quality"><option value="low">Quick sketch (fastest)</option><option value="medium" selected>Standard</option><option value="high">Extra detail (slower)</option></select></div>
     </details>
 
-    <div class="field" id="passWrap" hidden><label for="pass">Passcode</label><input type="password" id="pass" autocomplete="off" placeholder="The PAINT_PASSCODE you set in Vercel"></div>
+    <div class="field" id="passWrap" hidden><label for="pass">Your Critterkit key</label><input type="password" id="pass" autocomplete="off" placeholder="The key from your purchase"></div>
     <div class="keybox" id="keyBox" hidden>
       <strong>Your Critterkit key</strong>
       <code id="keyText"></code>
@@ -351,7 +351,8 @@ function showCredits(n){if(n!==undefined)credits=n;const el=$('credits');if(cred
   el.hidden=false;el.innerHTML=credits>=5?`${credits} credits left · a new mascot uses 5, a custom pose uses 1`:`${credits} credit${credits===1?'':'s'} left. A new mascot uses 5. <a href="/mascots#credits">Get more credits</a>`}
 let lockMsg='';
 async function checkPass(p){try{const r=await fetch('/api/paint?check=1',{method:'POST',headers:{'Content-Type':'application/json',...(p?{'x-pip-pass':p}:{})},body:'{}'});if(r.status===429){lockMsg=((await r.json().catch(()=>({}))).error)||'Too many wrong tries. Try again later.';return false}lockMsg='';if(r.status!==401&&!r.ok){lockMsg=((await r.json().catch(()=>({}))).error)||`The server had a problem (error ${r.status}), not your key. Try again in a minute.`;return false}if(!r.ok)return false;const j=await r.json().catch(()=>({}));showCredits(j.owner?null:j.credits);$('qualWrap').hidden=!j.owner;return true}catch(e){return false}}
-function unlock(p){$('pass').value=p;try{localStorage.setItem('pip-pass',p)}catch(e){}document.body.classList.remove('locked')}
+let ckPass='';const passNow=()=>$('pass').value.trim()||ckPass||(()=>{try{return localStorage.getItem('pip-pass')||''}catch(e){return ''}})();
+function unlock(p){ckPass=p;$('pass').value=p;try{localStorage.setItem('pip-pass',p)}catch(e){}document.body.classList.remove('locked')}
 (async()=>{let sp='';try{sp=localStorage.getItem('pip-pass')||''}catch(e){}
   // Back from paying: swap the checkout for a key (the server checks with Stripe first)
   const back=new URLSearchParams(location.search).get('checkout_id');
@@ -369,7 +370,7 @@ $('gateForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('
   $('gateGo').disabled=false});
 
 try{const sp=localStorage.getItem('pip-pass');if(sp){$('pass').value=sp}}catch(e){}
-async function api(body){const pass=$('pass').value.trim();try{if(pass)localStorage.setItem('pip-pass',pass)}catch(e){}
+async function api(body){const pass=passNow();try{if(pass)localStorage.setItem('pip-pass',pass)}catch(e){}
   const r=await fetch('/api/paint',{method:'POST',headers:{'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})},body:JSON.stringify(body)});
   let j={};try{j=await r.json()}catch(e){}
   if(r.status===402)showCredits(typeof j.credits==='number'?j.credits:0);if(!r.ok)throw {status:r.status,msg:j.error||r.statusText||'Request failed'};if(typeof j.credits==='number')showCredits(j.credits);return j}
@@ -530,7 +531,7 @@ $('save').addEventListener('click',async()=>{if(!current||!(current.sheet||curre
   try{const name=$('mname').value.trim();const raw=current.mode==='sheet'?current.sheet:current.base;
     const {data:image,mime:imgMime}=await reencode(raw,current.mime);
     const atlas=current.mode==='sheet'&&prepared?await encodeAtlas(prepared.frames,prepared.face).catch(()=>({})):{};
-    const pass=$('pass').value.trim();
+    const pass=passNow();
     const H={'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})};
     // two smaller uploads: the painting first, then the prepared poses
     const r=await fetch('/api/mascot',{method:'POST',headers:H,
@@ -553,7 +554,7 @@ const prepId=new URLSearchParams(location.search).get('prepare');
 if(prepId)(async()=>{setStatus('Preparing this mascot so it loads fast everywhere…','ok');
   try{const d=await (await fetch('/api/mascot?id='+encodeURIComponent(prepId))).json();if(!d.image)throw new Error(d.error||'Mascot not found');
     const [c,r]=d.grid||[3,2],k=keyOut(await loadImg(d.image)),frames=splitSheet(k,c,r),rf=refineFace(frames,d.face,SHEET_NAMES);
-    const a=await encodeAtlas(frames,rf),pass=$('pass').value.trim();
+    const a=await encodeAtlas(frames,rf),pass=passNow();
     const res=await fetch('/api/mascot?id='+encodeURIComponent(prepId),{method:'PUT',headers:{'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})},body:JSON.stringify(a)});
     const j=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401)$('passWrap').hidden=false;throw new Error(j.error||res.statusText)}
     setStatus(`Done. ${d.name||'This mascot'} now loads fast on every site.`,'ok')}
