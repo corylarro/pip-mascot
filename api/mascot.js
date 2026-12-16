@@ -147,6 +147,15 @@ export default async function handler(req, res) {
       if (!meta) { res.status(404).json({ error: 'Mascot not found.' }); return; }
       const b = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
       if (!b.atlas) { res.status(400).json({ error: 'Missing prepared poses.' }); return; }
+      if (req.query.close) {
+        // the close-up sheet for framing="face" / "head", kept next to the main poses
+        const who = await whoIs(req);
+        if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
+        const a = await saveAtlas(id + '/close', b);
+        meta.close = { url: a.atlasUrl, mime: a.atlasMime, meta: a.atlasMeta, face: a.atlasFace, v: a.atlasV };
+        await writeJson(`mascots/${id}/data.json`, meta);
+        res.json({ id, close: true }); return;
+      }
       Object.assign(meta, await saveAtlas(id, b));
       await writeJson(`mascots/${id}/data.json`, meta);
       res.json({ id, atlas: true }); return;
@@ -187,10 +196,10 @@ export default async function handler(req, res) {
         res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.send(bytes); return;
       }
       if (req.query.img) {
-        const atlas = req.query.img === 'atlas' && meta.atlasUrl;
-        let bytes = atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
+        const close = req.query.img === 'close' && meta.close, atlas = req.query.img === 'atlas' && meta.atlasUrl;
+        let bytes = close ? await loadFile(meta.close.url, meta.close.v || '') : atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
         if (!bytes) { res.status(502).json({ error: 'Could not load the painting.' }); return; }
-        let type = (atlas ? meta.atlasMime : meta.mime) || 'image/webp';
+        let type = (close ? meta.close.mime : atlas ? meta.atlasMime : meta.mime) || 'image/webp';
         [bytes, type] = await slim(bytes, type, req);
         // ?fmt=png converts for places that can't read WebP (like the iOS simulator)
         if (req.query.fmt === 'png' && type !== 'image/png') {
@@ -211,6 +220,7 @@ export default async function handler(req, res) {
           ...(p.once ? { once: true } : {}), ...(p.air ? { air: p.air } : {}), ...(p.pace ? { pace: p.pace } : {}), ...(p.prop ? { trick: p.trick, prop: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=prop&v=${p.v}` } : {}) })),
         image: `https://${host}/api/mascot?id=${id}&img=1` };
       if (meta.atlasUrl) Object.assign(out, { atlas: `https://${host}/api/mascot?id=${id}&img=atlas&v=${meta.atlasV}`, atlasMeta: meta.atlasMeta, atlasFace: meta.atlasFace });
+      if (meta.close) out.close = { atlas: `https://${host}/api/mascot?id=${id}&img=close&v=${meta.close.v}`, atlasMeta: meta.close.meta, atlasFace: meta.close.face };
       res.json(out);
       return;
     }

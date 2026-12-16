@@ -1076,7 +1076,7 @@ var paintedEngine=PipPaintedEngine();
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){if(this._framing)this.setAttribute('framing',this._framing);const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
       else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);
@@ -1174,6 +1174,8 @@ var paintedEngine=PipPaintedEngine();
         let k,ox,oy;
         if(head){const top=Math.max(B.y,f.y-f.h*1.1),bot=f.y+f.h*1.35,w=Math.min(B.w,Math.max(f.w*1.9,(bot-top)*.9)),bw=w,by=top-(bot-top)*.06,bh=(bot-top)*1.12,bx=f.x+f.w/2-w/2;
           k=Math.min(hw/bw,hh/bh);ox=hw/2-(bx+bw/2)*k;oy=(hh-bh*k)/2-by*k}
+        else if(this._close){// close-up sheet: the bust's flat bottom sits on the bottom edge, the head fills the frame with a little air above
+          k=Math.min(hh*.92/B.h,hw*.96/B.w);ox=hw/2-(f.x+f.w/2)*k;oy=hh-(B.y+B.h)*k+1}
         else{// face: the character peeks up into the frame. The whole top of the head shows with a little air above it, the face sits big in the middle, and the body runs off the bottom edge
           const top=B.y,chin=f.y+f.h*1.3,hwid=Math.min(B.w,Math.max(f.w*1.7,(chin-top)*.95));
           k=Math.min(hh*.84/(chin-top),hw*.92/hwid);ox=hw/2-(f.x+f.w/2)*k;oy=hh*.08-top*k}

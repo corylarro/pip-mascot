@@ -154,6 +154,18 @@ ${transparent ? 'Transparent background.' : 'Plain flat light grey background, t
 const PROP_PROMPT = (prop, transparent) => `The image shows a cartoon mascot character. Paint ONLY a ${prop} that belongs to this character, in exactly the same art style, colours, materials and rendering.
 Show the ${prop} alone, seen exactly from the side, perfectly horizontal, wheels or underside at the bottom, filling about 80% of the width, centred.
 No character, no feet, no hands, no text, no shadow, no motion lines. ${transparent ? 'Transparent background.' : 'Plain flat light grey background, the same colour everywhere.'}`;
+// Close-up sheet: six head-and-shoulders panels of the same expressions as the main sheet, painted big, for headers and avatars.
+const CLOSE_PROMPT = transparent => `The image shows a mascot character. Paint a close-up expression sheet of this SAME character: identical design, colours, proportions, materials, fur or texture, face shape, eye style and art style. Do not redesign it.
+Layout: exactly six panels in a grid of 3 columns and 2 rows. Every panel is a head-and-shoulders close-up portrait of the character facing the viewer straight on, at the IDENTICAL size and position within its panel, with the same lighting.
+Framing in every panel: the whole head is fully visible, including ears, hair, horns, leaves, antennae or anything else on top, with empty space above it. The body is cut off by a straight, level horizontal line across the chest, and there is a clear empty gap between that cut and the bottom of the panel. The head fills most of the panel width without touching the panel sides. Anything the character wears around the neck or on the head is identical in every panel.
+Only the face changes between panels; the head and body never move:
+Panel 1: neutral, friendly; both eyes open looking at the viewer, mouth closed in a gentle smile.
+Panel 2: blinking; eyes gently closed, calm neutral mouth.
+Panel 3: overjoyed; big open-mouth smile, happy squinting eyes.
+Panel 4: talking; neutral eyes, mouth open as if saying "ah".
+Panel 5: worried; eyebrows raised and pinched in the middle, small frown.
+Panel 6: shocked; eyes wide open, eyebrows high, small round "O" mouth.
+Paint it sharp and detailed, since it will be shown large. No panel borders, no grid lines, no text, no labels, no numbers, no shadow. ${transparent ? 'Transparent background.' : 'Plain flat light grey background, the same colour everywhere.'}`;
 async function poseReference(id) {
   const meta = await readJson(`mascots/${id}/data.json`);
   if (!meta) return null;
@@ -225,6 +237,41 @@ export default async function handler(req, res) {
         miss = same; console.log('pose off-model', attempt, same.score, same.why);
       }
       if (miss) { res.status(422).json({ error: 'It didn’t come out looking like your mascot, so we didn’t keep it and your credit wasn’t used. Try describing the pose a different way.', offModel: true }); return; }
+      res.status((last && last.status) || 500).json({ error: (last && last.msg) || 'Painting failed.' }); return;
+    } catch (e) { res.status(500).json({ error: String((e && e.message) || e) }); return; }
+  }
+
+  if (b.step === 'closeup') {
+    if (who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: 'A close-up uses 1 credit and you’re out.', credits: 0 }); return; }
+    const id = String(b.id || '');
+    if (!/^[a-z0-9]{6,24}$/.test(id)) { res.status(400).json({ error: 'Unknown mascot.' }); return; }
+    if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
+    try {
+      const stop = await guard(who, 'pose');
+      if (stop) { res.status(429).json({ error: stop }); return; }
+      const ref = await poseReference(id);
+      if (!ref) { res.status(404).json({ error: 'Mascot not found.' }); return; }
+      if (!ref.png) { res.status(409).json({ error: 'Open this mascot on the paint page and save it again first, so its poses are prepared.' }); return; }
+      let last = null;
+      for (const model of IMAGE_MODELS()) {
+        let noTransparent = false, noHiFi = false;
+        for (const [transparent, hiFi] of [[true, true], [true, false], [false, true], [false, false]]) {
+          if ((transparent && noTransparent) || (hiFi && noHiFi)) continue;
+          const fd = new FormData();
+          fd.append('model', model); fd.append('prompt', CLOSE_PROMPT(transparent));
+          fd.append('image', new Blob([ref.png], { type: 'image/png' }), 'mascot.png');
+          fd.append('size', '1536x1024'); fd.append('quality', who.owner ? quality : 'medium'); fd.append('output_format', 'png'); fd.append('n', '1');
+          if (transparent) fd.append('background', 'transparent');
+          if (hiFi) fd.append('input_fidelity', 'high');
+          const r = await call(`${API}/images/edits`, { method: 'POST', headers: auth, body: fd });
+          if (r.ok && r.json && r.json.data && r.json.data[0]) { await counted(who, 'pose'); const credits = await spend(who, 1).catch(() => null); res.json({ image: r.json.data[0].b64_json, mime: 'image/png', model, credits }); return; }
+          last = r;
+          if (/fidelity/i.test(r.msg || '')) { noHiFi = true; continue; }
+          if (/background|transparen/i.test(r.msg || '')) { noTransparent = true; continue; }
+          if (tryNext(r.status, r.msg)) break;
+          res.status(r.status || 500).json({ error: r.msg || 'Painting failed.' }); return;
+        }
+      }
       res.status((last && last.status) || 500).json({ error: (last && last.msg) || 'Painting failed.' }); return;
     } catch (e) { res.status(500).json({ error: String((e && e.message) || e) }); return; }
   }

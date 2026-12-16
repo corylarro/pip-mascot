@@ -566,8 +566,24 @@ if(prepId)(async()=>{setStatus('Preparing this mascot so it loads fast everywher
     const j=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401)$('passWrap').hidden=false;throw new Error(j.error||res.statusText)}
     setStatus(`Done. ${d.name||'This mascot'} now loads fast on every site.`,'ok')}
   catch(e){setStatus('Couldn’t prepare it: '+(e.message||e),'err')}})();
+// Close-up for headers and avatars (framing="face" / "head"): /paint?closeup=ID paints six big head-and-shoulders expressions
+const closeId=new URLSearchParams(location.search).get('closeup');
+if(closeId)(async()=>{setStatus('Painting a close-up of your mascot. This takes about a minute…','ok');
+  try{const r=await withRetry(()=>api({step:'closeup',id:closeId}),'closeup');
+    setStatus('Cutting out the close-ups…','ok');
+    const k=keyOut(await loadImg(b64ToDataUrl(r.image,r.mime))),frames=splitSheet(k,3,2),L=frames[0].canvas.width;
+    setStatus('Finding the face…','ok');let face=null;
+    try{const fr=await api({step:'face',image:canvasB64(frames[0].canvas,'image/webp'),mime:'image/webp'});face=fr.face}catch(e){if(e.status===401)throw e}
+    const rf=refineFace(frames,faceFrom(face,L,frames[0].bbox),SHEET_NAMES);
+    $('empty').hidden=true;$('tryCard').hidden=false;rig.simple=null;rig.setBase(frames[0]);rig.setFace(rf);attachFrames(rig,frames,rf);
+    setStatus('Saving the close-up…','ok');
+    const a=await encodeAtlas(frames,rf),pass=passNow();
+    const res=await fetch('/api/mascot?close=1&id='+encodeURIComponent(closeId),{method:'PUT',headers:{'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})},body:JSON.stringify(a)});
+    const j=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401)$('passWrap').hidden=false;throw new Error(j.error||res.statusText)}
+    setStatus('Done. framing="face" and framing="head" now use the close-up. See it: /examples/framing?mascot='+closeId,'ok');rig.react('happy',1600)}
+  catch(e){setStatus(e&&e.status?explain(e):'Couldn’t make the close-up: '+((e&&e.message)||e),'err')}})();
 // restore the last painted mascot for free
-if(!prepId)(async()=>{const m=await DB.get();if(!m)return;try{
+if(!prepId&&!closeId)(async()=>{const m=await DB.get();if(!m)return;try{
   current=m;$('desc').value=m.desc&&m.desc!=='Your own art'?m.desc:'';if(m.mode)modeSel.value=m.mode;if(m.style&&[...styleSel.options].some(o=>o.value===m.style)){styleSel.value=m.style;syncLook()}syncHint();
   if(m.mode==='sheet'&&m.sheet)await loadSheet(m,false);else if(m.mode==='simple'&&m.base)await loadSimple(m,false);else return;
   showUse();DB.put(m);setStatus('Here’s your last mascot. Painting a new one replaces it here (saved ones stay on My mascots).'+droppedNote(m),'ok');$('meta').textContent=m.model?`Image model: ${m.model}`:''}catch(e){}})();
