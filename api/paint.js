@@ -13,6 +13,8 @@ async function call(url, opts) {
   const r = await fetch(url, opts);
   let json = null;
   try { json = await r.json(); } catch (e) { /* non-JSON */ }
+  // OpenAI turning down our own API key is a server problem, not the visitor's key: never pass its 401/403 through
+  if (r.status === 401 || r.status === 403) return { ok: false, status: 502, json, msg: 'The painting service rejected Critterkit’s OpenAI key. ' + ((json && json.error && json.error.message) || '') };
   return { ok: r.ok, status: r.status, json, msg: (json && json.error && json.error.message) || r.statusText };
 }
 
