@@ -1171,11 +1171,13 @@ var paintedEngine=PipPaintedEngine();
       const fit=()=>{const hw=this.clientWidth,hh=this.clientHeight;if(!hw||!hh)return;
         g.view={W:600,ox:0,oy:0};g._resize();const f=g.faceRect();if(!f){g.view=null;g._resize();return}
         const B=f.body,head=this._framing==='head';let bx,by,bw,bh;
-        if(head){const top=Math.max(B.y,f.y-f.h*1.1),bot=f.y+f.h*1.35,w=Math.min(B.w,Math.max(f.w*1.9,(bot-top)*.9));bx=f.x+f.w/2-w/2;bw=w;by=top-(bot-top)*.06;bh=(bot-top)*1.12}
-        else{const w=Math.min(B.w,f.w*2.1),h=f.h*2;bx=f.x+f.w/2-w/2;bw=w;by=f.y+f.h*.55-h/2;bh=h}
-        // head fits inside the frame; face zooms in further and may crop a little at the edges, but never so far it gets blurry
-        const kIn=Math.min(hw/bw,hh/bh),k=head?kIn:Math.min(Math.max(hw/bw,hh/bh),kIn*1.35);
-        g.view={W:600*k,ox:hw/2-(bx+bw/2)*k,oy:head?(hh-bh*k)/2-by*k:hh/2-(by+bh/2)*k};g._resize();this.setAttribute('data-framed','')};
+        let k,ox,oy;
+        if(head){const top=Math.max(B.y,f.y-f.h*1.1),bot=f.y+f.h*1.35,w=Math.min(B.w,Math.max(f.w*1.9,(bot-top)*.9)),bw=w,by=top-(bot-top)*.06,bh=(bot-top)*1.12,bx=f.x+f.w/2-w/2;
+          k=Math.min(hw/bw,hh/bh);ox=hw/2-(bx+bw/2)*k;oy=(hh-bh*k)/2-by*k}
+        else{// face: the character peeks up into the frame. The whole top of the head shows with a little air above it, the face sits big in the middle, and the body runs off the bottom edge
+          const top=B.y,chin=f.y+f.h*1.3,hwid=Math.min(B.w,Math.max(f.w*1.7,(chin-top)*.95));
+          k=Math.min(hh*.84/(chin-top),hw*.92/hwid);ox=hw/2-(f.x+f.w/2)*k;oy=hh*.08-top*k}
+        g.view={W:600*k,ox,oy};g._resize();this.setAttribute('data-framed','')};
       fit();if(typeof ResizeObserver!=='undefined'&&!this._fro){this._fro=new ResizeObserver(()=>fit());this._fro.observe(this)}}
     _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b||this._framing)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
       b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
