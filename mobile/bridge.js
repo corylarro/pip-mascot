@@ -37,8 +37,16 @@
     return target;
   }
   // Tell native where the mascot is, so only taps on the mascot reach it and the app stays usable underneath
+  // hidden by the app (Critter.hide): fades out, no hide tab, taps pass through; separate from a person hiding it
+  var appHidden = false;
+  function setAppHidden(v) {
+    appHidden = v; if (!el) return;
+    el.style.transition = 'opacity .28s ease'; el.style.opacity = v ? '0' : ''; el.style.pointerEvents = v ? 'none' : '';
+    lastRect = null; report();
+  }
   function report() {
     if (!el) return;
+    if (appHidden) { if (lastRect !== 'app-hidden') { lastRect = 'app-hidden'; post('rect', { x: 0, y: 0, w: 0, h: 0, hidden: true }); } return; }
     var r = el.getBoundingClientRect(), hidden = el.hasAttribute('data-hidden'), box;
     if (hidden) { var left = el.hasAttribute('data-left'); box = { x: left ? r.left : r.right - 52, y: r.bottom - 52, w: 52, h: 52 }; }
     else box = { x: r.left, y: r.top - 30, w: r.width, h: r.height + 30 };   // a little room above for the hide button
@@ -98,6 +106,7 @@
       el.addEventListener('pointerdown', function () { post('tap'); });
       document.body.appendChild(el);
       el._kbSpot = kbSpot;
+      if (appHidden && !framed) setAppHidden(true);
       post('log', { level: 'log', text: 'mascot created (' + (cfg.mascot ? 'painted ' + cfg.mascot : 'drawn') + '), page ' + innerWidth + 'x' + innerHeight + ', custom element ' + (customElements.get('critter-mascot') ? 'ok' : 'MISSING') });
       clearInterval(timer); if (!framed) timer = setInterval(report, 50);
       return true;
@@ -155,8 +164,8 @@
     play: function (steps, values) { if (el && el.play) el.play(steps || [], values || {}); },
     moment: function (name, opts) { if (!el || !el.moment) return; opts = opts || {}; if (opts.rect) { opts.at = stand(opts.rect); delete opts.rect; } el.moment(name, opts); },
     season: function (name) { if (el) el.setAttribute('seasonal', name || 'auto'); },
-    hide: function () { if (el && el.hideMascot) el.hideMascot(); },
-    show: function () { if (el && el.showMascot) el.showMascot(); },
+    hide: function () { setAppHidden(true); },
+    show: function () { setAppHidden(false); },
     // The on-screen keyboard's top edge in points (null when it closes). Pip sits on it.
     keyboard: function (top) {
       kbTop = (top == null || top <= 0) ? null : top;
