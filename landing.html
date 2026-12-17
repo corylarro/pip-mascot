@@ -201,7 +201,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
   .stage::before{inset:0 6% 52px}
   .stage::after{bottom:52px}
   .stage{--pip-size:200px}.spot{margin-top:22px}#pipPainted.small{--pip-size:104px}
-  .play{position:static;transform:none;margin-top:14px;flex-wrap:nowrap}
+  .play{position:static;transform:none;margin-top:14px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding:2px 4px;-webkit-overflow-scrolling:touch}.play::-webkit-scrollbar{display:none}
   .play button{padding:6px 10px;font-size:.85rem}
   .play-label{display:none}
   .mgrid,.steps,.plans{grid-template-columns:1fr}
@@ -240,7 +240,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
       <div class="spot" id="pipHome"></div>
       <critter-mascot id="pipPainted" class="loading" mascot="e5vy2ewhmfk2" dock="#pipHome" seasonal="off" greeting="Hi! I'm Pip."></critter-mascot>
       <div class="play" role="group" aria-label="Make Pip react">
-        <button data-r="wave">Wave</button><button data-r="point">Point</button><button data-r="dance">Dance</button><button data-r="error">Oops</button><button data-r="sleeping">Nap</button>
+        <button data-r="wave">Wave</button><button data-r="sign">Hold a sign</button><button data-r="success">Cheer</button><button data-r="ok">Thumbs up</button><button data-r="confused">Shrug</button><button data-r="point">Point</button><button data-r="sleeping">Nap</button>
       </div>
     </div>
     <div class="looks" role="group" aria-labelledby="looksL" hidden>
@@ -521,6 +521,9 @@ document.querySelectorAll('.play button').forEach(b => b.addEventListener('click
   const r = b.dataset.r, lines = { wave: 'Hello there!', success: 'We did it!', dance: 'Party time!', error: 'Uh oh.', love: 'I like you.', sleeping: '' };
   if (r === 'sleeping') { pip.setState('sleeping'); return; }
   if (r === 'point') { pointAtCreate(); return; }
+  if (r === 'sign') { pip.setState('idle'); const words = ['Ship it!', 'Saved!', 'Nice work!', 'Hi!']; pip.sign(words[(b._n = ((b._n || 0) + 1)) % words.length]); return; }
+  if (r === 'ok') { pip.setState('idle'); pip.thumbsUp('Looks good.'); return; }
+  if (r === 'confused') { pip.setState('idle'); pip.react('confused', 2400); say('No idea, honestly.'); return; }
   pip.setState('idle'); pip.react(r, r === 'dance' ? 3200 : 2400); if (lines[r]) say(lines[r]);
 }));
 
