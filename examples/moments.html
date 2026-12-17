@@ -27,6 +27,8 @@
   .scrim.on{display:flex}
   .modal{width:100%;max-width:340px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 30px 60px -20px rgba(30,22,60,.5)}
   .modal h3{margin:0 0 6px;font-size:20px}.modal p{margin:0 0 18px;color:var(--soft)}
+  .note-card{width:150px;height:170px;margin:4px 0 16px;padding:16px;border-radius:18px;background:#FFE9A8;transform:rotate(-2deg);display:flex;flex-direction:column;gap:6px;box-shadow:0 14px 26px -18px rgba(90,60,0,.5);position:relative}
+  .note-card span{font-size:14px;color:#6B5320}
   .note{font-size:13px;color:var(--soft);margin:6px 0 0}
 </style></head><body>
 <div class="app">
@@ -51,8 +53,9 @@
       <div class="row"><button id="bSit">Sit on this card</button><button id="bDown" class="alt">Point at the button</button></div>
       <div class="plan"><div><b>Pro plan</b><span>Everything, forever</span></div><button id="buy">Upgrade</button></div></div>
 
-    <div class="card"><h2>Hang from a modal</h2><p>Opens a dialog and dangles from its top edge.</p>
-      <div class="row"><button id="bModal">Open the dialog</button><button id="bPeek" class="alt">Peek in from the side</button></div></div>
+    <div class="card" id="peekCard"><h2>Peek from behind things</h2><p>Hides behind a card or a dialog and peeks out over the edge or around the side.</p>
+      <div class="note-card" id="tile"><b>Today’s tip</b><span>Two minutes of stretching counts.</span></div>
+      <div class="row"><button id="bPeekTop">Over the note</button><button id="bPeekSide" class="alt">Around the side</button><button id="bModal" class="alt">Behind a dialog</button></div></div>
     <p class="note">Mascot: <span id="who"></span></p>
   </div>
 </div>
@@ -76,8 +79,9 @@
   $('bDown').onclick=()=>pip.pointDown($('buy'),{text:'This one!'});
   $('buy').onclick=()=>{pip.react('success',2200);pip.say('Welcome to Pro!')};
   const close=()=>{$('scrim').classList.remove('on');pip.home()};
-  $('bModal').onclick=()=>{$('scrim').classList.add('on');setTimeout(()=>pip.hang($('modal'),{text:'Say yes!',ms:6000}),250)};
+  $('bModal').onclick=()=>{$('scrim').classList.add('on');setTimeout(()=>pip.peekFrom($('modal'),{text:'Say yes!',ms:4200}),250)};
   $('mYes').onclick=()=>{close();pip.react('success',2200)};$('mNo').onclick=close;
-  $('bPeek').onclick=()=>pip.peekIn({text:'Psst. Over here.'});
+  $('bPeekTop').onclick=()=>pip.peekFrom($('tile'),{text:'Boo.'});
+  $('bPeekSide').onclick=()=>pip.peekFrom($('tile'),{side:'right',text:'Psst.'});
 </script>
 </body></html>

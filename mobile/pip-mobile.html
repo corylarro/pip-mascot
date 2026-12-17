@@ -645,7 +645,7 @@ class PaintRig{
     if(sill)ctx.restore();
     if(popE>.001&&this.leanImg){const f=this.faceRect(),V=this.view||{ox:0,oy:0},I=this.leanImg;if(!f)return;
       let w=f.w*1.6,h=w*I.height/I.width;const room=(this.sill+w*.05)-8;if(h>room){w*=room/h;h=room}const cx=V.ox+f.x+f.w/2,lip=w*.05,bot=this.sill+lip,y=bot-h+(1-Math.min(popE,1))*h*1.05,
-        sq=1+(popE-1)*.35,sway=Math.sin(t*1.9)*2.2*Math.min(popE,1);
+        sq=1+(popE-1)*.35,sway=0;
       ctx.save();ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,bot);ctx.clip();
       ctx.translate(cx,bot);ctx.rotate(sway*Math.PI/180);ctx.scale(1/Math.max(.85,sq),Math.max(.85,sq));ctx.globalAlpha=this.fadeV;ctx.imageSmoothingQuality='high';
       ctx.drawImage(I,-w/2,y-bot,w,h);ctx.restore()}}
@@ -1459,12 +1459,24 @@ var paintedEngine=PipPaintedEngine();
       await this.walkTo(clamp(r.left+r.width/2-w/2,4,innerWidth-w-4),r.top-h*1.02,{ms:520});
       const p=()=>{const q=el.getBoundingClientRect();g.point&&g.point(q.left+q.width/2,q.top+q.height*.6)};p();const iv=setInterval(p,400);if(text)this.say(text);
       this._homeT=setTimeout(()=>{clearInterval(iv);if(this._perched===el)this.home()},ms);return ms}
-    // Slide in from the side of the screen, leaning in for a quick "psst"
-    async peekIn({side='right',text,ms=3600}={}){const g=this._m&&(this._m.rig||this._m);if(!this._float||!g||this._hiddenByUser)return 0;
-      if(!this._anchor)this._setAbs(false);clearTimeout(this._homeT);const [w,h]=this._size(),vv=this._view(),R=side!=='left';
-      const x=R?vv.r-w*.5:vv.l-w*.5,y=clamp(vv.t+(vv.b-vv.t)*.45,vv.t+8,vv.b-h-8);this._perched=null;
-      await this.walkTo(x,y,{ms:620});if(g.sideT)g.sideT.t=R?-11:11;g.lookAt&&g.lookAt(R?vv.l:vv.r,y+h*.4);if(text)this.say(text);
-      this._homeT=setTimeout(()=>{if(g.sideT)g.sideT.t=0;this.home()},ms);return ms}
+    // Peek out from behind an element: over its top edge, or around its left or right side. The element covers the mascot's hidden part.
+    async peekFrom(el,{side='top',text,ms=3400}={}){const g=this._m&&this._m.rig;el=typeof el==='string'?document.querySelector(el):el;
+      if(!this._float||!g||!el||this._hiddenByUser||this._peekEl)return 0;const cv=this.shadowRoot.querySelector('canvas[role=img]'),f=g.faceRect&&g.faceRect();if(!f||!cv)return 0;
+      if(!this._anchor)this._setAbs(false);clearTimeout(this._homeT);clearInterval(this._trkT);this._perched=null;this._peekEl=el;
+      const fade=v=>new Promise(r=>{this.style.transition='opacity .22s ease';this.style.opacity=v;setTimeout(r,230)});
+      const hr=this.getBoundingClientRect(),cr=cv.getBoundingClientRect(),oX=cr.left-hr.left,oY=cr.top-hr.top,B=f.body,bx=oX+B.x+B.w/2,r0=el.getBoundingClientRect();
+      const R=side==='right',L=side==='left',top=!R&&!L;
+      // hidden spot (fully behind) and peeking spot, as the host's top-left in viewport coordinates
+      const pos=r=>top?{hide:[r.left+r.width*.72-bx,r.top-(oY+B.y)+4],show:[r.left+r.width*.72-bx,r.top-(oY+f.y+f.h*.78)]}
+        :{hide:[(R?r.right-B.w*.62:r.left+B.w*.62)-bx,Math.min(r.bottom,innerHeight)-(oY+B.y+B.h)-6],show:[(R?r.right-B.w*.18:r.left+B.w*.18)-bx,Math.min(r.bottom,innerHeight)-(oY+B.y+B.h)-6]};
+      const clip=()=>{if(!this._peekEl)return;const q=cv.getBoundingClientRect(),r=el.getBoundingClientRect(),x=r.left-q.left,y=r.top-q.top;
+        // the element hides the mascot behind it; for a top peek, everything below the top edge within its width stays hidden too
+        const hh=top?4000:r.height;cv.style.clipPath=`path(evenodd,"M-4000 -4000H4000V4000H-4000Z M${x} ${y}h${r.width}v${hh}h${-r.width}Z")`;this._clipRaf=requestAnimationFrame(clip)};
+      await fade(0);let p=pos(r0);this._setPos(...p.hide);clip();this.style.opacity='';await new Promise(r=>setTimeout(r,60));
+      p=pos(el.getBoundingClientRect());await this.walkTo(...p.show,{ms:top?520:640,hops:false});if(g.sideT)g.sideT.t=R?12:L?-12:0;
+      g.lookAt&&g.lookAt(top?innerWidth/2:(R?innerWidth:0),top?r0.top+120:r0.top+r0.height/2);if(text)this.say(text);
+      this._homeT=setTimeout(async()=>{if(g.sideT)g.sideT.t=0;const p2=pos(el.getBoundingClientRect());await this.walkTo(...p2.hide,{ms:420,hops:false});await fade(0);
+        cancelAnimationFrame(this._clipRaf);cv.style.clipPath='';this._peekEl=null;await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms);return ms}
     // Walk people through a screen: [{target:'#plan', text:'Pick a plan'}, …]. Pip points at each, then heads home.
     async tour(steps,{done}={}){const id=this._tour=(this._tour||0)+1;this._touring=true;
       try{for(const s of steps||[]){if(id!==this._tour||!this._m||this._hiddenByUser)return;const el=typeof s.target==='string'?document.querySelector(s.target):s.target;if(!el)continue;

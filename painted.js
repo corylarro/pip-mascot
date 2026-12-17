@@ -233,7 +233,7 @@ class PaintRig{
     if(sill)ctx.restore();
     if(popE>.001&&this.leanImg){const f=this.faceRect(),V=this.view||{ox:0,oy:0},I=this.leanImg;if(!f)return;
       let w=f.w*1.6,h=w*I.height/I.width;const room=(this.sill+w*.05)-8;if(h>room){w*=room/h;h=room}const cx=V.ox+f.x+f.w/2,lip=w*.05,bot=this.sill+lip,y=bot-h+(1-Math.min(popE,1))*h*1.05,
-        sq=1+(popE-1)*.35,sway=Math.sin(t*1.9)*2.2*Math.min(popE,1);
+        sq=1+(popE-1)*.35,sway=0;
       ctx.save();ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,bot);ctx.clip();
       ctx.translate(cx,bot);ctx.rotate(sway*Math.PI/180);ctx.scale(1/Math.max(.85,sq),Math.max(.85,sq));ctx.globalAlpha=this.fadeV;ctx.imageSmoothingQuality='high';
       ctx.drawImage(I,-w/2,y-bot,w,h);ctx.restore()}}

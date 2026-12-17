@@ -245,8 +245,7 @@ pip.say(<span class="s">'Saved!'</span>, { hold: <span class="s">1500</span> })<
             <tr><td><code>sign(text, ms)</code></td><td>Holds up a sign with your text on it, like <code>pip.sign('Saved!')</code>. Short words read best. Pose pack.</td></tr>
             <tr><td><code>thumbsUp(text)</code></td><td>A thumbs up, with an optional line. Also <code>react('ok')</code>. Pose pack.</td></tr>
             <tr><td><code>sit(el, { ms, text })</code></td><td>Hops onto an element and sits on its top edge with its legs hanging over. Floating mascots. Pose pack.</td></tr>
-            <tr><td><code>hang(el, { ms, text })</code></td><td>Hangs from the top edge of an element by its hands, like a modal that just opened. Floating mascots. Pose pack.</td></tr>
-            <tr><td><code>peekIn({ side, text, ms })</code></td><td>Slides in from the side of the screen, leaning in for a quick “psst”. <code>side</code> is <code>'right'</code> or <code>'left'</code>.</td></tr>
+            <tr><td><code>peekFrom(el, { side, text, ms })</code></td><td>Hides behind an element and peeks out: over its top edge (<code>side: 'top'</code>, the default) or around its <code>'left'</code> or <code>'right'</code> side, then ducks back. Works best on cards and dialogs taller than the mascot. Floating mascots.</td></tr>
             <tr><td><code>peer()</code></td><td>Framed headers with <code>peer</code>: leans out over the edge to look down at the page. Pose pack.</td></tr>
             <tr><td><code>point(el, text)</code></td><td>Shortcut for walking over and pointing at something.</td></tr>
             <tr><td><code>react(name, ms)</code></td><td>Shows a reaction for a moment, then goes back to normal.</td></tr>
