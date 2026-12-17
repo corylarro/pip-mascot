@@ -1428,7 +1428,10 @@ var paintedEngine=PipPaintedEngine();
       this._perched=el;clearTimeout(this._homeT);
       if(Math.hypot(x-this._pos[0],y-this._pos[1])<3)return Promise.resolve();
       return this.walkTo(x,y,{ms:Math.min(520,Math.max(260,Math.hypot(x-this._pos[0],y-this._pos[1])))})}
-    home(){clearTimeout(this._homeT);clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
+    // stop any peek in progress and put everything it changed back
+    _endPeek(){if(!this._peekEl)return;cancelAnimationFrame(this._clipRaf);const g=this._m&&this._m.rig,cv=this.shadowRoot.querySelector('canvas[role=img]'),bub=this.shadowRoot.querySelector('.bubble');
+      if(cv)cv.style.clipPath='';if(bub)bub.style.marginBottom='';if(g){g.sill=0;g.leanX=null;g.leanMaxW=0;g._peer=null;if(g.sideT)g.sideT.t=0}this._peekEl=null;this.style.opacity='';this.style.transition=''}
+    home(){clearTimeout(this._homeT);this._endPeek();clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
       if(!this._anchor&&this._abs){const p=this._pos;if(p[1]>innerHeight||p[1]<-this._size()[1])this._setAbs(false)}
       const k=this._kbSpot&&this._kbSpot();
       if(k){if(this._abs)this._setAbs(false);return this.walkTo(k[0],k[1],{ms:360})}
@@ -1480,16 +1483,16 @@ var paintedEngine=PipPaintedEngine();
         const P=outline(q,top).map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');cv.style.clipPath=`path(evenodd,"M-4000 -4000H4000V4000H-4000Z ${P}Z")`;this._clipRaf=requestAnimationFrame(clip)};
       if(top&&g.leanImg&&g.peer&&RM_OK()){
         // hands on the edge: stand hidden behind it, then pop up leaning over it (the lean-out pose)
-        const edge=()=>{const q=cv.getBoundingClientRect(),r=el.getBoundingClientRect();g.sill=r.top-q.top;g.leanX=clamp(r.left+r.width/2,r.left+40,r.right-40)-q.left;g.leanMaxW=r.width*.8;this._clipRaf=requestAnimationFrame(edge)};
-        await fade(0);this._setPos(pos(r0).hide[0],r0.top+12-(oY+cr.height));edge();g.peer(ms);await new Promise(r=>setTimeout(r,260));this.style.opacity='';const bub=this.shadowRoot.querySelector('.bubble');
+        const edge=()=>{const q=cv.getBoundingClientRect(),r=el.getBoundingClientRect();g.sill=r.top-q.top;g.leanX=clamp(r.left+r.width/2,r.left+40,r.right-40)-q.left;g.leanMaxW=Math.min(r.width*.8,q.width*.94);this._clipRaf=requestAnimationFrame(edge)};
+        const lx=clamp(r0.left+r0.width/2,r0.left+40,r0.right-40);await fade(0);this._setPos(lx-(oX+cr.width/2),r0.top+12-(oY+cr.height));edge();g.peer(ms);await new Promise(r=>setTimeout(r,260));this.style.opacity='';const bub=this.shadowRoot.querySelector('.bubble');
         // lift the speech bubble above the leaning head
         if(text)setTimeout(()=>{if(bub&&g.leanBox){const hr2=this.getBoundingClientRect(),leanTop=cv.getBoundingClientRect().top+g.leanBox.top;bub.style.marginBottom=Math.max(0,(hr2.top+hr2.height*.04)-(leanTop-8))+'px'}this.say(text)},520);
-        this._homeT=setTimeout(async()=>{await fade(0);if(bub)bub.style.marginBottom='';cancelAnimationFrame(this._clipRaf);g.sill=0;g.leanX=null;g.leanMaxW=0;this._peekEl=null;await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms+1100);return ms}
+        this._homeT=setTimeout(async()=>{await fade(0);this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms+1100);return ms}
       await fade(0);let p=pos(r0);this._setPos(...p.hide);clip();this.style.opacity='';await new Promise(r=>setTimeout(r,60));
       p=pos(el.getBoundingClientRect());await this.walkTo(...p.show,{ms:top?520:640,hops:false});if(g.sideT)g.sideT.t=R?12:L?-12:0;
       g.lookAt&&g.lookAt(top?innerWidth/2:(R?innerWidth:0),top?r0.top+120:r0.top+r0.height/2);if(text)this.say(text);
       this._homeT=setTimeout(async()=>{if(g.sideT)g.sideT.t=0;const p2=pos(el.getBoundingClientRect());await this.walkTo(...p2.hide,{ms:420,hops:false});await fade(0);
-        cancelAnimationFrame(this._clipRaf);cv.style.clipPath='';this._peekEl=null;await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms);return ms}
+        this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms);return ms}
     // Walk people through a screen: [{target:'#plan', text:'Pick a plan'}, …]. Pip points at each, then heads home.
     async tour(steps,{done}={}){const id=this._tour=(this._tour||0)+1;this._touring=true;
       try{for(const s of steps||[]){if(id!==this._tour||!this._m||this._hiddenByUser)return;const el=typeof s.target==='string'?document.querySelector(s.target):s.target;if(!el)continue;
