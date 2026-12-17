@@ -33,6 +33,7 @@
     if (!target) { target = document.createElement('div'); target.setAttribute('aria-hidden', 'true');
       target.style.cssText = 'position:fixed;pointer-events:none;visibility:hidden;margin:0'; document.body.appendChild(target); }
     target.style.left = r.x + 'px'; target.style.top = r.y + 'px'; target.style.width = Math.max(1, r.w) + 'px'; target.style.height = Math.max(1, r.h) + 'px';
+    target.style.borderRadius = (r.radius || 0) + 'px';
     return target;
   }
   // Tell native where the mascot is, so only taps on the mascot reach it and the app stays usable underneath
@@ -102,6 +103,12 @@
     typing: function (x, y) { if (!el || !el._m) return; if (x != null) el.lookAt(x, y); if (el._m.bump) el._m.bump(); },
     goTo: function (r, opts) { if (el && el.goTo) return el.goTo(stand(r), opts || {}); },
     home: function () { if (el && el.home) el.home(); },
+    // pose pack moments
+    sign: function (t, ms) { if (el && el.sign) el.sign(t, ms || 3400); },
+    thumbsUp: function (t) { if (el && el.thumbsUp) el.thumbsUp(t || ''); },
+    sit: function (r, opts) { if (el && el.sit) el.sit(stand(r), opts || {}); },
+    pointDown: function (r, opts) { if (el && el.pointDown) el.pointDown(stand(r), opts || {}); },
+    peekFrom: function (r, opts) { if (el && el.peekFrom) el.peekFrom(stand(r), opts || {}); },
     tour: function (steps, done) {
       if (!el || !el.tour) return;
       var list = (steps || []).map(function (s) {
