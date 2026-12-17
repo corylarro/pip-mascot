@@ -70,8 +70,12 @@
         setTimeout(function () { old.remove(); }, 300);
       } else if (el) el.remove();
       el = document.createElement('critter-mascot');
-      var framed = cfg.framing === 'face' || cfg.framing === 'head';
-      if (framed) {
+      var framed = cfg.framing === 'face' || cfg.framing === 'head' || cfg.framing === 'body';
+      if (cfg.framing === 'body') {
+        // the whole mascot standing in a native layout (CritterFace(framing: .body)): sized to fit, centered, feet near the bottom
+        var H = cfg.height || innerHeight, size = Math.round(Math.min(innerWidth * 0.62, H * 0.86 / 1.12));
+        el.style.cssText = 'display:block;margin:' + Math.max(0, Math.round(H - size * 1.12 - H * 0.04)) + 'px auto 0;--pip-size:' + size + 'px';
+      } else if (framed) {
         // inside a native layout (CritterFace): fills the view, no floating, no hit-testing reports
         el.setAttribute('framing', cfg.framing); if (cfg.peer) el.setAttribute('peer', '');
         el.style.cssText = 'display:block;width:100vw;height:' + (cfg.height ? cfg.height + 'px' : '100vh');
