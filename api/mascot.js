@@ -146,6 +146,17 @@ export default async function handler(req, res) {
       const meta = await findData(id);
       if (!meta) { res.status(404).json({ error: 'Mascot not found.' }); return; }
       const b = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
+      if (req.query.lean) {
+        // the lean-out pose for framed headers (peer attribute)
+        const who = await whoIs(req);
+        if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
+        if (!b.image) { res.status(400).json({ error: 'Missing image.' }); return; }
+        const mime = /^image\/(webp|png)$/.test(b.mime) ? b.mime : 'image/png', v = Date.now().toString(36);
+        const f = await saveFile(`mascots/${id}/lean-${v}.${mime.split('/')[1]}`, Buffer.from(b.image, 'base64'), mime);
+        meta.lean = { url: f.url, mime, v };
+        await writeJson(`mascots/${id}/data.json`, meta);
+        res.json({ id, lean: true }); return;
+      }
       if (!b.atlas) { res.status(400).json({ error: 'Missing prepared poses.' }); return; }
       if (req.query.close) {
         // the close-up sheet for framing="face" / "head", kept next to the main poses
@@ -196,10 +207,10 @@ export default async function handler(req, res) {
         res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.send(bytes); return;
       }
       if (req.query.img) {
-        const close = req.query.img === 'close' && meta.close, atlas = req.query.img === 'atlas' && meta.atlasUrl;
-        let bytes = close ? await loadFile(meta.close.url, meta.close.v || '') : atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
+        const close = req.query.img === 'close' && meta.close, lean = req.query.img === 'lean' && meta.lean, atlas = req.query.img === 'atlas' && meta.atlasUrl;
+        let bytes = lean ? await loadFile(meta.lean.url, meta.lean.v || '') : close ? await loadFile(meta.close.url, meta.close.v || '') : atlas ? await loadFile(meta.atlasUrl, meta.atlasV || '') : await loadFile(meta.imageUrl);
         if (!bytes) { res.status(502).json({ error: 'Could not load the painting.' }); return; }
-        let type = (close ? meta.close.mime : atlas ? meta.atlasMime : meta.mime) || 'image/webp';
+        let type = (lean ? meta.lean.mime : close ? meta.close.mime : atlas ? meta.atlasMime : meta.mime) || 'image/webp';
         [bytes, type] = await slim(bytes, type, req);
         // ?fmt=png converts for places that can't read WebP (like the iOS simulator)
         if (req.query.fmt === 'png' && type !== 'image/png') {
@@ -220,6 +231,7 @@ export default async function handler(req, res) {
           ...(p.once ? { once: true } : {}), ...(p.air ? { air: p.air } : {}), ...(p.pace ? { pace: p.pace } : {}), ...(p.prop ? { trick: p.trick, prop: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=prop&v=${p.v}` } : {}) })),
         image: `https://${host}/api/mascot?id=${id}&img=1` };
       if (meta.atlasUrl) Object.assign(out, { atlas: `https://${host}/api/mascot?id=${id}&img=atlas&v=${meta.atlasV}`, atlasMeta: meta.atlasMeta, atlasFace: meta.atlasFace });
+      if (meta.lean) out.lean = `https://${host}/api/mascot?id=${id}&img=lean&v=${meta.lean.v}`;
       if (meta.close) out.close = { atlas: `https://${host}/api/mascot?id=${id}&img=close&v=${meta.close.v}`, atlasMeta: meta.close.meta, atlasFace: meta.close.face };
       res.json(out);
       return;

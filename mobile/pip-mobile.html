@@ -557,7 +557,7 @@ class PaintRig{
       lookX:new Spring(0,120,16),lookY:new Spring(0,120,16),tilt:new Spring(0,90,12),lean:new Spring(0,90,12),zzz:new Spring(0),q:new Spring(0)};
     for(const [k,v0] of Object.entries(FBASE))this.s['f_'+k]=new Spring(v0,170,20);
     this.squash=new Spring(1,320,13);this.sink=new Spring(0,150,17);this.slump=new Spring(0,120,14);this.groove=new Spring(0,90,12);this.state='idle';this.look=[0,0];this.timer=null;this.cover=false;
-    this.bendX=new Spring(0,70,6.5);this.peerS=new Spring(0,34,8.5);this.sill=0;this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
+    this.bendX=new Spring(0,70,6.5);this.sill=0;this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
     this.jumpY=0;this.jumpV=0;this.shake=0;this.t=0;this.nextBlink=1.2;this.blinkStart=-1;this.parts=[];this.pokes=[];this.lastAct=performance.now();this.lastPointer=0;this.nextGlance=0;
     const on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);this._ls.push([t,ev,fn,o])};
     this._resize();on(window,'resize',()=>this._resize());
@@ -629,19 +629,24 @@ class PaintRig{
     if(n==='error'){this.shake=10;this.squash.v-=3;this.emote('sweat')}
     if(n==='surprised'){this.hop(220);this.squash.v+=2;this.emote('bang')}
     if(n==='love')this.burst('hearts');if(n==='wave')this.hop(140);if(n==='dance')this.hop(220);if(n==='sad')this.squash.v+=1.5}
-  // Lean out of the window: the head comes forward and down past the bottom edge of the frame, eyes down, then back inside
-  peer(ms=2600){if(!this.base||!this.face||RM<1)return;clearTimeout(this._peerT);this.peerS.t=1;this.look=[0,.95];this.focusLook=performance.now()+ms+600;this._act&&this._act();
-    this._peerT=setTimeout(()=>{this.peerS.t=0;this.look=[0,0]},ms)}
-  _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,oc=this._oc,pe=this.peerS.step(dt);
-    if(this.sill&&this.face){const F=this.face.box,cx=F.x+F.w/2,cy=F.y+F.h/2,k=1+.14*pe,r=(Math.sin(t*1.7)*1.5+3)*pe*Math.PI/180;
-      M=M.translate(cx,cy+F.h*1.05*pe).rotate(r*180/Math.PI).scale(k).translate(-cx,-cy)}
-    const sill=this.sill?this.sill*this.dpr:0,neck=this.face?this.face.box.y+this.face.box.h*1.06:0;
+  // Lean out of the window (framed headers with the peer attribute): ducks below the edge, pops back up as the painted
+  // lean-out pose with its hands on the edge, looks down at the page for a moment, then goes back to normal
+  peer(ms=2600){if(!this.leanImg||!this.sill||RM<1||this._peer)return;this._peer={t0:performance.now(),ms};this._act&&this._act()}
+  _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,now=performance.now(),P=this._peer;let sinkE=0,popE=0;
+    if(P){const e=now-P.t0,D=P.ms+620,o=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3),spr=x=>x<=0?0:1-Math.exp(-5.5*x)*Math.cos(8.5*x);
+      sinkE=e<240?o(e/240):e<D+240?1:1-o((e-D-240)/380);popE=e<240?0:e<D?spr((e-240)/520):1-o((e-D)/240);
+      if(e>D+640)this._peer=null}
+    if(sinkE>0)M=M.translate(0,B.h*.95*sinkE);
+    const sill=this.sill?this.sill*this.dpr:0;
     if(sill){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,sill);ctx.clip()}
-    this._blitStrips(M,L,B,dt,t,v,1e9);
-    if(sill){ctx.restore();if(pe>.02){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,sill,this.cv.width,this.cv.height-sill);ctx.clip();const fe=this.face.box.h*.22;this._blitStrips(M,L,B,0,t,v,neck+fe);
-      // soften where the neck goes behind the sill: erase the mascot's own pixels below the chin with a gradient
-      ctx.setTransform(M);ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;const g=ctx.createLinearGradient(0,neck,0,neck+fe);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');
-      ctx.fillStyle=g;ctx.fillRect(-L,neck,L*3,L*2);ctx.globalCompositeOperation='source-over';ctx.restore()}}}
+    if(sinkE<.999)this._blitStrips(M,L,B,dt,t,v,1e9);else{this.bendX.step(dt);this.jig.step(dt)}
+    if(sill)ctx.restore();
+    if(popE>.001&&this.leanImg){const f=this.faceRect(),V=this.view||{ox:0,oy:0},I=this.leanImg;if(!f)return;
+      let w=f.w*1.6,h=w*I.height/I.width;const room=(this.sill+w*.05)-8;if(h>room){w*=room/h;h=room}const cx=V.ox+f.x+f.w/2,lip=w*.05,bot=this.sill+lip,y=bot-h+(1-Math.min(popE,1))*h*1.05,
+        sq=1+(popE-1)*.35,sway=Math.sin(t*1.9)*2.2*Math.min(popE,1);
+      ctx.save();ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,bot);ctx.clip();
+      ctx.translate(cx,bot);ctx.rotate(sway*Math.PI/180);ctx.scale(1/Math.max(.85,sq),Math.max(.85,sq));ctx.globalAlpha=this.fadeV;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(I,-w/2,y-bot,w,h);ctx.restore()}}
   _blitStrips(M,L,B,dt,t,v,maxY){const ctx=this.ctx,oc=this._oc;ctx.setTransform(M);ctx.globalAlpha=this.fadeV;
     const walking=!!this.walkDir,idle=this.state==='idle'&&!walking;
     // the top trails behind a walk, follows the eyes a little, and drifts when idle
@@ -1113,7 +1118,8 @@ var paintedEngine=PipPaintedEngine();
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){if(this._framing)this.setAttribute('framing',this._framing);const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(this._framing&&this.hasAttribute('peer')&&d.lean){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{rig.leanImg=im};im.src=d.lean}
+          if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
       else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
       const st=this.getAttribute('state');if(st)m.setState(st);

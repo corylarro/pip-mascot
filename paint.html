@@ -582,8 +582,21 @@ if(closeId)(async()=>{setStatus('Painting a close-up of your mascot. This takes 
     const j=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401)$('passWrap').hidden=false;throw new Error(j.error||res.statusText)}
     setStatus('Done. framing="face" and framing="head" now use the close-up. See it: /examples/framing?mascot='+closeId,'ok');rig.react('happy',1600)}
   catch(e){setStatus(e&&e.status?explain(e):'Couldn’t make the close-up: '+((e&&e.message)||e),'err')}})();
+// Lean-out pose for framed headers (peer attribute): /paint?lean=ID paints the mascot with its hands on a ledge, leaning over
+const leanId=new URLSearchParams(location.search).get('lean');
+if(leanId)(async()=>{setStatus('Painting your mascot leaning out of its window. This takes about a minute…','ok');
+  try{const r=await withRetry(()=>api({step:'lean',id:leanId}),'lean');
+    const k=keyOut(await loadImg(b64ToDataUrl(r.image,r.mime))),b=k.bbox,c=canvasOf(Math.round(b.w),Math.round(b.h));c.getContext('2d').drawImage(k.canvas,b.x,b.y,b.w,b.h,0,0,c.width,c.height);
+    $('empty').hidden=true;
+    const pass=passNow(),url=c.toDataURL('image/webp',.9),webp=url.startsWith('data:image/webp'),data=(webp?url:c.toDataURL('image/png')).split(',')[1];
+    setStatus('Saving the lean-out pose…','ok');
+    const res=await fetch('/api/mascot?lean=1&id='+encodeURIComponent(leanId),{method:'PUT',headers:{'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})},body:JSON.stringify({image:data,mime:webp?'image/webp':'image/png'})});
+    const j=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401)$('passWrap').hidden=false;throw new Error(j.error||res.statusText)}
+    const im=document.createElement('img');im.src=url;im.alt='The lean-out pose';im.style.cssText='display:block;max-width:260px;margin:16px auto;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:12px';$('status').after(im);
+    setStatus('Done. Framed mascots with the peer attribute now lean out with this pose. See it: /layouts?embed=t-hello&mascot='+leanId,'ok')}
+  catch(e){setStatus(e&&e.status?explain(e):'Couldn’t make the lean-out pose: '+((e&&e.message)||e),'err')}})();
 // restore the last painted mascot for free
-if(!prepId&&!closeId)(async()=>{const m=await DB.get();if(!m)return;try{
+if(!prepId&&!closeId&&!leanId)(async()=>{const m=await DB.get();if(!m)return;try{
   current=m;$('desc').value=m.desc&&m.desc!=='Your own art'?m.desc:'';if(m.mode)modeSel.value=m.mode;if(m.style&&[...styleSel.options].some(o=>o.value===m.style)){styleSel.value=m.style;syncLook()}syncHint();
   if(m.mode==='sheet'&&m.sheet)await loadSheet(m,false);else if(m.mode==='simple'&&m.base)await loadSimple(m,false);else return;
   showUse();DB.put(m);setStatus('Here’s your last mascot. Painting a new one replaces it here (saved ones stay on My mascots).'+droppedNote(m),'ok');$('meta').textContent=m.model?`Image model: ${m.model}`:''}catch(e){}})();

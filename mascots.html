@@ -285,9 +285,9 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
           <p class="err" id="poseErr" aria-live="polite"></p>
         </section>
         <section class="step" id="close-step" aria-labelledby="sc">
-          <h2 id="sc">Close-up for headers and avatars <span class="tag">1 credit</span></h2>
-          <p class="sub">Paints six big head-and-shoulders expressions, so <code>framing="face"</code> fills a header and <code>framing="head"</code> makes a sharp avatar. Eyes and expressions still animate.</p>
-          <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><a class="btn" id="closeGo" href="/paint">Paint a close-up</a><a class="ghost" id="closeSee" href="/examples/framing" target="_blank" rel="noopener">See it in a header</a></p>
+          <h2 id="sc">Close-ups for headers and avatars <span class="tag">1 credit each</span></h2>
+          <p class="sub">Paints six big head-and-shoulders expressions, so <code>framing="face"</code> fills a header and <code>framing="head"</code> makes a sharp avatar. Eyes and expressions still animate. The lean-out pose lets a header mascot put its hands on the edge and lean over to look down at the page (add <code>peer</code> to the tag).</p>
+          <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><a class="btn" id="closeGo" href="/paint">Paint a close-up</a><a class="btn" id="leanGo" href="/paint">Paint a lean-out pose</a><a class="ghost" id="closeSee" href="/examples/framing" target="_blank" rel="noopener">See it in a header</a></p>
           <p class="hint" id="closeNote"></p>
         </section>
 
@@ -667,7 +667,7 @@ const ROLE_TXT = Object.fromEntries(ROLE_OPTS.filter(o => o[0]).map(([v, t]) => 
 const poseCode = n => plat === 'ios' ? `["do": "pose", "name": "${n}"]` : `{ do: 'pose', name: '${n}' }`;
 async function loadPoses() {
   const d = await freshP; const list = (d && d.poses) || [];
-  { const go = $('closeGo'), see = $('closeSee'), has = !!(d && d.close); go.hidden = !canEdit; go.href = '/paint?closeup=' + encodeURIComponent(cur.id); go.textContent = has ? 'Paint the close-up again' : 'Paint a close-up';
+  { const go = $('closeGo'), see = $('closeSee'), has = !!(d && d.close); go.hidden = !canEdit; go.href = '/paint?closeup=' + encodeURIComponent(cur.id); const lg = $('leanGo'); lg.hidden = !canEdit; lg.href = '/paint?lean=' + encodeURIComponent(cur.id); lg.textContent = d && d.lean ? 'Paint the lean-out again' : 'Paint a lean-out pose'; go.textContent = has ? 'Paint the close-up again' : 'Paint a close-up';
     see.href = '/examples/framing?mascot=' + encodeURIComponent(cur.id); $('closeNote').textContent = has ? 'This mascot has a close-up.' : 'Without a close-up, framing zooms into the full-body painting, which looks softer.'; }
   $('poseForm').hidden = !canEdit; $('posePrev').hidden = true; $('poseErr').textContent = '';
   if (!canEdit) $('poseErr').textContent = '';

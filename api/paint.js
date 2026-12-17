@@ -166,6 +166,11 @@ Panel 4: talking; neutral eyes, mouth open as if saying "ah".
 Panel 5: worried; eyebrows raised and pinched in the middle, small frown.
 Panel 6: shocked; eyes wide open, eyebrows high, small round "O" mouth.
 Paint it sharp and detailed, since it will be shown large. No panel borders, no grid lines, no text, no labels, no numbers, no shadow. ${transparent ? 'Transparent background.' : 'Plain flat light grey background, the same colour everywhere.'}`;
+// Lean-out pose for framed headers: hands on a ledge, leaning over it to look down
+const LEAN_PROMPT = transparent => `The image shows a mascot character. Paint this SAME character again: identical design, colours, proportions, materials, fur or texture, face, eye style, clothing and art style. Do not redesign it.
+Pose: the character is leaning forward over the edge of a window sill to look down at something below, curious and playful. Both hands (or paws, or the front of its body if it has no arms) rest on top of the sill at the bottom of the image, fingers curled over the front edge. Its head is tilted forward and slightly down, eyes looking down and toward the viewer with a little smile.
+Framing: seen from the front, showing only from the very top of the head (including anything on top of it) down to the hands. The sill itself is NOT drawn: the hands rest on an invisible, perfectly straight horizontal line, and nothing at all is below the hands. The character is centred and fills most of the width, with empty space around the head.
+Paint it sharp and detailed. No text, no shadow, no window frame, no wall. ${transparent ? 'Transparent background.' : 'Plain flat light grey background, the same colour everywhere.'}`;
 async function poseReference(id) {
   const meta = await readJson(`mascots/${id}/data.json`);
   if (!meta) return null;
@@ -241,8 +246,9 @@ export default async function handler(req, res) {
     } catch (e) { res.status(500).json({ error: String((e && e.message) || e) }); return; }
   }
 
-  if (b.step === 'closeup') {
-    if (who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: 'A close-up uses 1 credit and you’re out.', credits: 0 }); return; }
+  if (b.step === 'closeup' || b.step === 'lean') {
+    const lean = b.step === 'lean';
+    if (who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: (lean ? 'A lean-out pose' : 'A close-up') + ' uses 1 credit and you’re out.', credits: 0 }); return; }
     const id = String(b.id || '');
     if (!/^[a-z0-9]{6,24}$/.test(id)) { res.status(400).json({ error: 'Unknown mascot.' }); return; }
     if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
@@ -258,9 +264,9 @@ export default async function handler(req, res) {
         for (const [transparent, hiFi] of [[true, true], [true, false], [false, true], [false, false]]) {
           if ((transparent && noTransparent) || (hiFi && noHiFi)) continue;
           const fd = new FormData();
-          fd.append('model', model); fd.append('prompt', CLOSE_PROMPT(transparent));
+          fd.append('model', model); fd.append('prompt', lean ? LEAN_PROMPT(transparent) : CLOSE_PROMPT(transparent));
           fd.append('image', new Blob([ref.png], { type: 'image/png' }), 'mascot.png');
-          fd.append('size', '1536x1024'); fd.append('quality', who.owner ? quality : 'medium'); fd.append('output_format', 'png'); fd.append('n', '1');
+          fd.append('size', lean ? '1024x1024' : '1536x1024'); fd.append('quality', who.owner ? quality : 'medium'); fd.append('output_format', 'png'); fd.append('n', '1');
           if (transparent) fd.append('background', 'transparent');
           if (hiFi) fd.append('input_fidelity', 'high');
           const r = await call(`${API}/images/edits`, { method: 'POST', headers: auth, body: fd });
