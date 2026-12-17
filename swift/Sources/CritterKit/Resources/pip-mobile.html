@@ -557,7 +557,7 @@ class PaintRig{
       lookX:new Spring(0,120,16),lookY:new Spring(0,120,16),tilt:new Spring(0,90,12),lean:new Spring(0,90,12),zzz:new Spring(0),q:new Spring(0)};
     for(const [k,v0] of Object.entries(FBASE))this.s['f_'+k]=new Spring(v0,170,20);
     this.squash=new Spring(1,320,13);this.sink=new Spring(0,150,17);this.slump=new Spring(0,120,14);this.groove=new Spring(0,90,12);this.state='idle';this.look=[0,0];this.timer=null;this.cover=false;
-    this.bendX=new Spring(0,70,6.5);this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
+    this.bendX=new Spring(0,70,6.5);this.peerS=new Spring(0,34,8.5);this.sill=0;this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
     this.jumpY=0;this.jumpV=0;this.shake=0;this.t=0;this.nextBlink=1.2;this.blinkStart=-1;this.parts=[];this.pokes=[];this.lastAct=performance.now();this.lastPointer=0;this.nextGlance=0;
     const on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);this._ls.push([t,ev,fn,o])};
     this._resize();on(window,'resize',()=>this._resize());
@@ -629,14 +629,24 @@ class PaintRig{
     if(n==='error'){this.shake=10;this.squash.v-=3;this.emote('sweat')}
     if(n==='surprised'){this.hop(220);this.squash.v+=2;this.emote('bang')}
     if(n==='love')this.burst('hearts');if(n==='wave')this.hop(140);if(n==='dance')this.hop(220);if(n==='sad')this.squash.v+=1.5}
-  _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,oc=this._oc;ctx.setTransform(M);ctx.globalAlpha=this.fadeV;
+  // Lean out of the window: the head comes forward and down past the bottom edge of the frame, eyes down, then back inside
+  peer(ms=2600){if(!this.base||!this.face||RM<1)return;clearTimeout(this._peerT);this.peerS.t=1;this.look=[0,.95];this.focusLook=performance.now()+ms+600;this._act&&this._act();
+    this._peerT=setTimeout(()=>{this.peerS.t=0;this.look=[0,0]},ms)}
+  _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,oc=this._oc,pe=this.peerS.step(dt);
+    if(this.sill&&this.face){const F=this.face.box,cx=F.x+F.w/2,cy=F.y+F.h/2,k=1+.14*pe,r=(Math.sin(t*1.7)*1.5+3)*pe*Math.PI/180;
+      M=M.translate(cx,cy+F.h*1.05*pe).rotate(r*180/Math.PI).scale(k).translate(-cx,-cy)}
+    const sill=this.sill?this.sill*this.dpr:0,neck=this.face?this.face.box.y+this.face.box.h*1.12:0;
+    if(sill){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,sill);ctx.clip()}
+    this._blitStrips(M,L,B,dt,t,v,1e9);
+    if(sill){ctx.restore();if(pe>.02){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,sill,this.cv.width,this.cv.height-sill);ctx.clip();this._blitStrips(M,L,B,0,t,v,neck);ctx.restore()}}}
+  _blitStrips(M,L,B,dt,t,v,maxY){const ctx=this.ctx,oc=this._oc;ctx.setTransform(M);ctx.globalAlpha=this.fadeV;
     const walking=!!this.walkDir,idle=this.state==='idle'&&!walking;
     // the top trails behind a walk, follows the eyes a little, and drifts when idle
     this.bendX.t=(walking?-Math.sign(this.walkDir)*.075:0)+v.lookX*.035+(idle?Math.sin(t*.63)*.012:0)-(this.lean||0)*.002;
-    const bend=this.bendX.step(dt)*RM,jig=this.jig.step(dt)*RM,breathe=Math.sin(t*2.2)*.006*RM;
+    const bend=(dt?this.bendX.step(dt):this.bendX.x)*RM,jig=(dt?this.jig.step(dt):this.jig.x)*RM,breathe=Math.sin(t*2.2)*.006*RM;
     const foot=B.y+B.h,top=Math.max(-L,foot-B.h*1.75),bot=Math.min(L,foot+L*.02),N=Math.max(18,Math.min(40,Math.round((bot-top)/6))),hh=(bot-top)/N,cx=B.x+B.w/2;
     if(RM<1){ctx.drawImage(oc,-L/2,-L);return}
-    for(let i=0;i<N;i++){const y0=top+i*hh,ym=y0+hh/2,h=clamp((foot-ym)/B.h,0,1.75),hc=Math.min(h,1);
+    for(let i=0;i<N;i++){const y0=top+i*hh;if(y0>maxY)break;const ym=y0+hh/2,h=clamp((foot-ym)/B.h,0,1.75),hc=Math.min(h,1);
       const off=bend*B.w*Math.pow(h,1.8),bulge=jig*.018*Math.sin(Math.PI*hc)+breathe*Math.sin(Math.PI*hc*.85),dy=-jig*.012*B.h*hc*(1-hc)*4,sc=1+bulge;
       ctx.drawImage(oc,0,y0+L,L*2,hh+.75,cx+(-L/2-cx)*sc+off,y0+dy,L*2*sc,hh+.75)}}
   lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;
@@ -732,7 +742,7 @@ class PaintRig{
     const B=this.base.bbox,ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h),footX=B.x+B.w/2,footY=B.y+B.h;
     // shadow
     this._dims={bw:B.w*scale,bh:B.h*scale};const lift=Math.min(-this.jumpY/260,1);const sg=ctx.createRadialGradient(W/2,ground,0,W/2,ground,B.w*scale*.5);sg.addColorStop(0,'rgba(25,25,60,.28)');sg.addColorStop(1,'rgba(25,25,60,0)');
-    ctx.save();ctx.globalAlpha=(1-clamp(sink,0,1)*.9)*this.fadeV;ctx.translate(W/2,ground);ctx.scale(1-lift*.4,.16);ctx.translate(-W/2,-ground);ctx.fillStyle=sg;ctx.beginPath();ctx.arc(W/2,ground,B.w*scale*.5,0,Math.PI*2);ctx.fill();ctx.restore();
+    if(!this.sill){ctx.save();ctx.globalAlpha=(1-clamp(sink,0,1)*.9)*this.fadeV;ctx.translate(W/2,ground);ctx.scale(1-lift*.4,.16);ctx.translate(-W/2,-ground);ctx.fillStyle=sg;ctx.beginPath();ctx.arc(W/2,ground,B.w*scale*.5,0,Math.PI*2);ctx.fill();ctx.restore()}
     // body
     const sinkPx=sink*B.h*scale*.5;ctx.save();if(sink>.01){ctx.beginPath();ctx.rect(0,0,W,ground+1);ctx.clip()}
     const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow)*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
@@ -1088,6 +1098,8 @@ var paintedEngine=PipPaintedEngine();
         :host([framing]) canvas[role=img]{position:absolute;margin:0;inset:0;width:100%;height:100%;aspect-ratio:auto;opacity:0;transition:opacity .25s}
         :host([framing][data-framed]) canvas[role=img]{opacity:1}
         :host([framing]) .season{display:none}
+        :host([framing][peer]){overflow:visible;contain:none;z-index:2}
+        :host([framing][peer]) canvas[role=img]{height:calc(100% + 220px)}
         :host([framing]) .bubble,:host([framing]) .bubble.below{left:50%;right:auto;top:auto;bottom:10px;transform:translate(-50%,4px);max-width:min(240px,86%)}
         :host([framing]) .bubble.show{transform:translate(-50%,0)}:host([framing]) .bubble::after{display:none}
         </style><canvas class="season" part="season" aria-hidden="true"></canvas><div class="bubble" part="bubble" aria-live="polite"></div>${isPainted?'<canvas role="img" aria-label="Animated mascot"></canvas>':'<svg viewBox="0 -22 240 254" role="img"></svg>'}<button class="hide" part="hide" type="button" aria-label="Hide the mascot" title="Hide"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="peek" part="peek" type="button" aria-label="Show the mascot" title="Show"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFD35A" stroke="#2A2140" stroke-width="2"/><circle cx="9" cy="10.5" r="1.5" fill="#2A2140"/><circle cx="15" cy="10.5" r="1.5" fill="#2A2140"/><path d="M8.3 14.6c1.3 1.7 6.1 1.7 7.4 0" stroke="#2A2140" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>`;
@@ -1201,8 +1213,12 @@ var paintedEngine=PipPaintedEngine();
         else{// face: the character peeks up into the frame. The whole top of the head shows with a little air above it, the face sits big in the middle, and the body runs off the bottom edge
           const top=B.y,chin=f.y+f.h*1.3,hwid=Math.min(B.w,Math.max(f.w*1.7,(chin-top)*.95));
           k=Math.min(hh*.84/(chin-top),hw*.92/hwid);ox=hw/2-(f.x+f.w/2)*k;oy=hh*.08-top*k}
-        g.view={W:600*k,ox,oy};g._resize();this.setAttribute('data-framed','')};
-      fit();if(typeof ResizeObserver!=='undefined'&&!this._fro){this._fro=new ResizeObserver(()=>fit());this._fro.observe(this)}}
+        g.view={W:600*k,ox,oy};g.sill=this.hasAttribute('peer')?hh:0;g._resize();this.setAttribute('data-framed','')};
+      fit();if(typeof ResizeObserver!=='undefined'&&!this._fro){this._fro=new ResizeObserver(()=>fit());this._fro.observe(this)}
+      // peer: now and then, while nothing else is going on, lean out over the bottom edge and look down at the page
+      if(this.hasAttribute('peer')&&!this._peerIv){const next=()=>{this._peerIv=setTimeout(()=>{const busy=g.state!=='idle'||(g.bubble&&g.bubble.classList.contains('show'))||performance.now()-(g.lastPointer||0)<1500||document.hidden;
+          if(!busy)g.peer(2400+Math.random()*1200);next()},(this._peered?16000:5000)+Math.random()*9000);this._peered=1};next()}}
+    peer(ms){const g=this._m&&this._m.rig;if(g&&g.peer)g.peer(ms)}
     _placeBubble(){const b=this.shadowRoot&&this.shadowRoot.querySelector('.bubble');if(!b||this._framing)return;const r=this.getBoundingClientRect(),c=r.left+r.width/2;
       b.classList.toggle('below',r.top-this._view().t<90);b.classList.toggle('r',c>innerWidth*.6);b.classList.toggle('l',c<innerWidth*.4)}
     // entrance: falls in from above the screen and lands with a squash and a puff of dust

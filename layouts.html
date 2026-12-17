@@ -55,11 +55,11 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 <p class="foot">Each layout needs the Critterkit script once on the page: <code>&lt;script src="https://critterkit.com/critter.js" defer&gt;&lt;/script&gt;</code>. The close-ups in the header and chat look sharpest after you paint a close-up on your mascot's page.</p>
 
 <!-- 1. Greeting header -->
-<template id="t-hello" data-title="Greeting header" data-lede="The first thing people see when they open the app. The mascot peeks up into the header, follows their finger and greets them by time of day." data-does="Says hello once per visit. Looks at whatever gets tapped. Celebrates when the session starts.">
+<template id="t-hello" data-title="Greeting header" data-lede="The first thing people see when they open the app. The mascot peeks up into the header, follows their finger and greets them by time of day." data-does="Says hello once per visit. Every so often it leans out over the edge to look down at the page. Looks at whatever gets tapped. Celebrates when the session starts.">
 <section class="ck-hello">
   <style>
     .ck-hello{--ck-bg:#F6F2FF;--ck-ink:#2A2150;--ck-soft:#6E648F;--ck-accent:#2A2150;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
-    .ck-hello__art{position:relative;height:300px;background:radial-gradient(120% 90% at 50% 100%,#FFD9C2 0,#F3E6FF 55%,#E6E0FF 100%);border-radius:0 0 36px 36px;overflow:hidden}
+    .ck-hello__art{position:relative;z-index:1;height:300px;background:radial-gradient(120% 90% at 50% 100%,#FFD9C2 0,#F3E6FF 55%,#E6E0FF 100%);border-radius:0 0 36px 36px}
     .ck-hello__art critter-mascot{position:absolute;inset:0;height:100%;aspect-ratio:auto}
     .ck-hello__body{padding:24px 24px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
     .ck-hello__kicker{margin:0;font-size:15px;color:var(--ck-soft)}
@@ -69,7 +69,7 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
     .ck-hello__cta{margin-top:auto;font:600 17px system-ui,-apple-system,sans-serif;padding:17px;border:0;border-radius:18px;background:var(--ck-accent);color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.6,.55,1)}
     .ck-hello__cta:active{transform:scale(.97)}
   </style>
-  <div class="ck-hello__art"><critter-mascot no-rules mascot="MASCOT_ID" framing="face"></critter-mascot></div>
+  <div class="ck-hello__art"><critter-mascot no-rules mascot="MASCOT_ID" framing="face" peer></critter-mascot></div>
   <div class="ck-hello__body">
     <p class="ck-hello__kicker">Good evening</p>
     <h2 class="ck-hello__title">Ready for a quiet ten minutes?</h2>
