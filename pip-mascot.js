@@ -640,7 +640,7 @@ class PaintRig{
     if(sinkE<.999)this._blitStrips(M,L,B,dt,t,v,1e9);else{this.bendX.step(dt);this.jig.step(dt)}
     if(sill)ctx.restore();
     if(popE>.001&&this.leanImg){const f=this.faceRect(),V=this.view||{ox:0,oy:0},I=this.leanImg;if(!f)return;
-      let w=f.w*1.6,h=w*I.height/I.width;const room=(this.sill+w*.05)-8;if(h>room){w*=room/h;h=room}const cx=V.ox+f.x+f.w/2,lip=w*.05,bot=this.sill+lip,y=bot-h+(1-Math.min(popE,1))*h*1.05,
+      let w=Math.min(Math.max(f.w*1.6,f.body.w*1.5),this.leanMaxW||1e9),h=w*I.height/I.width;const room=(this.sill+w*.05)-8;if(this.view&&h>room){w*=room/h;h=room}const cx=this.leanX!=null?this.leanX:V.ox+f.x+f.w/2,lip=w*.05,bot=this.sill+lip,y=bot-h+(1-Math.min(popE,1))*h*1.05,_lb=(this.leanBox={w,h,top:bot-h}),
         sq=1+(popE-1)*.35,sway=0;
       ctx.save();ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,bot);ctx.clip();
       ctx.translate(cx,bot);ctx.rotate(sway*Math.PI/180);ctx.scale(1/Math.max(.85,sq),Math.max(.85,sq));ctx.globalAlpha=this.fadeV;ctx.imageSmoothingQuality='high';
@@ -1165,7 +1165,7 @@ var paintedEngine=PipPaintedEngine();
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){if(this._framing)this.setAttribute('framing',this._framing);const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(this._framing&&this.hasAttribute('peer')&&d.lean){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{rig.leanImg=im};im.src=d.lean}
+          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(d.lean&&(this._float||this.hasAttribute('peer'))){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{rig.leanImg=im};im.src=d.lean}
           if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
       else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
@@ -1456,7 +1456,7 @@ var paintedEngine=PipPaintedEngine();
       const p=()=>{const q=el.getBoundingClientRect();g.point&&g.point(q.left+q.width/2,q.top+q.height*.6)};p();const iv=setInterval(p,400);if(text)this.say(text);
       this._homeT=setTimeout(()=>{clearInterval(iv);if(this._perched===el)this.home()},ms);return ms}
     // Peek out from behind an element: over its top edge, or around its left or right side. The element covers the mascot's hidden part.
-    async peekFrom(el,{side='top',text,ms=3400}={}){const g=this._m&&this._m.rig;el=typeof el==='string'?document.querySelector(el):el;
+    async peekFrom(el,{side='top',text,ms=3400}={}){const RM_OK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;const g=this._m&&this._m.rig;el=typeof el==='string'?document.querySelector(el):el;
       if(!this._float||!g||!el||this._hiddenByUser||this._peekEl)return 0;const cv=this.shadowRoot.querySelector('canvas[role=img]'),f=g.faceRect&&g.faceRect();if(!f||!cv)return 0;
       if(!this._anchor)this._setAbs(false);clearTimeout(this._homeT);clearInterval(this._trkT);this._perched=null;this._peekEl=el;
       const fade=v=>new Promise(r=>{this.style.transition='opacity .22s ease';this.style.opacity=v;setTimeout(r,230)});
@@ -1474,6 +1474,13 @@ var paintedEngine=PipPaintedEngine();
       const clip=()=>{if(!this._peekEl)return;const q=cv.getBoundingClientRect();
         // the element hides the mascot behind it; for a top peek, everything below its top edge stays hidden
         const P=outline(q,top).map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');cv.style.clipPath=`path(evenodd,"M-4000 -4000H4000V4000H-4000Z ${P}Z")`;this._clipRaf=requestAnimationFrame(clip)};
+      if(top&&g.leanImg&&g.peer&&RM_OK()){
+        // hands on the edge: stand hidden behind it, then pop up leaning over it (the lean-out pose)
+        const edge=()=>{const q=cv.getBoundingClientRect(),r=el.getBoundingClientRect();g.sill=r.top-q.top;g.leanX=clamp(r.left+r.width/2,r.left+40,r.right-40)-q.left;g.leanMaxW=r.width*.8;this._clipRaf=requestAnimationFrame(edge)};
+        await fade(0);this._setPos(pos(r0).hide[0],r0.top+12-(oY+cr.height));edge();g.peer(ms);await new Promise(r=>setTimeout(r,260));this.style.opacity='';const bub=this.shadowRoot.querySelector('.bubble');
+        // lift the speech bubble above the leaning head
+        if(text)setTimeout(()=>{if(bub&&g.leanBox){const hr2=this.getBoundingClientRect(),leanTop=cv.getBoundingClientRect().top+g.leanBox.top;bub.style.marginBottom=Math.max(0,(hr2.top+hr2.height*.04)-(leanTop-8))+'px'}this.say(text)},520);
+        this._homeT=setTimeout(async()=>{await fade(0);if(bub)bub.style.marginBottom='';cancelAnimationFrame(this._clipRaf);g.sill=0;g.leanX=null;g.leanMaxW=0;this._peekEl=null;await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms+1100);return ms}
       await fade(0);let p=pos(r0);this._setPos(...p.hide);clip();this.style.opacity='';await new Promise(r=>setTimeout(r,60));
       p=pos(el.getBoundingClientRect());await this.walkTo(...p.show,{ms:top?520:640,hops:false});if(g.sideT)g.sideT.t=R?12:L?-12:0;
       g.lookAt&&g.lookAt(top?innerWidth/2:(R?innerWidth:0),top?r0.top+120:r0.top+r0.height/2);if(text)this.say(text);
