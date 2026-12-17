@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pose pack moments · Critterkit</title><meta name="robots" content="noindex">
+<style>
+  :root{--bg:#F6F2FF;--ink:#2A2150;--soft:#6E648F;--line:#E6DFF5;--accent:#2A2150}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .app{max-width:440px;margin:0 auto;padding-bottom:120px}
+  .hero{position:relative;z-index:1;height:280px;background:radial-gradient(120% 90% at 50% 100%,#FFD9C2 0,#F3E6FF 55%,#E6E0FF 100%);border-radius:0 0 36px 36px}
+  .hero critter-mascot{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+  .wrap{padding:22px 20px 0}
+  h1{margin:0 0 4px;font-size:27px;letter-spacing:-.02em;line-height:1.15}
+  .lede{margin:0 0 22px;color:var(--soft)}
+  .card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 1px 0 rgba(42,33,80,.04),0 18px 36px -28px rgba(42,33,80,.5);margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:17px}.card p{margin:0 0 14px;color:var(--soft);font-size:14.5px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  button,.field input{font:600 15px system-ui,-apple-system,sans-serif;border-radius:13px}
+  button{padding:11px 14px;border:0;background:var(--accent);color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.6,.55,1)}
+  button.alt{background:#EFEAFB;color:var(--ink)}
+  button:active{transform:scale(.96)}
+  .field{display:flex;gap:8px}.field input{flex:1;min-width:0;padding:11px 13px;border:1.5px solid var(--line);background:#FBFAFE;font-weight:500;color:var(--ink)}
+  .field input:focus{outline:none;border-color:var(--ink)}
+  label.small{display:block;font-size:13px;color:var(--soft);margin:0 0 6px}
+  .plan{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:14px;border-radius:16px;background:#F4F0FD}
+  .plan b{display:block}.plan span{font-size:13px;color:var(--soft)}
+  .scrim{position:fixed;inset:0;background:rgba(30,22,60,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+  .scrim.on{display:flex}
+  .modal{width:100%;max-width:340px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 30px 60px -20px rgba(30,22,60,.5)}
+  .modal h3{margin:0 0 6px;font-size:20px}.modal p{margin:0 0 18px;color:var(--soft)}
+  .note{font-size:13px;color:var(--soft);margin:6px 0 0}
+</style></head><body>
+<div class="app">
+  <div class="hero"><critter-mascot id="face" framing="face" peer no-rules></critter-mascot></div>
+  <div class="wrap">
+    <h1>The pose pack, live</h1>
+    <p class="lede">The header mascot leans out every so often on its own. Tap below to see the rest. The floating one handles forms by itself.</p>
+
+    <div class="card"><h2>Lean out the window</h2><p>Hands on the edge, looking down at the page.</p>
+      <div class="row"><button id="bPeer">Lean out now</button></div></div>
+
+    <div class="card"><h2>Hold a sign</h2><p>Any short text, written onto the sign.</p>
+      <div class="field"><input id="signText" value="Saved!" maxlength="40" aria-label="Sign text"><button id="bSign">Show sign</button></div></div>
+
+    <div class="card"><h2>Quick reactions</h2><p>These replace the faked versions automatically.</p>
+      <div class="row"><button id="bCheer">Cheer</button><button id="bOk" class="alt">Thumbs up</button><button id="bShrug" class="alt">Shrug</button></div></div>
+
+    <div class="card"><h2>Cover its eyes</h2><p>Tap the password field. It looks away while you type.</p>
+      <label class="small" for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="new-password" placeholder="Type something"></div></div>
+
+    <div class="card" id="planCard"><h2>Sit on things and point down</h2><p>It hops onto this card, or stands above the button and points down at it.</p>
+      <div class="row"><button id="bSit">Sit on this card</button><button id="bDown" class="alt">Point at the button</button></div>
+      <div class="plan"><div><b>Pro plan</b><span>Everything, forever</span></div><button id="buy">Upgrade</button></div></div>
+
+    <div class="card"><h2>Hang from a modal</h2><p>Opens a dialog and dangles from its top edge.</p>
+      <div class="row"><button id="bModal">Open the dialog</button><button id="bPeek" class="alt">Peek in from the side</button></div></div>
+    <p class="note">Mascot: <span id="who"></span></p>
+  </div>
+</div>
+<div class="scrim" id="scrim"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">Turn on reminders?</h3><p>We’ll nudge you once a day, around the time you usually check in.</p>
+  <div class="row"><button id="mYes">Turn on</button><button id="mNo" class="alt">Not now</button></div></div></div>
+
+<critter-mascot id="pip" autopilot no-rules style="--pip-size:120px"></critter-mascot>
+<script>
+  const id=new URLSearchParams(location.search).get('mascot')||'e5vy2ewhmfk2';
+  document.querySelectorAll('critter-mascot').forEach(m=>m.setAttribute('mascot',id));document.getElementById('who').textContent=id;
+</script>
+<script src="/critter.js"></script>
+<script>
+  const $=s=>document.getElementById(s),face=$('face'),pip=$('pip');
+  $('bPeer').onclick=()=>{face.peer(2800);face.scrollIntoView({behavior:'smooth',block:'start'})};
+  $('bSign').onclick=()=>pip.sign($('signText').value||'Hi!');
+  $('bCheer').onclick=()=>{pip.react('success',2400);pip.say('Yes!')};
+  $('bOk').onclick=()=>pip.thumbsUp('Looks good.');
+  $('bShrug').onclick=()=>{pip.react('confused',2400);pip.say('No idea, honestly.')};
+  $('bSit').onclick=()=>pip.sit($('planCard'),{text:'Comfy.'});
+  $('bDown').onclick=()=>pip.pointDown($('buy'),{text:'This one!'});
+  $('buy').onclick=()=>{pip.react('success',2200);pip.say('Welcome to Pro!')};
+  const close=()=>{$('scrim').classList.remove('on');pip.home()};
+  $('bModal').onclick=()=>{$('scrim').classList.add('on');setTimeout(()=>pip.hang($('modal'),{text:'Say yes!',ms:6000}),250)};
+  $('mYes').onclick=()=>{close();pip.react('success',2200)};$('mNo').onclick=close;
+  $('bPeek').onclick=()=>pip.peekIn({text:'Psst. Over here.'});
+</script>
+</body></html>

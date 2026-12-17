@@ -1044,6 +1044,12 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const x=cx-(offX+pr.x+pr.w/2),y=r.top-(offY+ay);this._perched=el;
       await this.walkTo(x,y,{ms:520});
       const d=g.pose(name,ms);if(text)this.say(text);this._homeT=setTimeout(()=>{if(this._perched===el)this.home()},ms+200);return d}
+    // Stand just above something and point down at it (the point-down pose, if painted)
+    async pointDown(el,{text,ms=2600}={}){const g=this._m&&(this._m.rig||this._m);el=typeof el==='string'?document.querySelector(el):el;if(!this._float||!el||!g||this._hiddenByUser)return 0;
+      if(!this._anchor)this._setAbs(true);clearTimeout(this._homeT);const [w,h]=this._size(),r=el.getBoundingClientRect();this._perched=el;
+      await this.walkTo(clamp(r.left+r.width/2-w/2,4,innerWidth-w-4),r.top-h*1.02,{ms:520});
+      const p=()=>{const q=el.getBoundingClientRect();g.point&&g.point(q.left+q.width/2,q.top+q.height*.6)};p();const iv=setInterval(p,400);if(text)this.say(text);
+      this._homeT=setTimeout(()=>{clearInterval(iv);if(this._perched===el)this.home()},ms);return ms}
     // Slide in from the side of the screen, leaning in for a quick "psst"
     async peekIn({side='right',text,ms=3600}={}){const g=this._m&&(this._m.rig||this._m);if(!this._float||!g||this._hiddenByUser)return 0;
       if(!this._anchor)this._setAbs(false);clearTimeout(this._homeT);const [w,h]=this._size(),vv=this._view(),R=side!=='left';
