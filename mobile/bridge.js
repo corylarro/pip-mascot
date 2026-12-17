@@ -4,7 +4,7 @@
   'use strict';
   var post = function (type, data) {
     var msg = Object.assign({ type: type }, data || {});
-    try { window.webkit.messageHandlers.pip.postMessage(msg); } catch (e) { (window.__pipOutbox = window.__pipOutbox || []).push(msg); }
+    try { window.webkit.messageHandlers.pip.postMessage(msg); } catch (e) { var o = (window.__pipOutbox = window.__pipOutbox || []); o.push(msg); if (o.length > 50) o.shift(); }
   };
   // Forward errors and logs to Xcode's console while testing
   window.addEventListener('error', function (e) { post('log', { level: 'error', text: String(e.message) + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')' }); });
@@ -70,7 +70,12 @@
         setTimeout(function () { old.remove(); }, 300);
       } else if (el) el.remove();
       el = document.createElement('critter-mascot');
-      el.setAttribute('float', '');
+      var framed = cfg.framing === 'face' || cfg.framing === 'head';
+      if (framed) {
+        // inside a native layout (CritterFace): fills the view, no floating, no hit-testing reports
+        el.setAttribute('framing', cfg.framing); if (cfg.peer) el.setAttribute('peer', '');
+        el.style.cssText = 'display:block;width:100vw;height:' + (cfg.height ? cfg.height + 'px' : '100vh');
+      } else el.setAttribute('float', '');
       if (cfg.mascot) el.setAttribute('mascot', cfg.mascot);
       if (cfg.position) el.setAttribute('position', cfg.position);
       if (cfg.offset) el.setAttribute('offset', cfg.offset.join(' '));
@@ -90,7 +95,7 @@
       document.body.appendChild(el);
       el._kbSpot = kbSpot;
       post('log', { level: 'log', text: 'mascot created (' + (cfg.mascot ? 'painted ' + cfg.mascot : 'drawn') + '), page ' + innerWidth + 'x' + innerHeight + ', custom element ' + (customElements.get('critter-mascot') ? 'ok' : 'MISSING') });
-      clearInterval(timer); timer = setInterval(report, 50);
+      clearInterval(timer); if (!framed) timer = setInterval(report, 50);
       return true;
     },
     setOffset: function (x, y) { if (el) el.setAttribute('offset', x + ' ' + y); },
@@ -103,6 +108,7 @@
     typing: function (x, y) { if (!el || !el._m) return; if (x != null) el.lookAt(x, y); if (el._m.bump) el._m.bump(); },
     goTo: function (r, opts) { if (el && el.goTo) return el.goTo(stand(r), opts || {}); },
     home: function () { if (el && el.home) el.home(); },
+    peer: function (ms) { if (el && el.peer) el.peer(ms || 2800); },
     // pose pack moments
     sign: function (t, ms) { if (el && el.sign) el.sign(t, ms || 3400); },
     thumbsUp: function (t) { if (el && el.thumbsUp) el.thumbsUp(t || ''); },
