@@ -569,10 +569,10 @@ class Mascot{
     inp.addEventListener('blur',()=>{this.focusEl=null;if(secret)setTimeout(()=>{if(document.activeElement!==inp&&!(document.activeElement&&document.activeElement.dataset&&'pipKeep' in document.activeElement.dataset))this.cover(false)},0)});
     return this}
   say(text,{speed=40,hold=2600}={}){this.lastAct=performance.now();if(!this.bubble)return;
-    const tok=++this.sayToken,b=this.bubble;b.textContent='';b.classList.add('show');let i=0;
+    const tok=++this.sayToken,b=this.bubble;b.textContent='';const shown=document.createElement('span'),rest=document.createElement('span');rest.style.visibility='hidden';rest.textContent=text;b.append(shown,rest);b.classList.add('show');let i=0;
     const tick=()=>{if(tok!==this.sayToken)return;
       if(i>=text.length){this.talk.t=0;setTimeout(()=>{if(tok===this.sayToken)b.classList.remove('show')},hold);return}
-      const ch=text[i++];b.textContent=text.slice(0,i);
+      const ch=text[i++];shown.textContent=text.slice(0,i);rest.textContent=text.slice(i);
       this.talk.t=/[aeiouy]/i.test(ch)?.95:/\s/.test(ch)?.05:/[.,!?]/.test(ch)?0:.4;
       setTimeout(tick,/[.,!?]/.test(ch)?speed*4:speed)};tick()}
   burst(kind){if(RM<1)return;const NS='http://www.w3.org/2000/svg';
@@ -721,12 +721,16 @@ function definePipElement(engine,defaultConfig,painted,origin){
       const mid=this.getAttribute('mascot'),isPainted=!!(mid&&painted);this.toggleAttribute('painted',isPainted);this._ratio=isPainted?1.12:254/240;
       root.innerHTML=`<style>:host{display:inline-block;position:relative;width:var(--pip-size,${this._float?'118px':'180px'});vertical-align:bottom;-webkit-tap-highlight-color:transparent}
         svg{width:100%;height:auto;display:block;overflow:visible;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-        .bubble{position:absolute;z-index:3;left:50%;bottom:94%;transform:translate(-50%,4px);max-width:210px;width:max-content;background:var(--pip-bubble-bg,#fff);color:var(--pip-bubble-ink,#1B1A26);
-          border:2px solid #2A2140;border-radius:14px;padding:6px 10px;font:500 14px/1.35 system-ui,-apple-system,sans-serif;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 4px 14px -6px rgba(20,20,50,.35)}
-        .bubble.show{opacity:1;transform:translate(-50%,0)}
-        .bubble.r{left:auto;right:4px;transform:translate(0,4px)}.bubble.l{left:4px;transform:translate(0,4px)}.bubble.r.show,.bubble.l.show{transform:none}
-        .bubble.below{bottom:auto;top:92%}
-        @media (prefers-reduced-motion: reduce){.bubble{transition:none}}
+        .bubble{position:absolute;z-index:3;left:50%;bottom:96%;transform:translate(-50%,8px) scale(.82);transform-origin:50% 100%;max-width:220px;width:max-content;background:var(--pip-bubble-bg,#fff);color:var(--pip-bubble-ink,#1B1A26);
+          border:2px solid var(--pip-bubble-line,#2A2140);border-radius:16px;padding:7px 12px 8px;font:500 14px/1.35 system-ui,-apple-system,sans-serif;letter-spacing:-.005em;opacity:0;
+          transition:opacity .14s ease-out,transform .38s cubic-bezier(.3,1.6,.55,1);pointer-events:none;box-shadow:0 1px 0 rgba(20,20,50,.04),0 10px 24px -12px rgba(20,20,50,.45)}
+        .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:11px;height:11px;margin-left:-6px;background:inherit;border:solid var(--pip-bubble-line,#2A2140);border-width:0 2px 2px 0;border-bottom-right-radius:3px;transform:rotate(45deg)}
+        .bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
+        .bubble.r{left:auto;right:4px;transform:translate(0,8px) scale(.82);transform-origin:85% 100%}.bubble.l{left:4px;transform:translate(0,8px) scale(.82);transform-origin:15% 100%}.bubble.r.show,.bubble.l.show{transform:none}
+        .bubble.r::after{left:auto;right:24px}.bubble.l::after{left:30px}
+        .bubble.below{bottom:auto;top:94%;transform-origin:50% 0}.bubble.below::after{bottom:auto;top:-7px;transform:rotate(225deg)}
+        .bubble:not(.show){transition:opacity .12s ease-in,transform .16s ease-in}
+        @media (prefers-reduced-motion: reduce){.bubble,.bubble:not(.show){transition:opacity .12s}}
         canvas[role=img]{position:relative;width:180%;margin-left:-40%;margin-top:-50.4%;aspect-ratio:1.8/1.624;display:block;pointer-events:none}svg[role=img]{position:relative}
         .season{position:absolute;left:-30%;top:-55%;width:160%;height:155%;pointer-events:none}:host([painted]){cursor:pointer;touch-action:manipulation}
         .hide,.peek{display:none;place-items:center;padding:0;cursor:pointer;border:2px solid #2A2140;background:#fff;color:#2A2140;border-radius:50%;font:inherit}
@@ -745,7 +749,7 @@ function definePipElement(engine,defaultConfig,painted,origin){
         :host([framing][data-framed]) canvas[role=img]{opacity:1}
         :host([framing]) .season{display:none}
         :host([framing]) .bubble,:host([framing]) .bubble.below{left:50%;right:auto;top:auto;bottom:10px;transform:translate(-50%,4px);max-width:min(240px,86%)}
-        :host([framing]) .bubble.show{transform:translate(-50%,0)}
+        :host([framing]) .bubble.show{transform:translate(-50%,0)}:host([framing]) .bubble::after{display:none}
         </style><canvas class="season" part="season" aria-hidden="true"></canvas><div class="bubble" part="bubble" aria-live="polite"></div>${isPainted?'<canvas role="img" aria-label="Animated mascot"></canvas>':'<svg viewBox="0 -22 240 254" role="img"></svg>'}<button class="hide" part="hide" type="button" aria-label="Hide the mascot" title="Hide"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="peek" part="peek" type="button" aria-label="Show the mascot" title="Show"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFD35A" stroke="#2A2140" stroke-width="2"/><circle cx="9" cy="10.5" r="1.5" fill="#2A2140"/><circle cx="15" cy="10.5" r="1.5" fill="#2A2140"/><path d="M8.3 14.6c1.3 1.7 6.1 1.7 7.4 0" stroke="#2A2140" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>`;
       this._season();
       let cfg=defaultConfig;try{const a=this.getAttribute('config');if(a)cfg=JSON.parse(a)}catch(e){}

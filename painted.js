@@ -145,7 +145,7 @@ class PaintRig{
       lookX:new Spring(0,120,16),lookY:new Spring(0,120,16),tilt:new Spring(0,90,12),lean:new Spring(0,90,12),zzz:new Spring(0),q:new Spring(0)};
     for(const [k,v0] of Object.entries(FBASE))this.s['f_'+k]=new Spring(v0,170,20);
     this.squash=new Spring(1,320,13);this.sink=new Spring(0,150,17);this.slump=new Spring(0,120,14);this.groove=new Spring(0,90,12);this.state='idle';this.look=[0,0];this.timer=null;this.cover=false;
-    this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
+    this.bendX=new Spring(0,70,6.5);this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
     this.jumpY=0;this.jumpV=0;this.shake=0;this.t=0;this.nextBlink=1.2;this.blinkStart=-1;this.parts=[];this.pokes=[];this.lastAct=performance.now();this.lastPointer=0;this.nextGlance=0;
     const on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);this._ls.push([t,ev,fn,o])};
     this._resize();on(window,'resize',()=>this._resize());
@@ -167,7 +167,7 @@ class PaintRig{
   walkStart(dir){this.walkDir=dir||1e-4;this.walkT=0;this.step=null;this.squash.v-=1.4*RM;this._act()}
   walkStop(){if(!this.walkDir)return;this.walkDir=0;this.step=null;this.squash.v-=1.5*RM;this.emote('dust',5)}
   // hop-walk: the page moves the mascot in little hops and tells us where we are in each one
-  stepPhase(i,p){if(this.step&&i!==this.step.i){this.squash.v-=.6*RM;if(i%2===0)this.emote('dust',2)}this.step={i,p}}
+  stepPhase(i,p){if(this.step&&i!==this.step.i){this.squash.v-=.6*RM;this.jig.v+=1.2*RM;if(i%2===0)this.emote('dust',2)}this.step={i,p}}
   // small things it does on its own when nobody's interacting, so it never looks like a loop
   _idleAction(now){const a=pick(['look','look','stretch','bounce','sway']);
     if(a==='look'){const s=Math.random()<.5?-1:1;this.look=[.95*s,.05];this.idleTilt=5*s;this.idleLook=now+2600;setTimeout(()=>{if(this.state==='idle'){this.look=[-.95*s,.05];this.idleTilt=-5*s}},900);setTimeout(()=>{this.idleTilt=0;if(this.state==='idle')this.look=[0,0]},1900)}
@@ -212,11 +212,21 @@ class PaintRig{
     x.fillStyle=gr;x.fillRect(-pw/2,-pw/2,pw,pw);x.restore();return {c,x:px,y:py}}
   setState(n){clearTimeout(this.timer);this._enter(n)}
   react(n,ms=2300){this.lastAct=performance.now();this._enter(n);clearTimeout(this.timer);this.timer=setTimeout(()=>this._enter('idle'),ms)}
-  _enter(n){if(!STATES[n])return;if(n!==this.state)this.squash.v-=1.8;this.state=n;this.onState(n);
+  _enter(n){if(!STATES[n])return;if(n!==this.state){this.squash.v-=1.8;this.jig.v+=1.6*RM}this.state=n;this.onState(n);
     if(n==='success'){this.hop(360);setTimeout(()=>this.hop(250),560);this.burst('confetti');this.emote('spark')}
     if(n==='error'){this.shake=10;this.squash.v-=3;this.emote('sweat')}
     if(n==='surprised'){this.hop(220);this.squash.v+=2;this.emote('bang')}
     if(n==='love')this.burst('hearts');if(n==='wave')this.hop(140);if(n==='dance')this.hop(220);if(n==='sad')this.squash.v+=1.5}
+  _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,oc=this._oc;ctx.setTransform(M);ctx.globalAlpha=this.fadeV;
+    const walking=!!this.walkDir,idle=this.state==='idle'&&!walking;
+    // the top trails behind a walk, follows the eyes a little, and drifts when idle
+    this.bendX.t=(walking?-Math.sign(this.walkDir)*.075:0)+v.lookX*.035+(idle?Math.sin(t*.63)*.012:0)-(this.lean||0)*.002;
+    const bend=this.bendX.step(dt)*RM,jig=this.jig.step(dt)*RM,breathe=Math.sin(t*2.2)*.006*RM;
+    const foot=B.y+B.h,top=Math.max(-L,foot-B.h*1.75),bot=Math.min(L,foot+L*.02),N=Math.max(18,Math.min(40,Math.round((bot-top)/6))),hh=(bot-top)/N,cx=B.x+B.w/2;
+    if(RM<1){ctx.drawImage(oc,-L/2,-L);return}
+    for(let i=0;i<N;i++){const y0=top+i*hh,ym=y0+hh/2,h=clamp((foot-ym)/B.h,0,1.75),hc=Math.min(h,1);
+      const off=bend*B.w*Math.pow(h,1.8),bulge=jig*.018*Math.sin(Math.PI*hc)+breathe*Math.sin(Math.PI*hc*.85),dy=-jig*.012*B.h*hc*(1-hc)*4,sc=1+bulge;
+      ctx.drawImage(oc,0,y0+L,L*2,hh+.75,cx+(-L/2-cx)*sc+off,y0+dy,L*2*sc,hh+.75)}}
   lookAt(x,y){const r=this.cv.getBoundingClientRect();if(!r.width)return;
     // Framed close-ups (framing="face" / "head") look from the face, not the middle of a big canvas
     const f=this.lookFromFace&&this.faceRect();if(f){const V=this.view||{ox:0,oy:0},cx=r.left+V.ox+f.x+f.w/2,cy=r.top+V.oy+f.y+f.h/2,R=Math.max(f.w,60)*2.2;this.look=[clamp((x-cx)/R,-1,1),clamp((y-cy)/R,-1,1)];return}
@@ -227,13 +237,13 @@ class PaintRig{
     const X=v=>W/2+(v-(B.x+B.w/2))*scale,Y=v=>ground+(v-(B.y+B.h))*scale;
     return {x:X(F.x),y:Y(F.y),w:F.w*scale,h:F.h*scale,body:{x:X(B.x),y:Y(B.y),w:B.w*scale,h:B.h*scale}}}
   hop(v){if(this.jumpY>-1&&this.jumpV>=0&&!this._hopT){if(RM<1){this.jumpV=-v*Math.sqrt(RM);return}this.squash.v-=v*.0075;this._hopT=setTimeout(()=>{this._hopT=null;this.jumpV=-v},75)}}
-  poke(){if(!this.base)return;const now=performance.now();this.pokes=this.pokes.filter(p=>now-p<4000);this.pokes.push(now);this.squash.v-=5.5*RM;this.sway.v+=(this.pokes.length%2?1:-1)*1.6*RM;
+  poke(){if(!this.base)return;const now=performance.now();this.pokes=this.pokes.filter(p=>now-p<4000);this.pokes.push(now);this.squash.v-=5.5*RM;this.sway.v+=(this.pokes.length%2?1:-1)*1.6*RM;this.bendX.v+=(this.pokes.length%2?1:-1)*1.8*RM;this.jig.v+=3*RM;
     if(this.pokes.length>=5){this.pokes=[];this.react('confused',2400);this.say("Okay, okay! I'm awake!");return}
     const n=this.pokes.length;if(n===3){this.react('love',1800);this.say('Aww, thanks!');return}
     this.react(n===1?'surprised':'giggle',n===1?900:1400);this.say(n===1?'Boop!':pick(['Hee hee, that tickles!','Hey there!','Again? Okay!']))}
-  say(text,{speed=40,hold=2400}={}){this.lastAct=performance.now();const tok=this.sayTok=(this.sayTok||0)+1,b=this.bubble;b.textContent='';b.classList.add('show');let i=0;
+  say(text,{speed=40,hold=2400}={}){this.lastAct=performance.now();const tok=this.sayTok=(this.sayTok||0)+1,b=this.bubble;b.textContent='';const shown=document.createElement('span'),rest=document.createElement('span');rest.style.visibility='hidden';rest.textContent=text;b.append(shown,rest);b.classList.add('show');let i=0;
     const tick=()=>{if(tok!==this.sayTok)return;if(i>=text.length){this.s.talk.t=0;this.mouth=null;setTimeout(()=>{if(tok===this.sayTok)b.classList.remove('show')},hold);return}
-      const ch=text[i++];b.textContent=text.slice(0,i);this.s.talk.t=/[aeiouy]/i.test(ch)?1:/\s/.test(ch)?0:/[.,!?]/.test(ch)?0:.45;
+      const ch=text[i++];shown.textContent=text.slice(0,i);rest.textContent=text.slice(i);this.s.talk.t=/[aeiouy]/i.test(ch)?1:/\s/.test(ch)?0:/[.,!?]/.test(ch)?0:.45;
       this.mouth=/[ouw]/i.test(ch)?'o':/[eiy]/i.test(ch)?'e':/[a]/i.test(ch)?'a':/[bmp]/i.test(ch)?null:(/[a-z]/i.test(ch)&&this.mouth?this.mouth:null);setTimeout(tick,/[.,!?]/.test(ch)?speed*4:speed)};tick()}
   // cartoon shorthand: dust puffs, a sweat drop, an "!", music notes, sparkles
   emote(kind,n){if(RM<1)return;const D=this._dims||{bw:120,bh:150},R=Math.random;
@@ -293,9 +303,9 @@ class PaintRig{
     const v={};for(const k in this.s)v[k]=this.s[k].step(dt);const sq=this.squash.step(dt);
     this.sink.t=this.state==='peek'?1:0;this.slump.t=this.state==='sad'?1:0;this.groove.t=this.state==='dance'?1:0;
     const sink=this.sink.step(dt),slump=this.slump.step(dt),grv=this.groove.step(dt),beat=t*8.4,dbx=Math.sin(t*4.2)*9*grv*RM,drot=Math.sin(beat)*7*grv*RM,dby=-Math.abs(Math.sin(beat))*9*grv*RM;
-    if(t>this.nextBlink){this.blinkStart=t;this.nextBlink=t+2.2+Math.random()*3.5}
+    if(t>this.nextBlink){this.blinkStart=t;this.nextBlink=t+(!this._dbl&&Math.random()<.2?(this._dbl=1,.32):(this._dbl=0,2.2+Math.random()*3.5))}
     let blink=0;if(this.blinkStart>=0){const p=(t-this.blinkStart)/.16;blink=p<1?(p<.5?p*2:(1-p)*2):0}
-    if(this.jumpY<0||this.jumpV<0){this.jumpV+=1500*dt;this.jumpY+=this.jumpV*dt;if(this.jumpY>=0){this.jumpY=0;if(this.jumpV>120)this.squash.v-=this.jumpV*.011;this.jumpV=0}}
+    if(this.jumpY<0||this.jumpV<0){this.jumpV+=1500*dt;this.jumpY+=this.jumpV*dt;if(this.jumpY>=0){this.jumpY=0;if(this.jumpV>120){this.squash.v-=this.jumpV*.011;this.jig.v+=Math.min(this.jumpV*.006,7)*RM;this.bendX.v+=(Math.random()-.5)*Math.min(this.jumpV*.0012,1.1)*RM}this.jumpV=0}}
     this.shake*=Math.pow(.02,dt);const shx=this.shake*Math.sin(t*55)*RM;
     const st=this.stretch.step(dt);this.sway.t=this.walkDir?-Math.sign(this.walkDir)*.08*RM:(Math.abs(this.sway.t)<.06?this.sway.t:0);const sw=this.sway.step(dt);
     let gb=0,gr=0,gq=0;if(this.walkDir&&this.step){const a=Math.sin(this.step.p*Math.PI);gr=(this.step.i%2?1:-1)*a*3*RM;gq=-a*.045*RM}else if(this.walkDir){this.walkT+=dt;const ph=this.walkT*7.6,s1=Math.abs(Math.sin(ph));gb=-s1*9*RM;gr=Math.sin(ph)*4.5*RM;gq=Math.pow(1-s1,6)*.08*RM}
@@ -304,7 +314,7 @@ class PaintRig{
     // Wave: hold one painted waving frame and rock gently side to side (swapping two paintings looked jumpy)
     const WAVE_HZ=1.3,wp=(t*WAVE_HZ)%1,wvK=this._waveK||0,
       wr=Math.sin(wp*Math.PI*2)*2.6*RM*wvK,wb=-Math.sin(Math.PI*((t*WAVE_HZ*2)%1))*1.6*RM*wvK;
-    const ctx=this.ctx,W=this.W,H=this.H;const V=this.view;if(V){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.cv.width,this.cv.height);ctx.setTransform(this.dpr,0,0,this.dpr,this.dpr*V.ox,this.dpr*V.oy);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}else{ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H)}
+    let ctx=this.ctx;const W=this.W,H=this.H;const V=this.view;if(V){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.cv.width,this.cv.height);ctx.setTransform(this.dpr,0,0,this.dpr,this.dpr*V.ox,this.dpr*V.oy);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}else{ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,W,H)}
     if(this._dead)return;
     if(!this.base){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const B=this.base.bbox,ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h),footX=B.x+B.w/2,footY=B.y+B.h;
@@ -314,6 +324,9 @@ class PaintRig{
     // body
     const sinkPx=sink*B.h*scale*.5;ctx.save();if(sink>.01){ctx.beginPath();ctx.rect(0,0,W,ground+1);ctx.clip()}
     const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow)*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
+    // Soft body: the character is drawn into its own layer first, then laid down in thin horizontal slices so the top can lag, bend and jiggle while the feet stay planted
+    const MC=this.ctx,M0=MC.getTransform(),L0=this.base.canvas.width;if(!this._oc||this._oc.width!==L0*2){this._oc=canvasOf(L0*2,L0*2);this._ox=this._oc.getContext('2d')}
+    ctx=this._ox;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
     // a pose plays when asked for, or stands in for a built-in reaction it was picked for (pointing, thinking, napping…)
     const pnow=performance.now(),PR=this.poseRoles||{};let pn=this.poseNow&&pnow<this.poseNow.until?this.poseNow.name:null;
     if(!pn&&this.poses){if(this.pointSide&&pnow<this.pointUntil&&PR.point)pn=PR.point;else if(PR[this.state])pn=PR[this.state]}
@@ -359,12 +372,13 @@ class PaintRig{
     else ctx.drawImage(this.base.canvas,0,0);
     if(this.simple&&!posed)drawSimpleFace(ctx,this.simple,v,blink,t);
     if(this.face&&!waving&&!pointing&&!posed){const P=this.patches,FB=this.face.box,ox=v.lookX*FB.w*.035,oy=v.lookY*FB.h*.03;
-      const draw=(ps,a)=>{if(ps&&a>.01){ctx.globalAlpha=Math.min(1,a)*this.fadeV;for(const p of ps)ctx.drawImage(p.c,p.x+ox,p.y+oy)}};
+      const draw=(ps,a)=>{if(ps&&a>.01){ctx.globalAlpha=Math.min(1,a);for(const p of ps)ctx.drawImage(p.c,p.x+ox,p.y+oy)}};
       draw(P.neutral,1);draw(P.happy,v.happy);draw(P.worried,v.worried);draw(P.surprised,v.surprised);draw(P.confused,v.confused);
       // lip-sync: snap between closed, "ah" and "oh" mouths (fall back to a fade if a shape is missing)
       const ym=yawning?(P.oMouth?'o':'a'):this.mouth;
       if(ym==='o'&&P.oMouth)draw(P.oMouth,1);else if(ym==='e'&&P.talkE)draw(P.talkE,1);else if(ym&&P.talk)draw(P.talk,1);else if(!P.talk)draw(P.talk,v.talk);
       draw(P.blink,Math.max(blink,v.blinkHold));ctx.globalAlpha=1}
+    ctx=MC;this._softBlit(M0,L0,B,dt,t,v);
     ctx.restore();ctx.globalAlpha=1;
     // a prop held up beside the mascot (any emoji), popping in and out
     for(const pr of this.props){const a=(performance.now()-pr.t0)/pr.ms;if(a>=1)continue;const pop=a<.12?a/.12:a>.88?(1-a)/.12:1,sz=Math.max(26,B.w*scale*.3);ctx.save();ctx.globalAlpha=this.fadeV;ctx.translate(W/2+Math.min(B.w*scale*.56,W/2-sz*.62),ground+this.jumpY-B.h*scale*.42+Math.sin(t*3)*3);ctx.rotate(Math.sin(t*2.4)*.12);ctx.scale(pop,pop);ctx.font=sz+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pr.ch,0,0);ctx.restore()}
