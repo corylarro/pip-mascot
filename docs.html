@@ -166,6 +166,20 @@ Critter.play([[<span class="s">"do"</span>: <span class="s">"flip"</span>], [<sp
 <pre>Button(<span class="s">"Upgrade"</span>) { showPaywall() }.critterTarget(<span class="s">"upgrade"</span>)
 ThankYouView().critterScreen(<span class="s">"thank-you"</span>)
 Critter.tapped(<span class="s">"Upgrade"</span>)   <span class="c">// or report a tap yourself</span></pre>
+        <h3>In your layout, and the pose pack</h3>
+        <p>The mascot can also live inside your own views: a big face for a header that leans out over the edge now and then, or a small head for an avatar. Three ready-made screens come with it.</p>
+        <pre><span class="t">CritterFace</span>(framing: .face, leansOut: <span class="t">true</span>).frame(height: <span class="s">280</span>)   <span class="c">// header</span>
+<span class="t">CritterFace</span>(framing: .head).frame(width: <span class="s">44</span>, height: <span class="s">44</span>).clipShape(<span class="t">Circle</span>())   <span class="c">// avatar</span>
+<span class="t">CritterGreetingHeader</span>(title: <span class="s">"Ready for a quiet ten minutes?"</span>) { start() }
+<span class="t">CritterEmptyState</span>(title: <span class="s">"No entries yet"</span>, message: <span class="s">"Write one line."</span>, buttonTitle: <span class="s">"Write one"</span>) { add() }
+<span class="t">CritterSuccessScreen</span>(title: <span class="s">"Workout complete"</span>, message: <span class="s">"Four this week."</span>) { dismiss() }
+
+Critter.sign(<span class="s">"Saved!"</span>)                         <span class="c">// holds up a sign with your text</span>
+Critter.thumbsUp(say: <span class="s">"Looks good."</span>)
+Critter.peek(from: <span class="s">"tipCard"</span>, cornerRadius: <span class="s">18</span>)    <span class="c">// hands on the edge, peeking over</span>
+Critter.sit(on: <span class="s">"planCard"</span>)
+Critter.pointDown(at: <span class="s">"upgrade"</span>)</pre>
+        <p>On its own, the iPhone mascot now cheers with the pose pack, peeks over your tab bar when people come back, now and then peeks over sheets as they slide up, and holds up a "Back online!" sign when the connection returns.</p>
         <p>Options for <code>Critter.Configuration</code>: <code>mascotID</code>, <code>corner</code>, <code>offset</code>, <code>size</code>, <code>greets</code>, <code>greeting</code>, <code>autopilot</code>, <code>hideable</code>, <code>sleepAfter</code>, <code>seasonal</code>.</p>
       </section>
 
