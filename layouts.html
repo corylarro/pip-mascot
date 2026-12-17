@@ -48,14 +48,18 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 <header class="top"><a class="brand" href="/">Critterkit</a><nav><a href="/demo">Live demo</a><a href="/docs">Docs</a><a href="/paint">Paint a mascot</a></nav></header>
 <section class="intro">
   <h1>Screens with your mascot built in</h1>
-  <p>Ready-made layouts for the moments a mascot is best at. Each one is plain HTML and CSS you can restyle, and the mascot already knows what to do in it. Building for iPhone? The greeting header, empty state and success screen also come as SwiftUI views in CritterKit.</p>
+  <p>Ready-made layouts for the moments a mascot is best at. Each one is plain HTML and CSS you can restyle, and the mascot already knows what to do in it. Building for iPhone? Every one of them also comes as a SwiftUI view in CritterKit: tap Copy SwiftUI.</p>
   <label class="idrow">Preview with your mascot <input id="mid" value="e5vy2ewhmfk2" spellcheck="false" autocomplete="off" aria-label="Mascot ID"></label>
 </section>
 <main class="list" id="list"></main>
 <p class="foot">Each layout needs the Critterkit script once on the page: <code>&lt;script src="https://critterkit.com/critter.js" defer&gt;&lt;/script&gt;</code>. The close-ups in the header and chat look sharpest after you paint a close-up on your mascot's page.</p>
 
 <!-- 1. Greeting header -->
-<template id="t-hello" data-title="Greeting header" data-lede="The first thing people see when they open the app. The mascot peeks up into the header, follows their finger and greets them by time of day." data-does="Says hello once per visit. Every so often it leans out over the edge to look down at the page. Looks at whatever gets tapped. Celebrates when the session starts.">
+<template id="t-hello" data-swift="CritterGreetingHeader(title: &quot;Ready for a quiet ten minutes?&quot;,
+                      chips: [&quot;6 day streak&quot;, &quot;12 min today&quot;],
+                      buttonTitle: &quot;Start session&quot;) {
+    startSession()
+}" data-title="Greeting header" data-lede="The first thing people see when they open the app. The mascot peeks up into the header, follows their finger and greets them by time of day." data-does="Says hello once per visit. Every so often it leans out over the edge to look down at the page. Looks at whatever gets tapped. Celebrates when the session starts.">
 <section class="ck-hello">
   <style>
     .ck-hello{--ck-bg:#F6F2FF;--ck-ink:#2A2150;--ck-soft:#6E648F;--ck-accent:#2A2150;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
@@ -84,7 +88,11 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 </template>
 
 <!-- 2. Empty state -->
-<template id="t-empty" data-title="Empty state" data-lede="A blank list is where people decide whether to bother. The mascot peeks over the card and nudges them toward the first step." data-does="Peeks over the edge. Looks at the button when it's hovered or focused. Cheers when the first item is added.">
+<template id="t-empty" data-swift="CritterEmptyState(title: &quot;Nothing on your list yet&quot;,
+                  message: &quot;Add one small thing you want to get done today.&quot;,
+                  buttonTitle: &quot;Add your first task&quot;) {
+    addTask()
+}" data-title="Empty state" data-lede="A blank list is where people decide whether to bother. The mascot peeks over the card and nudges them toward the first step." data-does="Peeks over the edge. Looks at the button when it's hovered or focused. Cheers when the first item is added.">
 <section class="ck-empty">
   <style>
     .ck-empty{--ck-bg:#F3F5F8;--ck-ink:#141A2E;--ck-soft:#5E6680;--ck-accent:#3557F5;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;padding:22px 20px;display:flex;flex-direction:column}
@@ -116,7 +124,11 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 </template>
 
 <!-- 3. Success -->
-<template id="t-win" data-title="Success screen" data-lede="When someone finishes something, the mascot jumps for it. A short, earned moment instead of a toast." data-does="Celebrates as soon as the screen appears, with confetti. Happy face while the stats count up.">
+<template id="t-win" data-swift="CritterSuccessScreen(title: &quot;Workout complete&quot;,
+                     message: &quot;That&#x27;s four this week. Your best streak yet.&quot;,
+                     stats: [(&quot;32&quot;, &quot;minutes&quot;), (&quot;286&quot;, &quot;calories&quot;), (&quot;4&quot;, &quot;this week&quot;)]) {
+    dismiss()
+}" data-title="Success screen" data-lede="When someone finishes something, the mascot jumps for it. A short, earned moment instead of a toast." data-does="Celebrates as soon as the screen appears, with confetti. Happy face while the stats count up.">
 <section class="ck-win">
   <style>
     .ck-win{--ck-bg:#0F3B33;--ck-ink:#F2FFF8;--ck-soft:#A9D6C7;--ck-accent:#FFD35A;background:radial-gradient(90% 60% at 50% 30%,#1C5E50 0,var(--ck-bg) 70%);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 24px 26px;position:relative;overflow:hidden}
@@ -148,7 +160,11 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 </template>
 
 <!-- 4. Assistant chat -->
-<template id="t-chat" data-title="Assistant chat" data-lede="Give your AI assistant a face. The avatar thinks while it types and reacts to what it says." data-does="Thinking face while a reply is on its way. Happy when the reply is good news, worried when it isn’t. Eyes follow the newest message.">
+<template id="t-chat" data-swift="CritterAssistantChat(name: &quot;Pip&quot;, subtitle: &quot;Your budget buddy&quot;,
+                     messages: messages,        // [CritterChatMessage], give replies a mood: .success / .error
+                     isThinking: waitingForReply) { text in
+    send(text)
+}" data-title="Assistant chat" data-lede="Give your AI assistant a face. The avatar thinks while it types and reacts to what it says." data-does="Thinking face while a reply is on its way. Happy when the reply is good news, worried when it isn’t. Eyes follow the newest message.">
 <section class="ck-chat">
   <style>
     .ck-chat{--ck-bg:#FFFFFF;--ck-ink:#1C1A29;--ck-soft:#77738C;--ck-me:#1C1A29;--ck-them:#F1EFF7;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
@@ -182,7 +198,10 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 </template>
 
 <!-- 5. Loading -->
-<template id="t-load" data-title="Loading" data-lede="Long waits feel shorter with company. The mascot thinks along while the work happens, then celebrates when it’s ready." data-does="Thinking face and dots while loading. Small tips rotate underneath. Cheers when it’s done.">
+<template id="t-load" data-swift="CritterLoadingScreen(title: &quot;Building your plan&quot;,
+                     tips: [&quot;Looking at your spending…&quot;, &quot;Almost there…&quot;],
+                     progress: progress, isDone: done,
+                     doneTitle: &quot;Your plan is ready&quot;)" data-title="Loading" data-lede="Long waits feel shorter with company. The mascot thinks along while the work happens, then celebrates when it’s ready." data-does="Thinking face and dots while loading. Small tips rotate underneath. Cheers when it’s done.">
 <section class="ck-load">
   <style>
     .ck-load{--ck-bg:#EFF4FF;--ck-ink:#13224A;--ck-soft:#5B6C93;--ck-accent:#3D6BFF;background:linear-gradient(#F6F9FF,var(--ck-bg));color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 30px}
@@ -210,7 +229,10 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 </template>
 
 <!-- 6. Offline -->
-<template id="t-off" data-title="Offline and errors" data-lede="Errors are where apps feel cold. The mascot owns the moment, so it reads as a hiccup instead of a failure." data-does="Worried face when something goes wrong. Thinks while it retries. Relieved and happy when it works.">
+<template id="t-off" data-swift="CritterErrorScreen(title: &quot;Lost the connection&quot;,
+                   message: &quot;Your changes are saved on this phone.&quot;) {
+    await sync()   // return true when it worked
+}" data-title="Offline and errors" data-lede="Errors are where apps feel cold. The mascot owns the moment, so it reads as a hiccup instead of a failure." data-does="Worried face when something goes wrong. Thinks while it retries. Relieved and happy when it works.">
 <section class="ck-off">
   <style>
     .ck-off{--ck-bg:#FFF3EE;--ck-ink:#3A1E17;--ck-soft:#8A5D50;--ck-accent:#F0643C;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
@@ -255,12 +277,13 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
     const code=t.content.querySelector('script').textContent,s=document.createElement('script');s.textContent=code;el.append(s)};
   const prompt=(t,id)=>`Add this ${t.dataset.title.toLowerCase()} to my app using Critterkit (critterkit.com). Load https://critterkit.com/critter.js once, keep the mascot ID "${id}", match my app's fonts and colours by changing the --ck-* variables, and keep the mascot behaviour in the script as it is. Here is the layout:\n\n`;
   ids.forEach((tid,i)=>{const t=document.getElementById(tid),sec=document.createElement('section');sec.className='lay';
-    sec.innerHTML=`<div class="copy"><h2>${t.dataset.title}</h2><p>${t.dataset.lede}</p><p class="does">${t.dataset.does}</p><div class="btns"><button class="btn" data-a="prompt">Copy prompt for your AI builder</button><button class="btn alt" data-a="code">Copy code</button><button class="btn alt" data-a="view" aria-expanded="false">View code</button></div><pre class="code"></pre></div><div class="screen" aria-label="${t.dataset.title} preview"></div>`;
+    sec.innerHTML=`<div class="copy"><h2>${t.dataset.title}</h2><p>${t.dataset.lede}</p><p class="does">${t.dataset.does}</p><div class="btns"><button class="btn" data-a="prompt">Copy prompt for your AI builder</button><button class="btn alt" data-a="code">Copy code</button><button class="btn alt" data-a="swift">Copy SwiftUI</button><button class="btn alt" data-a="view" aria-expanded="false">View code</button></div><pre class="code"></pre></div><div class="screen" aria-label="${t.dataset.title} preview"></div>`;
     list.append(sec);const box=sec.querySelector('.screen'),pre=sec.querySelector('.code');
     const code=()=>source(t).split('MASCOT_ID').join(mid.value.trim()||'e5vy2ewhmfk2');
     const copy=async(b,txt,label)=>{try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){pre.textContent=txt;pre.classList.add('on')}setTimeout(()=>{b.textContent=label},1600)};
     sec.querySelector('[data-a=prompt]').addEventListener('click',e=>copy(e.currentTarget,prompt(t,mid.value.trim()||'e5vy2ewhmfk2')+code(),'Copy prompt for your AI builder'));
     sec.querySelector('[data-a=code]').addEventListener('click',e=>copy(e.currentTarget,code(),'Copy code'));
+    sec.querySelector('[data-a=swift]').addEventListener('click',e=>copy(e.currentTarget,'// iPhone: add CritterKit (github.com/corylarro/CritterKit), then call Critter.start(.init(mascotID: "'+(mid.value.trim()||'e5vy2ewhmfk2')+'")) once at launch.\n'+t.dataset.swift,'Copy SwiftUI'));
     sec.querySelector('[data-a=view]').addEventListener('click',e=>{const on=pre.classList.toggle('on');e.currentTarget.setAttribute('aria-expanded',on);e.currentTarget.textContent=on?'Hide code':'View code';pre.textContent=code()});
     // build each screen when it scrolls near, so the page stays light
     new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();render(t,box)}},{rootMargin:'300px'}).observe(box);
