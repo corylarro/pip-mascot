@@ -105,6 +105,7 @@ A painted mascot is $19 once, hosting included, with 10 credits for custom poses
 ## Links
 
 - [Docs](https://www.critterkit.com/docs)
+- [Layouts: ready-made screens with the mascot built in (greeting header, empty state, success, assistant chat, loading, offline), with copyable code](https://www.critterkit.com/layouts)
 - [Custom moments studio: build a play() sequence and copy the code](https://www.critterkit.com/studio)
 - [Create a painted mascot](https://www.critterkit.com/paint)
 - [Live demo](https://www.critterkit.com/demo)

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layouts · Critterkit</title>
+<meta name="description" content="Ready-made screens with your mascot built in: a greeting header, empty states, a success screen, an assistant chat, loading and offline. Copy the code or the prompt for your AI builder.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ECEBFF">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--haze:#ECEBFF;--ink:#221E3F;--ink-2:#4A4570;--line:#D9D6F2;--peach:#FF9466;--display:'Bricolage Grotesque',ui-rounded,system-ui,sans-serif;--body:'Figtree',system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--haze);color:var(--ink);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.top{max-width:1120px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font:700 20px var(--display);text-decoration:none;letter-spacing:-.01em}
+.top nav{display:flex;gap:18px;font-size:15px}.top nav a{text-decoration:none;color:var(--ink-2)}.top nav a:hover{color:var(--ink)}
+.intro{max-width:1120px;margin:0 auto;padding:40px 24px 8px}
+.intro h1{font:800 clamp(2.4rem,6vw,4.2rem)/1 var(--display);font-variation-settings:"wdth" 88;letter-spacing:-.03em;margin:0 0 16px;max-width:12ch}
+.intro p{max-width:56ch;margin:0;color:var(--ink-2);font-size:19px}
+.idrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:24px;font-size:15px;color:var(--ink-2)}
+.idrow input{font:500 15px ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:170px}
+.idrow input:focus{border-color:var(--ink);outline:none}
+.list{max-width:1120px;margin:0 auto;padding:40px 24px 80px;display:grid;gap:72px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:56px;align-items:center}
+.lay:nth-child(even){grid-template-columns:390px minmax(0,1fr)}.lay:nth-child(even) .copy{order:2}
+.copy h2{font:700 clamp(1.7rem,3.4vw,2.4rem)/1.08 var(--display);letter-spacing:-.02em;margin:0 0 12px}
+.copy p{margin:0 0 10px;color:var(--ink-2);max-width:46ch}
+.copy .does{font-size:15px;color:var(--ink-2);margin:14px 0 22px;padding-left:14px;border-left:3px solid var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:600 15px var(--body);padding:11px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.screen{width:390px;max-width:100%;height:600px;border-radius:34px;overflow:hidden;position:relative;background:#fff;box-shadow:0 0 0 8px #fff,0 0 0 9px var(--line),0 40px 80px -40px rgba(34,30,63,.45);isolation:isolate}
+.screen>*{height:100%}
+.code{display:none;margin-top:16px;max-height:280px;overflow:auto;background:#1E1B36;color:#E8E6FF;border-radius:14px;padding:16px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.code.on{display:block}
+.foot{max-width:1120px;margin:0 auto;padding:0 24px 60px;color:var(--ink-2);font-size:15px}
+body.embed{background:transparent}body.embed>:not(.solo):not(script):not(template){display:none!important}.solo{height:100vh}.solo>*{height:100%}
+@media (max-width:900px){.lay,.lay:nth-child(even){grid-template-columns:1fr;gap:28px}.lay:nth-child(even) .copy{order:0}.screen{margin:0 auto}}
+@media (max-width:430px){.screen{width:100%;height:560px;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 30px 60px -36px rgba(34,30,63,.45)}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">Critterkit</a><nav><a href="/demo">Live demo</a><a href="/docs">Docs</a><a href="/paint">Paint a mascot</a></nav></header>
+<section class="intro">
+  <h1>Screens with your mascot built in</h1>
+  <p>Ready-made layouts for the moments a mascot is best at. Each one is plain HTML and CSS you can restyle, and the mascot already knows what to do in it.</p>
+  <label class="idrow">Preview with your mascot <input id="mid" value="e5vy2ewhmfk2" spellcheck="false" autocomplete="off" aria-label="Mascot ID"></label>
+</section>
+<main class="list" id="list"></main>
+<p class="foot">Each layout needs the Critterkit script once on the page: <code>&lt;script src="https://critterkit.com/critter.js" defer&gt;&lt;/script&gt;</code>. The close-ups in the header and chat look sharpest after you paint a close-up on your mascot's page.</p>
+
+<!-- 1. Greeting header -->
+<template id="t-hello" data-title="Greeting header" data-lede="The first thing people see when they open the app. The mascot peeks up into the header, follows their finger and greets them by time of day." data-does="Says hello once per visit. Looks at whatever gets tapped. Celebrates when the session starts.">
+<section class="ck-hello">
+  <style>
+    .ck-hello{--ck-bg:#F6F2FF;--ck-ink:#2A2150;--ck-soft:#6E648F;--ck-accent:#2A2150;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+    .ck-hello__art{position:relative;height:300px;background:radial-gradient(120% 90% at 50% 100%,#FFD9C2 0,#F3E6FF 55%,#E6E0FF 100%);border-radius:0 0 36px 36px;overflow:hidden}
+    .ck-hello__art critter-mascot{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+    .ck-hello__body{padding:24px 24px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+    .ck-hello__kicker{margin:0;font-size:15px;color:var(--ck-soft)}
+    .ck-hello__title{margin:0;font-size:28px;line-height:1.12;letter-spacing:-.02em;font-weight:700;max-width:14ch}
+    .ck-hello__chips{display:flex;gap:8px;margin-top:2px}
+    .ck-hello__chips span{font-size:13px;padding:6px 11px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgba(42,33,80,.08)}
+    .ck-hello__cta{margin-top:auto;font:600 17px system-ui,-apple-system,sans-serif;padding:17px;border:0;border-radius:18px;background:var(--ck-accent);color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.6,.55,1)}
+    .ck-hello__cta:active{transform:scale(.97)}
+  </style>
+  <div class="ck-hello__art"><critter-mascot no-rules mascot="MASCOT_ID" framing="face"></critter-mascot></div>
+  <div class="ck-hello__body">
+    <p class="ck-hello__kicker">Good evening</p>
+    <h2 class="ck-hello__title">Ready for a quiet ten minutes?</h2>
+    <div class="ck-hello__chips"><span>6 day streak</span><span>12 min today</span></div>
+    <button class="ck-hello__cta" type="button">Start session</button>
+  </div>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot'),h=new Date().getHours();
+    root.querySelector('.ck-hello__kicker').textContent=h<5?'Still up?':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+    pip.addEventListener('ready',()=>setTimeout(()=>pip.say(h<12?'Morning! Want to start the day calm?':'Hey, nice to see you.'),600),{once:true});
+    root.querySelector('.ck-hello__cta').addEventListener('click',e=>{pip.point(e.currentTarget);pip.react('success',2000);pip.say('Here we go. Breathe in…')})})()</script>
+</section>
+</template>
+
+<!-- 2. Empty state -->
+<template id="t-empty" data-title="Empty state" data-lede="A blank list is where people decide whether to bother. The mascot peeks over the card and nudges them toward the first step." data-does="Peeks over the edge. Looks at the button when it's hovered or focused. Cheers when the first item is added.">
+<section class="ck-empty">
+  <style>
+    .ck-empty{--ck-bg:#F3F5F8;--ck-ink:#141A2E;--ck-soft:#5E6680;--ck-accent:#3557F5;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;padding:22px 20px;display:flex;flex-direction:column}
+    .ck-empty__bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12%}
+    .ck-empty__bar h2{margin:0;font-size:26px;letter-spacing:-.02em}
+    .ck-empty__bar span{font-size:14px;color:var(--ck-soft)}
+    .ck-empty__peek{width:230px;height:160px;margin:0 auto -4px;position:relative;z-index:1}
+    .ck-empty__peek critter-mascot{width:100%;height:100%;aspect-ratio:auto}
+    .ck-empty__card{position:relative;z-index:2;background:#fff;border-radius:26px;padding:26px 22px 22px;text-align:center;box-shadow:0 1px 0 rgba(20,26,46,.05),0 24px 48px -30px rgba(20,26,46,.35);margin-bottom:auto}
+    .ck-empty__card h3{margin:0 0 6px;font-size:21px;letter-spacing:-.01em}
+    .ck-empty__card p{margin:0 0 20px;color:var(--ck-soft);font-size:15px;line-height:1.45}
+    .ck-empty__cta{font:600 16px system-ui,-apple-system,sans-serif;padding:14px 20px;width:100%;border:0;border-radius:14px;background:var(--ck-accent);color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.6,.55,1),box-shadow .2s}
+    .ck-empty__cta:hover{box-shadow:0 10px 22px -10px var(--ck-accent)}.ck-empty__cta:active{transform:scale(.97)}
+    .ck-empty__done{display:none;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#EEF2FF;text-align:left;font-size:15px}
+    .ck-empty.is-filled .ck-empty__done{display:block}
+  </style>
+  <div class="ck-empty__bar"><h2>Today</h2><span>Thu, Dec 17</span></div>
+  <div class="ck-empty__peek"><critter-mascot no-rules mascot="MASCOT_ID" framing="face"></critter-mascot></div>
+  <div class="ck-empty__card">
+    <h3>Nothing on your list yet</h3>
+    <p>Add one small thing you want to get done today. Small counts.</p>
+    <button class="ck-empty__cta" type="button">Add your first task</button>
+    <div class="ck-empty__done">Drink a glass of water</div>
+  </div>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot'),cta=root.querySelector('.ck-empty__cta');
+    const look=()=>pip.point(cta);cta.addEventListener('mouseenter',look);cta.addEventListener('focus',look);
+    cta.addEventListener('click',()=>{root.classList.add('is-filled');cta.textContent='Add another';pip.react('success',2200);pip.say('First one! That’s how it starts.')})})()</script>
+</section>
+</template>
+
+<!-- 3. Success -->
+<template id="t-win" data-title="Success screen" data-lede="When someone finishes something, the mascot jumps for it. A short, earned moment instead of a toast." data-does="Celebrates as soon as the screen appears, with confetti. Happy face while the stats count up.">
+<section class="ck-win">
+  <style>
+    .ck-win{--ck-bg:#0F3B33;--ck-ink:#F2FFF8;--ck-soft:#A9D6C7;--ck-accent:#FFD35A;background:radial-gradient(90% 60% at 50% 30%,#1C5E50 0,var(--ck-bg) 70%);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 24px 26px;position:relative;overflow:hidden}
+    .ck-win__ring{position:absolute;left:50%;top:150px;width:210px;height:210px;margin:-105px 0 0 -105px;border-radius:50%;border:2px solid rgba(255,211,90,.5);opacity:0;pointer-events:none}
+    .ck-win.is-on .ck-win__ring{animation:ck-ring 1.6s cubic-bezier(.2,.7,.3,1) .35s both}.ck-win.is-on .ck-win__ring+.ck-win__ring{animation-delay:.6s}
+    @keyframes ck-ring{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.9)}}
+    .ck-win critter-mascot{--pip-size:150px;margin-top:26px}
+    .ck-win__title{margin:26px 0 6px;font-size:30px;letter-spacing:-.02em;line-height:1.1}
+    .ck-win__sub{margin:0;color:var(--ck-soft);font-size:15px}
+    .ck-win__stats{display:flex;gap:10px;margin:22px 0 auto;width:100%}
+    .ck-win__stats div{flex:1;padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.07)}
+    .ck-win__stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+    .ck-win__stats span{font-size:12px;color:var(--ck-soft)}
+    .ck-win__cta{width:100%;font:600 17px system-ui,-apple-system,sans-serif;padding:16px;border:0;border-radius:18px;background:var(--ck-accent);color:#1B2A22;cursor:pointer;margin-top:18px}
+    @media (prefers-reduced-motion:reduce){.ck-win.is-on .ck-win__ring{animation:none}}
+  </style>
+  <div class="ck-win__ring"></div><div class="ck-win__ring"></div>
+  <critter-mascot no-rules mascot="MASCOT_ID"></critter-mascot>
+  <h2 class="ck-win__title">Workout complete</h2>
+  <p class="ck-win__sub">That’s four this week. Your best streak yet.</p>
+  <div class="ck-win__stats"><div><b data-to="32">0</b><span>minutes</span></div><div><b data-to="286">0</b><span>calories</span></div><div><b data-to="4">0</b><span>this week</span></div></div>
+  <button class="ck-win__cta" type="button">Done</button>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot');let played=false,loaded=false,want=false;pip.addEventListener('ready',()=>{loaded=true;if(want&&!played){played=true;setTimeout(play,250)}},{once:true});
+    const play=()=>{root.classList.remove('is-on');void root.offsetWidth;root.classList.add('is-on');pip.react('success',2600);
+      root.querySelectorAll('[data-to]').forEach(b=>{const to=+b.dataset.to,t0=performance.now();const step=n=>{const p=Math.min(1,(n-t0)/900),e=1-Math.pow(1-p,3);b.textContent=Math.round(to*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)})};
+    new IntersectionObserver(es=>{if(es[0].isIntersecting&&!want){want=true;if(loaded&&!played){played=true;setTimeout(play,250)}}},{threshold:.6}).observe(root);
+    root.querySelector('.ck-win__cta').addEventListener('click',play)})()</script>
+</section>
+</template>
+
+<!-- 4. Assistant chat -->
+<template id="t-chat" data-title="Assistant chat" data-lede="Give your AI assistant a face. The avatar thinks while it types and reacts to what it says." data-does="Thinking face while a reply is on its way. Happy when the reply is good news, worried when it isn’t. Eyes follow the newest message.">
+<section class="ck-chat">
+  <style>
+    .ck-chat{--ck-bg:#FFFFFF;--ck-ink:#1C1A29;--ck-soft:#77738C;--ck-me:#1C1A29;--ck-them:#F1EFF7;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+    .ck-chat__head{display:flex;align-items:center;gap:12px;padding:18px 18px 14px;border-bottom:1px solid #EEEDF3}
+    .ck-chat__head critter-mascot{width:46px;height:46px;border-radius:50%;background:#F4EEFF;flex:none}
+    .ck-chat__head b{display:block;font-size:16px}.ck-chat__head span{font-size:13px;color:var(--ck-soft)}
+    .ck-chat__log{flex:1;overflow:hidden;padding:16px 16px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+    .ck-chat__msg{max-width:78%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.4;animation:ck-in .32s cubic-bezier(.3,1.5,.55,1) both;transform-origin:0 100%}
+    .ck-chat__msg.me{align-self:flex-end;background:var(--ck-me);color:#fff;border-bottom-right-radius:6px;transform-origin:100% 100%}
+    .ck-chat__msg.them{align-self:flex-start;background:var(--ck-them);border-bottom-left-radius:6px}
+    .ck-chat__dots{display:inline-flex;gap:4px;padding:14px 16px}.ck-chat__dots i{width:7px;height:7px;border-radius:50%;background:#A7A2BD;animation:ck-dot 1.1s infinite}.ck-chat__dots i:nth-child(2){animation-delay:.15s}.ck-chat__dots i:nth-child(3){animation-delay:.3s}
+    @keyframes ck-in{from{opacity:0;transform:translateY(8px) scale(.92)}}@keyframes ck-dot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+    .ck-chat__bar{display:flex;gap:8px;padding:12px 14px 18px}
+    .ck-chat__bar input{flex:1;min-width:0;font:15px system-ui,-apple-system,sans-serif;padding:12px 16px;border-radius:999px;border:1px solid #E4E2EC;background:#FAFAFC}
+    .ck-chat__bar button{border:0;border-radius:999px;padding:0 18px;font:600 15px system-ui,-apple-system,sans-serif;background:var(--ck-me);color:#fff;cursor:pointer}
+    @media (prefers-reduced-motion:reduce){.ck-chat__msg{animation:none}}
+  </style>
+  <div class="ck-chat__head"><critter-mascot no-rules mascot="MASCOT_ID" framing="head"></critter-mascot><div><b>Pip</b><span>Your budget buddy</span></div></div>
+  <div class="ck-chat__log"></div>
+  <form class="ck-chat__bar"><input placeholder="Ask anything" aria-label="Message"><button>Send</button></form>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot'),log=root.querySelector('.ck-chat__log'),form=root.querySelector('form'),inp=form.querySelector('input');
+    const add=(cls,html)=>{const d=document.createElement('div');d.className='ck-chat__msg '+cls;d.innerHTML=html;log.append(d);while(log.children.length>7)log.firstChild.remove();return d};
+    // mood: 'success' for good news, 'error' for bad news, anything else stays calm
+    const reply=(text,mood)=>{pip.setState('thinking');const dots=add('them','<span class="ck-chat__dots"><i></i><i></i><i></i></span>');dots.style.padding='0';
+      setTimeout(()=>{dots.remove();const m=add('them',text);pip.setState('idle');if(mood)pip.react(mood,2200);pip.point(m)},1400)};
+    const script=[['How am I doing on groceries this month?',['You’re $42 under your grocery budget, with 9 days left. Nice.','success']],['And eating out?',['That one’s $18 over. Want me to suggest a cap for next week?','error']]];
+    let i=0;const next=()=>{if(i>=script.length)return;const [q,[a,mood]]=script[i++];add('me',q);setTimeout(()=>reply(a,mood),500);setTimeout(next,4600)};
+    new IntersectionObserver(es=>{if(es[0].isIntersecting&&!i)setTimeout(next,600)},{threshold:.5}).observe(root);
+    form.addEventListener('submit',e=>{e.preventDefault();const q=inp.value.trim();if(!q)return;inp.value='';add('me',q.replace(/</g,'&lt;'));setTimeout(()=>reply('Good question. Hook me up to your real data and I’ll answer that one.'),400)})})()</script>
+</section>
+</template>
+
+<!-- 5. Loading -->
+<template id="t-load" data-title="Loading" data-lede="Long waits feel shorter with company. The mascot thinks along while the work happens, then celebrates when it’s ready." data-does="Thinking face and dots while loading. Small tips rotate underneath. Cheers when it’s done.">
+<section class="ck-load">
+  <style>
+    .ck-load{--ck-bg:#EFF4FF;--ck-ink:#13224A;--ck-soft:#5B6C93;--ck-accent:#3D6BFF;background:linear-gradient(#F6F9FF,var(--ck-bg));color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 30px}
+    .ck-load critter-mascot{--pip-size:140px}
+    .ck-load__title{margin:30px 0 6px;font-size:23px;letter-spacing:-.01em}
+    .ck-load__tip{margin:0;min-height:44px;color:var(--ck-soft);font-size:15px;line-height:1.45;max-width:28ch;transition:opacity .3s}
+    .ck-load__track{width:100%;max-width:260px;height:8px;border-radius:99px;background:#DCE5FB;margin-top:22px;overflow:hidden}
+    .ck-load__fill{height:100%;width:0;border-radius:inherit;background:var(--ck-accent);transition:width .5s cubic-bezier(.3,.8,.3,1)}
+    .ck-load__again{margin-top:26px;font:600 15px system-ui,-apple-system,sans-serif;padding:11px 18px;border-radius:12px;border:2px solid var(--ck-ink);background:none;color:var(--ck-ink);cursor:pointer;visibility:hidden}
+    .ck-load.is-done .ck-load__again{visibility:visible}
+  </style>
+  <critter-mascot no-rules mascot="MASCOT_ID"></critter-mascot>
+  <h2 class="ck-load__title">Building your plan</h2>
+  <p class="ck-load__tip">Looking at the last three months of spending…</p>
+  <div class="ck-load__track"><div class="ck-load__fill"></div></div>
+  <button class="ck-load__again" type="button">Run it again</button>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot'),tip=root.querySelector('.ck-load__tip'),fill=root.querySelector('.ck-load__fill'),title=root.querySelector('.ck-load__title');
+    const tips=['Looking at the last three months of spending…','Finding the bills that repeat…','Spotting where a little goes a long way…','Almost there…'];let tm=null,run=false;
+    const go=()=>{if(run)return;run=true;root.classList.remove('is-done');title.textContent='Building your plan';pip.setState('thinking');let p=0,k=0;fill.style.width='0';clearInterval(tm);
+      tm=setInterval(()=>{p=Math.min(100,p+12+Math.random()*10);fill.style.width=p+'%';if(p>k*25+20&&k<tips.length-1){k++;tip.style.opacity=0;setTimeout(()=>{tip.textContent=tips[k];tip.style.opacity=1},300)}
+        if(p>=100){clearInterval(tm);run=false;root.classList.add('is-done');title.textContent='Your plan is ready';tip.textContent='Three small changes could save you about $120 a month.';pip.setState('idle');pip.react('success',2400);pip.say('Done! Take a look.')}},700)};
+    new IntersectionObserver(es=>{if(es[0].isIntersecting&&!tm)setTimeout(go,500)},{threshold:.6}).observe(root);
+    root.querySelector('.ck-load__again').addEventListener('click',go)})()</script>
+</section>
+</template>
+
+<!-- 6. Offline -->
+<template id="t-off" data-title="Offline and errors" data-lede="Errors are where apps feel cold. The mascot owns the moment, so it reads as a hiccup instead of a failure." data-does="Worried face when something goes wrong. Thinks while it retries. Relieved and happy when it works.">
+<section class="ck-off">
+  <style>
+    .ck-off{--ck-bg:#FFF3EE;--ck-ink:#3A1E17;--ck-soft:#8A5D50;--ck-accent:#F0643C;background:var(--ck-bg);color:var(--ck-ink);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+    .ck-off__pill{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:#FFE1D6;color:#B4441F;margin-bottom:58px;display:inline-flex;align-items:center;gap:6px}
+    .ck-off__pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    .ck-off.is-ok .ck-off__pill{background:#DDF5E6;color:#1E7A45}
+    .ck-off critter-mascot{--pip-size:140px}
+    .ck-off__title{margin:28px 0 8px;font-size:24px;letter-spacing:-.01em}
+    .ck-off__text{margin:0 0 24px;color:var(--ck-soft);font-size:15px;line-height:1.45;max-width:30ch}
+    .ck-off__cta{font:600 16px system-ui,-apple-system,sans-serif;padding:14px 26px;border:0;border-radius:14px;background:var(--ck-accent);color:#fff;cursor:pointer;min-width:180px}
+    .ck-off__cta[disabled]{opacity:.7;cursor:default}
+  </style>
+  <span class="ck-off__pill">You’re offline</span>
+  <critter-mascot no-rules mascot="MASCOT_ID"></critter-mascot>
+  <h2 class="ck-off__title">Lost the connection</h2>
+  <p class="ck-off__text">Your changes are saved on this phone. We’ll sync them the moment you’re back.</p>
+  <button class="ck-off__cta" type="button">Try again</button>
+  <script>(()=>{const root=document.currentScript.parentElement,pip=root.querySelector('critter-mascot'),btn=root.querySelector('.ck-off__cta'),pill=root.querySelector('.ck-off__pill'),title=root.querySelector('.ck-off__title'),text=root.querySelector('.ck-off__text');let tries=0;
+    const sad=()=>{pip.setState('sad')};pip.addEventListener('ready',sad,{once:true});
+    btn.addEventListener('click',()=>{if(root.classList.contains('is-ok')){root.classList.remove('is-ok');pill.textContent='You’re offline';title.textContent='Lost the connection';btn.textContent='Try again';tries=0;sad();return}
+      btn.disabled=true;btn.textContent='Trying…';pip.setState('thinking');
+      setTimeout(()=>{btn.disabled=false;tries++;if(tries<2){btn.textContent='Try again';pip.setState('idle');pip.react('error',1800);pip.say('Still nothing. One more try?');setTimeout(sad,1900);return}
+        root.classList.add('is-ok');pill.textContent='Back online';title.textContent='All synced';text.textContent='Everything you did offline is saved.';btn.textContent='Show the offline screen again';pip.setState('idle');pip.react('success',2400);pip.say('Phew. We’re back!')},1300)})})()</script>
+</section>
+</template>
+
+<script>
+(()=>{
+  const source0=t=>t.innerHTML.trim().replace(/^ {2}/gm,'');
+  const list=document.getElementById('list'),mid=document.getElementById('mid');
+  const q=new URLSearchParams(location.search).get('mascot');if(q&&/^[a-z0-9]{6,24}$/.test(q))mid.value=q;
+  const ids=['t-hello','t-empty','t-win','t-chat','t-load','t-off'];
+  // ?embed=t-hello shows just that screen, for previews on other pages
+  const emb=new URLSearchParams(location.search).get('embed');
+  if(emb&&ids.includes(emb)){document.body.className='embed';const box=document.createElement('div');box.className='solo';document.body.prepend(box);
+    const t=document.getElementById(emb),tmp=document.createElement('div');tmp.innerHTML=source0(t).split('MASCOT_ID').join(mid.value.trim()||'e5vy2ewhmfk2');
+    const el=tmp.firstElementChild;el.querySelectorAll('script').forEach(x=>x.remove());box.append(el);const sc=document.createElement('script');sc.textContent=t.content.querySelector('script').textContent;el.append(sc);return}
+  const source=t=>t.innerHTML.trim().replace(/^ {2}/gm,'');
+  const render=(t,box)=>{box.innerHTML='';const id=mid.value.trim()||'e5vy2ewhmfk2';const tmp=document.createElement('div');tmp.innerHTML=source(t).split('MASCOT_ID').join(id);
+    const el=tmp.firstElementChild;el.querySelectorAll('script').forEach(s=>s.remove());box.append(el);
+    // run the layout's own script inside it, the same way it runs when pasted into an app
+    const code=t.content.querySelector('script').textContent,s=document.createElement('script');s.textContent=code;el.append(s)};
+  const prompt=(t,id)=>`Add this ${t.dataset.title.toLowerCase()} to my app using Critterkit (critterkit.com). Load https://critterkit.com/critter.js once, keep the mascot ID "${id}", match my app's fonts and colours by changing the --ck-* variables, and keep the mascot behaviour in the script as it is. Here is the layout:\n\n`;
+  ids.forEach((tid,i)=>{const t=document.getElementById(tid),sec=document.createElement('section');sec.className='lay';
+    sec.innerHTML=`<div class="copy"><h2>${t.dataset.title}</h2><p>${t.dataset.lede}</p><p class="does">${t.dataset.does}</p><div class="btns"><button class="btn" data-a="prompt">Copy prompt for your AI builder</button><button class="btn alt" data-a="code">Copy code</button><button class="btn alt" data-a="view" aria-expanded="false">View code</button></div><pre class="code"></pre></div><div class="screen" aria-label="${t.dataset.title} preview"></div>`;
+    list.append(sec);const box=sec.querySelector('.screen'),pre=sec.querySelector('.code');
+    const code=()=>source(t).split('MASCOT_ID').join(mid.value.trim()||'e5vy2ewhmfk2');
+    const copy=async(b,txt,label)=>{try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){pre.textContent=txt;pre.classList.add('on')}setTimeout(()=>{b.textContent=label},1600)};
+    sec.querySelector('[data-a=prompt]').addEventListener('click',e=>copy(e.currentTarget,prompt(t,mid.value.trim()||'e5vy2ewhmfk2')+code(),'Copy prompt for your AI builder'));
+    sec.querySelector('[data-a=code]').addEventListener('click',e=>copy(e.currentTarget,code(),'Copy code'));
+    sec.querySelector('[data-a=view]').addEventListener('click',e=>{const on=pre.classList.toggle('on');e.currentTarget.setAttribute('aria-expanded',on);e.currentTarget.textContent=on?'Hide code':'View code';pre.textContent=code()});
+    // build each screen when it scrolls near, so the page stays light
+    new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();render(t,box)}},{rootMargin:'300px'}).observe(box);
+    sec._render=()=>{if(box.childElementCount)render(t,box)}});
+  let tm;mid.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(/^[a-z0-9]{6,24}$/.test(mid.value.trim()))list.querySelectorAll('.lay').forEach(s=>s._render())},500)});
+})();
+</script>
+<script src="/critter.js"></script>
+</body>
+</html>

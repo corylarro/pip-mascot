@@ -140,6 +140,18 @@ section{padding:80px 0}
 @media (max-width:860px){.wins{grid-template-columns:1fr;gap:28px}}
 
 /* how */
+.screens{padding:40px 0 90px;overflow:hidden}
+.screens-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 56px;align-items:end}
+.screens-head p{margin:0;color:var(--ink-2);max-width:44ch}
+.screens-row{display:flex;gap:22px;padding:36px max(24px,calc((100vw - 1120px)/2 + 24px)) 8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.screens-row::-webkit-scrollbar{display:none}
+.screens-row figure{margin:0;flex:none;scroll-snap-align:center}
+.screens-row figure:nth-child(even){margin-top:42px}
+.phone{width:300px;height:520px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 7px #fff,0 0 0 8px #D9D6F2,0 40px 70px -40px rgba(34,30,63,.5)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+.screens-row figcaption{margin-top:18px;font:600 15px var(--body);color:var(--ink-2);text-align:center}
+.screens-all{display:inline-block;margin-top:22px;font-weight:600}
+@media (max-width:760px){.screens-head{grid-template-columns:1fr}.phone{width:264px;height:470px}.screens-row figure:nth-child(even){margin-top:0}}
 .how-head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px;counter-reset:s}
 .step{counter-increment:s;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -211,7 +223,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
 <div class="wrap">
   <header class="bar">
     <a class="mark" href="/" aria-label="Critterkit home"><i aria-hidden="true"></i>critterkit</a>
-    <nav aria-label="Page"><a href="/demo" class="nav-demo">Live demo</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="/docs">Docs</a><a href="/mascots" id="myLink" class="nav-me">Sign in</a></nav>
+    <nav aria-label="Page"><a href="/demo" class="nav-demo">Live demo</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="/layouts">Layouts</a><a href="/docs">Docs</a><a href="/mascots" id="myLink" class="nav-me">Sign in</a></nav>
   </header>
 
   <main>
@@ -262,6 +274,20 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
   </div>
 </section>
 </div>
+
+<section class="screens" aria-labelledby="sch">
+  <div class="wrap">
+    <div class="screens-head"><h2 id="sch">Drops into the screens that matter.</h2>
+      <p>Greeting headers, empty states, wins, an assistant that thinks while it types. Ready-made layouts where the mascot already knows what to do. Restyle them like any HTML.</p></div>
+  </div>
+  <div class="screens-row" tabindex="0" aria-label="Example screens, scroll sideways for more">
+    <figure><div class="phone"><iframe loading="lazy" title="Greeting header with the mascot peeking up" data-src="/layouts?embed=t-hello"></iframe></div><figcaption>Greeting header</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="Empty state with the mascot peeking over a card" data-src="/layouts?embed=t-empty"></iframe></div><figcaption>Empty state</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="Assistant chat with a mascot avatar" data-src="/layouts?embed=t-chat"></iframe></div><figcaption>Assistant chat</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="Success screen with the mascot celebrating" data-src="/layouts?embed=t-win"></iframe></div><figcaption>Success</figcaption></figure>
+  </div>
+  <div class="wrap"><a class="screens-all" href="/layouts">See all six layouts and copy the code</a></div>
+</section>
 
 <section class="moments" aria-labelledby="mh">
   <div class="wrap">
@@ -555,5 +581,7 @@ else { document.querySelectorAll('.try-cta').forEach(a => { a.textContent = 'See
   setInterval(() => { if (document.hidden) return; const a = home.getBoundingClientRect(), b = pip.getBoundingClientRect();
     st.classList.toggle('away', Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.bottom - b.bottom) > 40); }, 200); })();
 </script>
+<script>(()=>{const fr=[...document.querySelectorAll('.screens iframe[data-src]')];if(!fr.length)return;const go=f=>{if(!f.src)f.src=f.dataset.src};
+  if(!('IntersectionObserver' in window)){fr.forEach(go);return}const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){go(e.target);io.unobserve(e.target)}}),{rootMargin:'200px 400px'});fr.forEach(f=>io.observe(f))})()</script>
 </body>
 </html>
