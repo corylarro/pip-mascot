@@ -635,10 +635,13 @@ class PaintRig{
   _softBlit(M,L,B,dt,t,v){const ctx=this.ctx,oc=this._oc,pe=this.peerS.step(dt);
     if(this.sill&&this.face){const F=this.face.box,cx=F.x+F.w/2,cy=F.y+F.h/2,k=1+.14*pe,r=(Math.sin(t*1.7)*1.5+3)*pe*Math.PI/180;
       M=M.translate(cx,cy+F.h*1.05*pe).rotate(r*180/Math.PI).scale(k).translate(-cx,-cy)}
-    const sill=this.sill?this.sill*this.dpr:0,neck=this.face?this.face.box.y+this.face.box.h*1.12:0;
+    const sill=this.sill?this.sill*this.dpr:0,neck=this.face?this.face.box.y+this.face.box.h*1.06:0;
     if(sill){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,0,this.cv.width,sill);ctx.clip()}
     this._blitStrips(M,L,B,dt,t,v,1e9);
-    if(sill){ctx.restore();if(pe>.02){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,sill,this.cv.width,this.cv.height-sill);ctx.clip();this._blitStrips(M,L,B,0,t,v,neck);ctx.restore()}}}
+    if(sill){ctx.restore();if(pe>.02){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(0,sill,this.cv.width,this.cv.height-sill);ctx.clip();const fe=this.face.box.h*.22;this._blitStrips(M,L,B,0,t,v,neck+fe);
+      // soften where the neck goes behind the sill: erase the mascot's own pixels below the chin with a gradient
+      ctx.setTransform(M);ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;const g=ctx.createLinearGradient(0,neck,0,neck+fe);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');
+      ctx.fillStyle=g;ctx.fillRect(-L,neck,L*3,L*2);ctx.globalCompositeOperation='source-over';ctx.restore()}}}
   _blitStrips(M,L,B,dt,t,v,maxY){const ctx=this.ctx,oc=this._oc;ctx.setTransform(M);ctx.globalAlpha=this.fadeV;
     const walking=!!this.walkDir,idle=this.state==='idle'&&!walking;
     // the top trails behind a walk, follows the eyes a little, and drifts when idle
