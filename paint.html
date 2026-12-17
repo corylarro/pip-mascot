@@ -530,7 +530,7 @@ document.querySelectorAll('#snipKind button').forEach(b=>b.addEventListener('cli
   if(snipId){$('snippet').textContent=snipCode(snipId,snipKind);$('saveMsg').textContent=SNIP_HINT[snipKind]}}));
 const snipCode=(id,kind)=>CK.snipCode(id,kind),aiPrompt=(id,kind)=>CK.aiPrompt(id,kind,$('mname').value);
 function showSnippet(id){snipId=id;const code=snipCode(id,snipKind);$('snipKind').hidden=false;
-  $('snippet').textContent=code;$('snippet').hidden=false;const op=$('openPage');op.href='/mascots?id='+encodeURIComponent(id);op.textContent=`Open ${($('mname').value||'').trim()||'your mascot'}’s page: test it, make moments, check it’s live`;op.hidden=false;$('tryPlain').href='/embed-test?mascot='+encodeURIComponent(id);$('useActions').hidden=false;$('save').textContent='Save again as a new copy';
+  $('snippet').textContent=code;$('snippet').hidden=false;const op=$('openPage');op.href='/mascots?pack=1&id='+encodeURIComponent(id);op.textContent=`Open ${($('mname').value||'').trim()||'your mascot'}’s page: test it, make moments, check it’s live`;op.hidden=false;$('tryPlain').href='/embed-test?mascot='+encodeURIComponent(id);$('useActions').hidden=false;$('save').textContent='Save again as a new copy';
   try{localStorage.setItem('pip-painted-id',id);localStorage.setItem('pip-painted-name',$('mname').value.trim()||'Painted mascot')}catch(e){}}
 function showUse(){$('useCard').hidden=false;if(current.savedId){$('mname').value=current.name||'';showSnippet(current.savedId);$('saveMsg').textContent=SNIP_HINT[snipKind]}
   else{$('openPage').hidden=true;$('snippet').hidden=true;$('snipKind').hidden=true;$('useActions').hidden=true;$('save').textContent='Save and get the code';$('saveMsg').textContent=''}}
@@ -548,7 +548,13 @@ $('save').addEventListener('click',async()=>{if(!current||!(current.sheet||curre
     if(atlas&&atlas.atlas){btn.textContent='Saving poses…';
       const r2=await fetch('/api/mascot?id='+encodeURIComponent(j.id),{method:'PUT',headers:H,body:JSON.stringify(atlas)}).catch(()=>null);
       if(!r2||!r2.ok)console.warn('Poses were not saved; the mascot still works, it just prepares them when it loads.')}
-    current.savedId=j.id;current.name=name;DB.put(current);showSnippet(j.id);$('saveMsg').textContent=SNIP_HINT[snipKind];rig.react('success',1600)}
+    current.savedId=j.id;current.name=name;DB.put(current);showSnippet(j.id);$('saveMsg').textContent=SNIP_HINT[snipKind];rig.react('success',1600);
+    // the free pose pack paints in the background; the mascot page picks up where this leaves off
+    if(current.mode==='sheet'&&atlas&&atlas.atlas)(async()=>{let pm=$('packMsg');if(!pm){pm=document.createElement('p');pm.id='packMsg';pm.className='hint';pm.setAttribute('aria-live','polite');$('saveMsg').after(pm)}
+      try{const d=await (await fetch('/api/mascot?id='+encodeURIComponent(j.id)+'&fresh='+Date.now())).json();
+        const out=await P.paintPack({id:j.id,pass,data:d,onStep:(n,all,pp)=>{pm.textContent=pp?`Painting the free pose pack: ${pp.label.toLowerCase()} (${n+1} of ${all}). Keep this page open, or open its page and it carries on there.`:`Pose pack: ${n} of ${all} painted.`}});
+        pm.textContent=out.failed.length?`Pose pack done, except ${out.failed.join(', ').toLowerCase()}. You can repaint those on its page.`:'Pose pack done: cheering, covering its eyes, thumbs up, a shrug, pointing down, a sign, sitting, hanging and leaning out.'}
+      catch(e){pm.textContent='The pose pack paused. Open its page to finish it.'}})()}
   catch(e){$('saveMsg').textContent='Couldn’t save: '+(e.message||e);btn.textContent='Save and get the code'}finally{btn.disabled=false}});
 $('copyAI').addEventListener('click',async()=>{if(!snipId)return;const t=aiPrompt(snipId,snipKind),b=$('copyAI');
   try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it into Cursor, Lovable, Bolt or Claude'}catch(e){$('snippet').textContent=t}

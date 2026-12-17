@@ -101,7 +101,7 @@ export default async function handler(req, res) {
       const name = String(b.name || '').toLowerCase();
       if (!/^[a-z0-9-]{1,24}$/.test(name)) { res.status(400).json({ error: 'Pose names use lowercase letters, numbers and dashes.' }); return; }
       // a pose can stand in for one of the built-in reactions ("use this pose when it points at something")
-      const ROLES = ['point', 'thinking', 'success', 'error', 'wave', 'dance', 'sleeping', 'love', 'surprised', 'confused', 'sad'];
+      const ROLES = ['point', 'thinking', 'success', 'error', 'wave', 'dance', 'sleeping', 'love', 'surprised', 'confused', 'sad', 'cover', 'ok', 'pointdown', 'sign', 'sit', 'hang'];
       if (b.role !== undefined && !b.image && !b.remove) {
         const role = ROLES.includes(b.role) ? b.role : null;
         if (!(meta.poses || []).some(p => p.name === name)) { res.status(404).json({ error: 'No pose with that name.' }); return; }
@@ -131,7 +131,7 @@ export default async function handler(req, res) {
         if (trick && b.prop && b.prop.image) { const mp = /^image\/(webp|png)$/.test(b.prop.mime) ? b.prop.mime : 'image/png';
           prop = { url: (await saveFile(`mascots/${id}/poses/${name}-${pv}-prop.${mp.split('/')[1]}`, Buffer.from(b.prop.image, 'base64'), mp)).url, mime: mp }; }
         const nf = 1 + (url2 ? 1 : 0) + more.length, air = Array.isArray(b.air) ? b.air.slice(0, nf).map(Boolean) : [];
-        poses = [...poses, { name, url: blob.url, mime, ...(url2 ? { url2, mime2: /^image\/(webp|png)$/.test(b.mime2) ? b.mime2 : 'image/png' } : {}), ...(more.length ? { more } : {}), ...(b.once && url2 ? { once: true } : {}), ...(air.some(Boolean) ? { air } : {}), ...(prop ? { prop, trick } : {}), ...(Number(b.pace) >= .5 && Number(b.pace) <= 2.5 && Number(b.pace) !== 1 ? { pace: Number(b.pace) } : {}), desc: String(b.desc || '').slice(0, 200), v: pv, created: new Date().toISOString(), ...(prevRole ? { role: prevRole } : {}) }];
+        poses = [...poses, { name, url: blob.url, mime, ...(Array.isArray(b.box) && b.box.length === 4 && b.box.every(n => typeof n === 'number' && n >= 0 && n <= 1) ? { box: b.box } : {}), ...(url2 ? { url2, mime2: /^image\/(webp|png)$/.test(b.mime2) ? b.mime2 : 'image/png' } : {}), ...(more.length ? { more } : {}), ...(b.once && url2 ? { once: true } : {}), ...(air.some(Boolean) ? { air } : {}), ...(prop ? { prop, trick } : {}), ...(Number(b.pace) >= .5 && Number(b.pace) <= 2.5 && Number(b.pace) !== 1 ? { pace: Number(b.pace) } : {}), desc: String(b.desc || '').slice(0, 200), v: pv, created: new Date().toISOString(), ...(prevRole ? { role: prevRole } : {}) }];
       }
       meta.poses = poses;
       await writeJson(`mascots/${id}/data.json`, meta);
@@ -226,7 +226,7 @@ export default async function handler(req, res) {
       const host = req.headers['x-forwarded-host'] || req.headers.host;
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15'); res.setHeader('x-ck-store', storeName());   // browsers always ask, the CDN keeps it 15s: changes show within ~15s
       const out = { id, mode: meta.mode, grid: meta.grid, face: meta.face, name: meta.name, greeting: meta.greeting, rules: meta.rules || [], reacts: meta.reacts ?? null,
-        poses: (meta.poses || []).map(p => ({ name: p.name, desc: p.desc, ...(p.role ? { role: p.role } : {}), image: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&v=${p.v}`, ...(p.url2 ? { image2: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=2&v=${p.v}` } : {}),
+        poses: (meta.poses || []).map(p => ({ name: p.name, desc: p.desc, ...(p.role ? { role: p.role } : {}), ...(p.box ? { box: p.box } : {}), image: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&v=${p.v}`, ...(p.url2 ? { image2: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=2&v=${p.v}` } : {}),
           ...(p.more && p.more.length ? { frames: [1, 2, ...p.more.map((_, i) => i + 3)].map(f => `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}${f > 1 ? `&f=${f}` : ''}&v=${p.v}`) } : {}),
           ...(p.once ? { once: true } : {}), ...(p.air ? { air: p.air } : {}), ...(p.pace ? { pace: p.pace } : {}), ...(p.prop ? { trick: p.trick, prop: `https://${host}/api/mascot?id=${id}&img=pose&name=${p.name}&f=prop&v=${p.v}` } : {}) })),
         image: `https://${host}/api/mascot?id=${id}&img=1` };

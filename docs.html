@@ -242,6 +242,12 @@ pip.say(<span class="s">'Saved!'</span>, { hold: <span class="s">1500</span> })<
           <thead><tr><th>Method</th><th>What it does</th></tr></thead>
           <tbody>
             <tr><td><code>goTo(el, options)</code></td><td>Walks to an element. <code>mode</code> is <code>'point'</code> (stand beside it and point, the default) or <code>'sit'</code> (sit on top of it). Optional <code>state</code> and <code>text</code>. Walks home afterwards unless <code>stay: true</code>.</td></tr>
+            <tr><td><code>sign(text, ms)</code></td><td>Holds up a sign with your text on it, like <code>pip.sign('Saved!')</code>. Short words read best. Pose pack.</td></tr>
+            <tr><td><code>thumbsUp(text)</code></td><td>A thumbs up, with an optional line. Also <code>react('ok')</code>. Pose pack.</td></tr>
+            <tr><td><code>sit(el, { ms, text })</code></td><td>Hops onto an element and sits on its top edge with its legs hanging over. Floating mascots. Pose pack.</td></tr>
+            <tr><td><code>hang(el, { ms, text })</code></td><td>Hangs from the top edge of an element by its hands, like a modal that just opened. Floating mascots. Pose pack.</td></tr>
+            <tr><td><code>peekIn({ side, text, ms })</code></td><td>Slides in from the side of the screen, leaning in for a quick “psst”. <code>side</code> is <code>'right'</code> or <code>'left'</code>.</td></tr>
+            <tr><td><code>peer()</code></td><td>Framed headers with <code>peer</code>: leans out over the edge to look down at the page. Pose pack.</td></tr>
             <tr><td><code>point(el, text)</code></td><td>Shortcut for walking over and pointing at something.</td></tr>
             <tr><td><code>react(name, ms)</code></td><td>Shows a reaction for a moment, then goes back to normal.</td></tr>
             <tr><td><code>setState(name)</code></td><td>Holds a state until you change it, for example <code>'thinking'</code> while something loads.</td></tr>
@@ -438,6 +444,7 @@ pip.play([{ do: <span class="s">'pose'</span>, name: <span class="s">'skateboard
             <tr><td><code>avoid="false"</code></td><td>Don't step aside for chat bubbles and banners.</td></tr>
             <tr><td><code>no-hide</code></td><td>Remove the visitor's close button.</td></tr>
             <tr><td><code>dock</code></td><td>Live inside an element instead of a corner.</td></tr>
+            <tr><td><code>peer</code></td><td>With <code>framing="face"</code>: every so often the mascot ducks down and pops back up leaning out of the frame with its hands on the edge, looking down at the page. Uses the lean-out pose from the pose pack. <code>pip.peer()</code> does it on demand.</td></tr>
             <tr><td><code>framing</code></td><td>Painted mascots only. <code>face</code> zooms in on the face so it fills a header or a card, and <code>head</code> shows the whole head for avatars and small spots. Size it with CSS (it fills the width and is square unless you set a height). It stays where you put it: eyes follow the pointer, expressions and speech still work, and <code>point()</code> turns its eyes to the target. Example: <code>&lt;critter-mascot mascot="ID" framing="face" style="height:260px"&gt;</code></td></tr>
             <tr><td><code>sleep-after</code></td><td>Seconds of quiet before the mascot dozes off. <code>0</code> keeps it awake.</td></tr>
             <tr><td><code>state</code></td><td>Start in a state, like <code>thinking</code>.</td></tr>

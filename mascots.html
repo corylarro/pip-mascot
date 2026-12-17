@@ -284,6 +284,12 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
           </div>
           <p class="err" id="poseErr" aria-live="polite"></p>
         </section>
+        <section class="step" id="pack-step" aria-labelledby="spk">
+          <h2 id="spk">Pose pack <span class="tag">Free</span></h2>
+          <p class="sub">Nine extra poses your mascot uses on its own: cheering for wins, covering its eyes on password fields, a thumbs up, a shrug, pointing down at buttons, holding a sign with any text, sitting on things, hanging from edges, and leaning out of a header. New mascots get it automatically.</p>
+          <p style="margin-top:10px"><button class="btn" id="packGo" type="button">Paint the pose pack</button></p>
+          <p class="hint" id="packNote" aria-live="polite"></p>
+        </section>
         <section class="step" id="close-step" aria-labelledby="sc">
           <h2 id="sc">Close-ups for headers and avatars <span class="tag">1 credit each</span></h2>
           <p class="sub">Paints six big head-and-shoulders expressions, so <code>framing="face"</code> fills a header and <code>framing="head"</code> makes a sharp avatar. Eyes and expressions still animate. The lean-out pose lets a header mascot put its hands on the edge and lean over to look down at the page (add <code>peer</code> to the tag).</p>
@@ -665,8 +671,22 @@ const slug = t => String(t || '').toLowerCase().replace(/\b(a|an|the|and|with|on
 const ROLE_OPTS = [['', 'Only when asked for'], ['point', 'Instead of pointing (missed fields, buttons)'], ['thinking', 'While thinking (loading)'], ['success', 'When celebrating'], ['error', 'When worried (errors)'], ['wave', 'When waving hello'], ['dance', 'When dancing'], ['sleeping', 'When napping'], ['love', 'When in love'], ['surprised', 'When surprised'], ['confused', 'When confused'], ['sad', 'When sad']];
 const ROLE_TXT = Object.fromEntries(ROLE_OPTS.filter(o => o[0]).map(([v, t]) => [v, t]));
 const poseCode = n => plat === 'ios' ? `["do": "pose", "name": "${n}"]` : `{ do: 'pose', name: '${n}' }`;
+let packBusy = false, packAuto = false;
+async function runPack() {
+  if (packBusy || !PE || !PE.paintPack) return; const d = await freshP; if (!d) return;
+  packBusy = true; $('packGo').hidden = true; const note = $('packNote');
+  try {
+    const out = await PE.paintPack({ id: cur.id, pass: key, data: d, onStep: (n, all, p) => { note.textContent = p ? `Painting ${p.label.toLowerCase()}… (${n + 1} of ${all}, about a minute each. You can keep using this page.)` : `${n} of ${all} painted.`; } });
+    note.textContent = out.failed.length ? `Done, except ${out.failed.join(', ').toLowerCase()}. Tap the button to try those again.` : 'All nine poses are painted. Your mascot uses them on its own from now on.';
+  } catch (e) { note.textContent = e.status === 402 ? 'This mascot has used its free pack paints. Custom poses still work with credits.' : 'The pose pack stopped: ' + e.message + ' Tap the button to pick up where it left off.'; }
+  finally { packBusy = false; freshP = fresh(); await loadPoses(); }
+}
 async function loadPoses() {
   const d = await freshP; const list = (d && d.poses) || [];
+  { const P = PE && PE.PACK || [], has = P.filter(p => p.n === 'lean' ? d && d.lean : list.some(x => x.name === 'ck-' + p.n)).length, go = $('packGo');
+    go.hidden = !canEdit || has >= P.length || packBusy; if (!packBusy) $('packNote').textContent = !P.length ? '' : has >= P.length ? 'All nine poses are painted. They play on their own; see the docs for sign(), sit(), hang() and peekIn().' : has ? `${has} of ${P.length} painted. Paint the rest for free.` : '';
+    go.textContent = has ? 'Paint the missing poses' : 'Paint the pose pack';
+    if (canEdit && has < P.length && !packBusy && new URLSearchParams(location.search).get('pack') === '1' && !packAuto) { packAuto = true; runPack(); } }
   { const go = $('closeGo'), see = $('closeSee'), has = !!(d && d.close); go.hidden = !canEdit; go.href = '/paint?closeup=' + encodeURIComponent(cur.id); const lg = $('leanGo'); lg.hidden = !canEdit; lg.href = '/paint?lean=' + encodeURIComponent(cur.id); lg.textContent = d && d.lean ? 'Paint the lean-out again' : 'Paint a lean-out pose'; go.textContent = has ? 'Paint the close-up again' : 'Paint a close-up';
     see.href = '/examples/framing?mascot=' + encodeURIComponent(cur.id); $('closeNote').textContent = has ? 'This mascot has a close-up.' : 'Without a close-up, framing zooms into the full-body painting, which looks softer.'; }
   $('poseForm').hidden = !canEdit; $('posePrev').hidden = true; $('poseErr').textContent = '';
@@ -957,6 +977,7 @@ const CREATURES = /^(a |an |the )?(robot|dinosaur|dragon|human|person|man|woman|
 const changesCharacter = t => CHANGES.test(t) || CREATURES.test(t);
 $('poseDesc').addEventListener('input', () => { $('poseWarn').hidden = !changesCharacter($('poseDesc').value.trim()); });
 $('poseForm').addEventListener('submit', e => { e.preventDefault(); paintPose(); });
+$('packGo').addEventListener('click', runPack);
 $('poseAgain').addEventListener('click', paintPose);
 $('poseSize').addEventListener('input', renderPose);
 $('poseSize').addEventListener('change', showPose);

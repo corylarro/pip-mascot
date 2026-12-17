@@ -135,7 +135,7 @@ const FSTATES={idle:{},thinking:{curve:.08,mouthW:.6,browY:-.25},success:{happy:
   confused:{browTilt:-8,curve:-.15,mouthW:.6},giggle:{happy:1,curve:1,mouthOpen:.45,blush:1}};
 const STATES={idle:{},thinking:{look:[.5,-.85],tilt:-3},success:{happy:1},error:{worried:1},surprised:{surprised:1},talking:{},
   sleeping:{blink:1,tilt:4,zzz:1},love:{happy:1},wave:{happy:.7},confused:{confused:1,tilt:7,q:1},giggle:{happy:1},
-  dance:{happy:1},sad:{worried:1,tilt:-2,look:[0,.75]},peek:{look:[0,-.7]}};
+  dance:{happy:1},sad:{worried:1,tilt:-2,look:[0,.75]},peek:{look:[0,-.7]},ok:{happy:.6}};
 class PaintRig{
   constructor(canvas,{bubble,onState,fit,sleepAfter,pad,padTop}={}){
     this.fit=fit||0;this.pad=pad||0;this.padTop=padTop||0;this.sleepAfter=sleepAfter===undefined?20000:sleepAfter;this.cfg={name:'',greeting:'Hi there!'};this._ls=[];this.focusLook=0;
@@ -145,7 +145,7 @@ class PaintRig{
       lookX:new Spring(0,120,16),lookY:new Spring(0,120,16),tilt:new Spring(0,90,12),lean:new Spring(0,90,12),zzz:new Spring(0),q:new Spring(0)};
     for(const [k,v0] of Object.entries(FBASE))this.s['f_'+k]=new Spring(v0,170,20);
     this.squash=new Spring(1,320,13);this.sink=new Spring(0,150,17);this.slump=new Spring(0,120,14);this.groove=new Spring(0,90,12);this.state='idle';this.look=[0,0];this.timer=null;this.cover=false;
-    this.bendX=new Spring(0,70,6.5);this.sill=0;this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
+    this.bendX=new Spring(0,70,6.5);this.sideT=new Spring(0,90,11);this.sill=0;this.jig=new Spring(0,210,9);this.stretch=new Spring(0,38,7.5);this.grow=new Spring(1,46,7);this.fx=[];this.fadeV=1;this.props=[];this.sway=new Spring(0,60,8);this.walkDir=0;this.walkT=0;this.nextIdle=performance.now()+7000;this.yawnUntil=0;this.yawned=false;this.idleLook=0;this.idleTilt=0;
     this.jumpY=0;this.jumpV=0;this.shake=0;this.t=0;this.nextBlink=1.2;this.blinkStart=-1;this.parts=[];this.pokes=[];this.lastAct=performance.now();this.lastPointer=0;this.nextGlance=0;
     const on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);this._ls.push([t,ev,fn,o])};
     this._resize();on(window,'resize',()=>this._resize());
@@ -177,7 +177,9 @@ class PaintRig{
   _yawn(){this.yawned=true;this.yawnUntil=performance.now()+1700;this.stretch.t=1;setTimeout(()=>{this.stretch.t=0},1100)}
   point(x,y){const r=this.cv.getBoundingClientRect(),side=x<r.left+r.width/2?'L':'R';this.lookAt(x,y);this.focusLook=performance.now()+2600;
     const PRp=this.poseRoles&&this.poseRoles.point&&this.poses&&this.poses[this.poseRoles.point];   // a custom pose picked to stand in for pointing
-    if(PRp||(this.full&&this.full['point'+side])){this.pointSide=side;this.pointUntil=performance.now()+3400;this.squash.v-=1.6;this.s.lean.t=0}
+    // a target well below the mascot gets the point-down pose, if it has one
+    const dyP=y-(r.top+r.height*.55),dxP=x-(r.left+r.width/2),PRd=this.poseRoles&&this.poseRoles.pointdown&&this.poses&&this.poses[this.poseRoles.pointdown];this.pointDown=!!PRd&&dyP>Math.abs(dxP)*1.1&&dyP>40;
+    if(this.pointDown||PRp||(this.full&&this.full['point'+side])){this.pointSide=side;this.pointUntil=performance.now()+3400;this.squash.v-=1.6;this.s.lean.t=0}
     else{this.s.lean.t=(side==='L'?-1:1)*6;clearTimeout(this._pt);this._pt=setTimeout(()=>{this.s.lean.t=0},1400)}}
   unpoint(){this.s.lean.t=0;this.pointSide=null}
   lookAtCaret(inp){const r=inp.getBoundingClientRect(),cs=getComputedStyle(inp);const m=PaintRig._m||(PaintRig._m=document.createElement('canvas').getContext('2d'));m.font=cs.font;
@@ -287,6 +289,14 @@ class PaintRig{
     // a short move: 3-4 frames in order, played once (holding the last) or looped; air marks frames where it's off the ground
     const more=(opt&&opt.more||[]).filter(Boolean);(this.poseTrick||(this.poseTrick={}))[name]=opt&&opt.trick&&opt.prop?{trick:opt.trick,prop:opt.prop,cx:opt.cx||.5,foot:opt.foot||.98,bw:opt.bw||.8,pace:Math.max(.5,Math.min(2.5,Number(opt.pace)||1))}:null;
     (this.poseSeq||(this.poseSeq={}))[name]=canvas2&&(more.length||opt&&(opt.once||(opt.air||[]).some(Boolean)))?{frames:[canvas,canvas2,...more],once:!!opt.once,air:(opt.air||[]).map(Boolean),pace:Math.max(.5,Math.min(2.5,Number(opt.pace)||1))}:null}
+  // Where a pose sits on the canvas (resting, in CSS pixels from the canvas's top-left): used to put hands or a seat on a page edge
+  poseRect(name){const P=this.poses&&this.poses[name];if(!P||!this.base||!this.W)return null;
+    if(!P._ab){const S=96,c=canvasOf(S,S),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(P,0,0,S,S);const d=x.getImageData(0,0,S,S).data;let x0=S,y0=S,x1=-1,y1=-1;
+      for(let i=0;i<S*S;i++)if(d[i*4+3]>60){const px=i%S,py=(i/S)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}P._ab=x1<0?[0,0,1,1]:[x0/S,y0/S,(x1-x0+1)/S,(y1-y0+1)/S]}
+    const L=this.base.canvas.width,R=P.width/L,ox=-(R-1)/2*L,oy=-(R-1)*L,W=this.W,H=this.H,B=this.base.bbox;
+    const ground=this.fit?H*.97:H*.9,scale=this.fit?Math.min(W/(1+2*this.pad)*this.fit/B.w,H/(1+this.padTop)*this.fit/B.h):Math.min(W*.66/B.w,H*.68/B.h);
+    const X=v=>W/2+(v-(B.x+B.w/2))*scale,Y=v=>ground+(v-(B.y+B.h))*scale,a=P._ab;
+    return {x:X(ox+a[0]*P.width),y:Y(oy+a[1]*P.height),w:a[2]*P.width*scale,h:a[3]*P.height*scale}}
   pose(name,ms=2600){if((!this.poses||!this.poses[name])&&this._posePending&&this._posePending[name]){this._posePending[name].then(()=>this.pose(name,ms));return ms}   // still downloading: play it when it arrives
     if(!this.poses||!this.poses[name])return 0;this._pnName=null;this.poseNow={name,until:performance.now()+ms};this.squash.v-=2.2*RM;this.lastAct=performance.now();this.emote('spark',4);
     clearTimeout(this._poseT);this._poseT=setTimeout(()=>{this.squash.v-=1.6*RM},ms);return ms}
@@ -341,13 +351,13 @@ class PaintRig{
     if(!this.sill){ctx.save();ctx.globalAlpha=(1-clamp(sink,0,1)*.9)*this.fadeV;ctx.translate(W/2,ground);ctx.scale(1-lift*.4,.16);ctx.translate(-W/2,-ground);ctx.fillStyle=sg;ctx.beginPath();ctx.arc(W/2,ground,B.w*scale*.5,0,Math.PI*2);ctx.fill();ctx.restore()}
     // body
     const sinkPx=sink*B.h*scale*.5;ctx.save();if(sink>.01){ctx.beginPath();ctx.rect(0,0,W,ground+1);ctx.clip()}
-    const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow)*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
+    const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow+this.sideT.step(dt))*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
     // Soft body: the character is drawn into its own layer first, then laid down in thin horizontal slices so the top can lag, bend and jiggle while the feet stay planted
     const MC=this.ctx,M0=MC.getTransform(),L0=this.base.canvas.width;if(!this._oc||this._oc.width!==L0*2){this._oc=canvasOf(L0*2,L0*2);this._ox=this._oc.getContext('2d')}
     ctx=this._ox;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
     // a pose plays when asked for, or stands in for a built-in reaction it was picked for (pointing, thinking, napping…)
     const pnow=performance.now(),PR=this.poseRoles||{};let pn=this.poseNow&&pnow<this.poseNow.until?this.poseNow.name:null;
-    if(!pn&&this.poses){if(this.pointSide&&pnow<this.pointUntil&&PR.point)pn=PR.point;else if(PR[this.state])pn=PR[this.state]}
+    if(!pn&&this.poses){const pt=this.pointSide&&pnow<this.pointUntil;if(this.cover&&PR.cover&&this.poses[PR.cover])pn=PR.cover;else if(pt&&this.pointDown&&PR.pointdown&&this.poses[PR.pointdown])pn=PR.pointdown;else if(pt&&PR.point)pn=PR.point;else if(PR[this.state])pn=PR[this.state]}
     const posed=pn&&this.poses&&this.poses[pn];
     const FF=this.full||{},pointing=!posed&&this.pointSide&&performance.now()<this.pointUntil&&FF['point'+this.pointSide];
     const wantWave=!posed&&!pointing&&this.state==='wave'&&!!FF.waveA;
@@ -375,7 +385,7 @@ class PaintRig{
         let hop=0,a0=-1,a1=-1,acc=0;for(let j=0;j<n;j++){if(SQ.air[j]){if(a0<0)a0=acc;a1=acc+Math.min(D[j],600*k)}acc+=D[j]}
         if(a0>=0&&e>=a0&&e<=a1)hop=Math.sin(Math.PI*(e-a0)/(a1-a0))*L*.32*RM;
         ctx.drawImage(SQ.frames[i],ox,oy-hop)}
-      else if(!P2)ctx.drawImage(posed,ox,oy);
+      else if(!P2){ctx.drawImage(posed,ox,oy);const SB=this.signText&&this.poseBoxes&&this.poseBoxes[pn];if(SB)drawSign(ctx,this.signText,ox+SB[0]*posed.width,oy+SB[1]*posed.height,SB[2]*posed.width,SB[3]*posed.height)}
       else{const p=(t*1.25)%1,e=x=>x*x*(3-2*x),bw=p<.42?0:p<.5?e((p-.42)/.08):p<.92?1:1-e((p-.92)/.08),a0=ctx.globalAlpha;
         if(bw<1){ctx.globalAlpha=a0*(1-bw*bw*bw);ctx.drawImage(posed,ox,oy)}if(bw>0){ctx.globalAlpha=a0*bw;ctx.drawImage(P2,ox,oy)}ctx.globalAlpha=a0}}
     else if(pointing){const fr=FF['point'+this.pointSide];ctx.drawImage(fr.canvas,-fr.off.dx,-fr.off.dy)}
@@ -528,8 +538,26 @@ function imgURL(u){const f=typeof window!=='undefined'&&window.PIP_IMAGE_FORMAT;
 function trickBox(data){const m=data&&data.atlasMeta,b=m&&m.boxes&&m.boxes[0];return b?{cx:(b.x+b.w/2)/m.size,foot:(b.y+b.h)/m.size,bw:b.w/m.size}:{}}
 // the board picture, cut down to just the board
 function propCanvas(img){const k=keyOut(img),b=k.bbox,c=canvasOf(Math.max(1,Math.round(b.w)),Math.max(1,Math.round(b.h)));c.getContext('2d').drawImage(k.canvas,b.x,b.y,b.w,b.h,0,0,c.width,c.height);return c}
+// Text on the sign pose: fits the words to the sign, a friendly hand-lettered look in the mascot's own ink
+function drawSign(ctx,text,x,y,w,h){const pad=Math.min(w,h)*.12,W=w-pad*2,H=h-pad*2;if(W<8||H<8)return;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#2A2140';
+  const words=String(text).split(/\s+/).slice(0,12);let size=H,lines=[words.join(' ')];
+  for(;size>6;size*=.92){ctx.font=`800 ${size}px ui-rounded,"SF Pro Rounded","Nunito","Arial Rounded MT Bold",system-ui,sans-serif`;lines=[];let cur='';
+    for(const wd of words){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>W&&cur){lines.push(cur);cur=wd}else cur=t}if(cur)lines.push(cur);
+    if(lines.length*size*1.08<=H&&lines.every(l=>ctx.measureText(l).width<=W))break}
+  const lh=size*1.08,y0=y+h/2-(lines.length-1)*lh/2;ctx.translate(x+w/2,0);ctx.rotate(-.02);lines.forEach((l,i)=>ctx.fillText(l,0,y0+i*lh));ctx.restore()}
+// Find the blank sign in a sign pose: the largest bright, plain patch. Returns [x,y,w,h] as fractions of the canvas, or null
+function findSign(canvas){const S=160,c=canvasOf(S,S),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(canvas,0,0,S,S);const d=x.getImageData(0,0,S,S).data,m=new Uint8Array(S*S);
+  for(let i=0;i<S*S;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],a=d[i*4+3];m[i]=a>200&&r>205&&g>205&&b>205&&Math.max(r,g,b)-Math.min(r,g,b)<28?1:0}
+  const seen=new Uint8Array(S*S);let best=null;
+  for(let i=0;i<S*S;i++){if(!m[i]||seen[i])continue;const st=[i];seen[i]=1;let n=0,x0=S,y0=S,x1=0,y1=0;
+    while(st.length){const j=st.pop(),px=j%S,py=(j/S)|0;n++;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+      for(const k of [j-1,j+1,j-S,j+S])if(k>=0&&k<S*S&&!seen[k]&&m[k]&&Math.abs((k%S)-px)<=1){seen[k]=1;st.push(k)}}
+    if(!best||n>best.n)best={n,x0,y0,x1,y1}}
+  if(!best||best.n<S*S*.02)return null;const fill=best.n/((best.x1-best.x0+1)*(best.y1-best.y0+1));if(fill<.55)return null;
+  return [best.x0/S,best.y0/S,(best.x1-best.x0+1)/S,(best.y1-best.y0+1)/S]}
 function loadPoses(rig,data){if(!Array.isArray(data.poses)||!rig.base)return;
   if(!data.only)rig.poseRoles=Object.fromEntries(data.poses.filter(p=>p&&p.role&&p.name).map(p=>[p.role,p.name]));
+  rig.poseBoxes=Object.assign(rig.poseBoxes||{},Object.fromEntries(data.poses.filter(p=>p&&p.box&&p.name).map(p=>[p.name,p.box])));
   if(!data.poses.length)return;
   // a pose image may be larger than the mascot's frame (POSE_ROOM times, for props); the frame size comes from the atlas
   const fs=data.atlasMeta&&data.atlasMeta.size;
@@ -606,5 +634,28 @@ function poseFrame2(kA,kB,frameA){const g=frameA.geo,al=alignTo(kA,kB),c=canvasO
 // Frames 3-4 (and 2) of a short move: the pose changes a lot, so line them up by the bottom centre at frame A's scale instead.
 function poseFrameSeq(kA,kB,frameA){const g=frameA.geo,a=kA.bbox,b=kB.bbox,c=canvasOf(g.S,g.S),x=c.getContext('2d');x.imageSmoothingQuality='high';
   const dx=g.ox+((a.x+a.w/2)-(b.x+b.w/2))*g.s,dy=g.oy+((a.y+a.h)-(b.y+b.h))*g.s;x.drawImage(kB.canvas,dx,dy,kB.canvas.width*g.s,kB.canvas.height*g.s);return c}
-return {poseFrame,poseFrame2,poseFrameSeq,propCanvas,trickBox,loadPoses,reachSide,matchScale,encodeAtlas,buildAtlas,framesFromAtlas,attachFrames,refineFace,mountMascot,PaintRig,keyOut,splitSheet,alignFrames,raisedSide,faceFrom,simpleInfo,loadImg,canvasOf,b64ToDataUrl,canvasB64,SHEET_NAMES,Spring};
+// The free pose pack: painted one by one after a mascot is saved (or later from its page), each kept as a pose with a built-in role
+const PACK=[{n:'cheer',role:'success',label:'Cheer'},{n:'cover',role:'cover',label:'Cover eyes'},{n:'ok',role:'ok',label:'Thumbs up'},{n:'shrug',role:'confused',label:'Shrug'},{n:'pointdown',role:'pointdown',label:'Point down'},
+  {n:'sign',role:'sign',label:'Hold a sign'},{n:'sit',role:'sit',label:'Sit on things'},{n:'hang',role:'hang',label:'Hang from edges'},{n:'lean',label:'Lean out the window'}];
+async function paintPack({id,pass,data,onStep,base=''}){
+  const H={'Content-Type':'application/json',...(pass?{'x-pip-pass':pass}:{})},m=data&&data.atlasMeta;if(!m)throw new Error('Save this mascot again on the paint page first, so its poses are prepared.');
+  const call=async(url,opt)=>{const r=await fetch(base+url,opt),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.statusText);e.status=r.status;throw e}return j};
+  const enc=async cv=>{let bl=await new Promise(r=>cv.toBlob(r,'image/webp',.9));if(!bl||bl.type!=='image/webp')bl=await new Promise(r=>cv.toBlob(r,'image/png'));
+    return {b64:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(bl)}),mime:bl.type}};
+  const have=new Set((data.poses||[]).map(p=>p.name)),todo=PACK.filter(p=>p.n==='lean'?!data.lean:!have.has('ck-'+p.n));let done=PACK.length-todo.length,failed=[];onStep&&onStep(done,PACK.length,null);
+  for(const p of todo){let ok=false;onStep&&onStep(done,PACK.length,p);
+    for(let t=0;t<2&&!ok;t++){try{
+      if(p.n==='lean'){const r=await call('/api/paint',{method:'POST',headers:H,body:JSON.stringify({step:'lean',id,pack:'lean'})});
+        const k=keyOut(await loadImg(b64ToDataUrl(r.image,r.mime))),b=k.bbox,c=canvasOf(Math.round(b.w),Math.round(b.h));c.getContext('2d').drawImage(k.canvas,b.x,b.y,b.w,b.h,0,0,c.width,c.height);
+        const e=await enc(c);await call('/api/mascot?lean=1&id='+encodeURIComponent(id),{method:'PUT',headers:H,body:JSON.stringify({image:e.b64,mime:e.mime})})}
+      else{const r=await call('/api/paint',{method:'POST',headers:H,body:JSON.stringify({step:'pose',id,pack:p.n})});
+        const k=keyOut(await loadImg(b64ToDataUrl(r.image,r.mime))),fr=poseFrame(k,m.size,m.boxes[0],1,Array.isArray(r.body)?r.body:null),box=p.n==='sign'?findSign(fr):null;
+        if(p.n==='sign'&&!box)throw new Error('The sign came out with something on it');
+        const e=await enc(fr),name='ck-'+p.n;
+        await call(`/api/mascot?id=${encodeURIComponent(id)}&pose=1`,{method:'PUT',headers:H,body:JSON.stringify({name,image:e.b64,mime:e.mime,desc:'Pose pack: '+p.label,...(box?{box}:{})})});
+        await call(`/api/mascot?id=${encodeURIComponent(id)}&pose=1`,{method:'PUT',headers:H,body:JSON.stringify({name,role:p.role})})}
+      ok=true}catch(e){if([401,402,403,429].includes(e.status))throw e}}
+    if(!ok)failed.push(p.label);done++;onStep&&onStep(done,PACK.length,null)}
+  return {failed}}
+return {PACK,paintPack,findSign,drawSign,poseFrame,poseFrame2,poseFrameSeq,propCanvas,trickBox,loadPoses,reachSide,matchScale,encodeAtlas,buildAtlas,framesFromAtlas,attachFrames,refineFace,mountMascot,PaintRig,keyOut,splitSheet,alignFrames,raisedSide,faceFrom,simpleInfo,loadImg,canvasOf,b64ToDataUrl,canvasB64,SHEET_NAMES,Spring};
 }

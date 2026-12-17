@@ -171,6 +171,20 @@ const LEAN_PROMPT = transparent => `The image shows a mascot character. Paint th
 Pose: the character is leaning forward over the edge of a window sill to look down at something below, curious and playful. Both hands (or paws, or the front of its body if it has no arms) rest on top of the sill at the bottom of the image, fingers curled over the front edge. Its head is tilted forward and slightly down, eyes looking down and toward the viewer with a little smile.
 Framing: seen from the front, showing only from the very top of the head (including anything on top of it) down to the hands. The sill itself is NOT drawn: the hands rest on an invisible, perfectly straight horizontal line, and nothing at all is below the hands. The character is centred and fills most of the width, with empty space around the head.
 Paint it sharp and detailed. No text, no shadow, no window frame, no wall. ${transparent ? 'Transparent background.' : 'Plain flat light grey background, the same colour everywhere.'}`;
+// The pose pack every mascot gets for free: painted once, used by built-in moments
+export const PACK_POSES = {
+  cheer: 'jumping for joy with both arms raised high above the head, big open-mouth smile, eyes happily squeezed shut, both feet just off the ground',
+  cover: 'covering both eyes with both hands, a tiny shy giggle, as if politely not looking',
+  ok: 'giving a big thumbs up with one hand held out in front, a confident happy smile',
+  shrug: 'shrugging with both palms turned up at shoulder height, eyebrows raised, a small lopsided smile',
+  pointdown: 'pointing straight down at the ground just in front of it with one hand, head tilted down looking at where it points',
+  sign: 'holding up a large blank rectangular white sign with both hands in front of its chest; the sign is completely empty, plain white with a thin border, no text, no drawings, facing the viewer straight on; the head is above the sign and the feet below it',
+  sit: 'sitting on the edge of an invisible ledge, legs hanging down in front, hands resting on the ledge beside it, relaxed and happy, seen from the front',
+  hang: 'hanging from an invisible bar above its head with both hands, arms stretched straight up, legs dangling and swinging a little, playful grin'
+};
+const PACK_LIMIT = 16;   // free paints per mascot for the pack, including a few repaints
+async function packAllowed(id) { const meta = await readJson(`mascots/${id}/data.json`); return !!meta && (meta.packN || 0) < PACK_LIMIT; }
+async function packCount(id) { try { const meta = await readJson(`mascots/${id}/data.json`); if (meta) { meta.packN = (meta.packN || 0) + 1; await writeJson(`mascots/${id}/data.json`, meta); } } catch (e) {} }
 async function poseReference(id) {
   const meta = await readJson(`mascots/${id}/data.json`);
   if (!meta) return null;
@@ -197,13 +211,14 @@ export default async function handler(req, res) {
 
   // A paint uses one credit for buyers; checks and touch-ups are free. Credits are only used when the paint succeeds.
   if (b.step === 'pose') {
-    if (who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: 'A custom pose uses 1 credit and you’re out.', credits: 0 }); return; }
-    const id = String(b.id || ''), desc = String(b.desc || '').trim().slice(0, 200);
+    const id = String(b.id || ''), pack = PACK_POSES[b.pack] && /^[a-z0-9]{6,24}$/.test(id) && await packAllowed(id) ? b.pack : null;
+    const desc = pack ? PACK_POSES[pack] : String(b.desc || '').trim().slice(0, 200);
+    if (!pack && who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: 'A custom pose uses 1 credit and you’re out.', credits: 0 }); return; }
     if (!/^[a-z0-9]{6,24}$/.test(id)) { res.status(400).json({ error: 'Unknown mascot.' }); return; }
     if (desc.length < 3) { res.status(400).json({ error: 'Describe the pose first.' }); return; }
     if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
     try {
-      const block = await moderate({ key, desc, photo: null, visionModels: VISION_MODELS() });
+      const block = pack ? null : await moderate({ key, desc, photo: null, visionModels: VISION_MODELS() });
       if (block) { res.status(422).json({ error: block.message, blocked: block.reason }); return; }
       const stop = await guard(who, 'pose');
       if (stop) { res.status(429).json({ error: stop }); return; }
@@ -238,7 +253,7 @@ export default async function handler(req, res) {
         const out = await paintOnce();
         if (!out) break;
         const same = await looksSame(key, ref.png, out.image);
-        if (same.ok) { const credits = await spend(who, 1).catch(() => null); res.json({ image: out.image, mime: 'image/png', model: out.model, credits, likeness: same.score ?? null, body: same.body || null, moves: same.moves || [] }); return; }
+        if (same.ok) { if (pack) await packCount(id); const credits = pack ? (who.rec ? who.rec.credits : null) : await spend(who, 1).catch(() => null); res.json({ image: out.image, mime: 'image/png', model: out.model, credits, likeness: same.score ?? null, body: same.body || null, moves: same.moves || [] }); return; }
         miss = same; console.log('pose off-model', attempt, same.score, same.why);
       }
       if (miss) { res.status(422).json({ error: 'It didn’t come out looking like your mascot, so we didn’t keep it and your credit wasn’t used. Try describing the pose a different way.', offModel: true }); return; }
@@ -247,8 +262,8 @@ export default async function handler(req, res) {
   }
 
   if (b.step === 'closeup' || b.step === 'lean') {
-    const lean = b.step === 'lean';
-    if (who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: (lean ? 'A lean-out pose' : 'A close-up') + ' uses 1 credit and you’re out.', credits: 0 }); return; }
+    const lean = b.step === 'lean', free = lean && b.pack === 'lean' && /^[a-z0-9]{6,24}$/.test(String(b.id || '')) && await packAllowed(String(b.id));
+    if (!free && who.rec && !(who.rec.credits >= 1)) { res.status(402).json({ error: (lean ? 'A lean-out pose' : 'A close-up') + ' uses 1 credit and you’re out.', credits: 0 }); return; }
     const id = String(b.id || '');
     if (!/^[a-z0-9]{6,24}$/.test(id)) { res.status(400).json({ error: 'Unknown mascot.' }); return; }
     if (!who.owner && !(who.rec.mascots || []).some(m => m.id === id)) { res.status(403).json({ error: 'This mascot was saved with a different key.' }); return; }
@@ -270,7 +285,7 @@ export default async function handler(req, res) {
           if (transparent) fd.append('background', 'transparent');
           if (hiFi) fd.append('input_fidelity', 'high');
           const r = await call(`${API}/images/edits`, { method: 'POST', headers: auth, body: fd });
-          if (r.ok && r.json && r.json.data && r.json.data[0]) { await counted(who, 'pose'); const credits = await spend(who, 1).catch(() => null); res.json({ image: r.json.data[0].b64_json, mime: 'image/png', model, credits }); return; }
+          if (r.ok && r.json && r.json.data && r.json.data[0]) { await counted(who, 'pose'); if (free) await packCount(id); const credits = free ? (who.rec ? who.rec.credits : null) : await spend(who, 1).catch(() => null); res.json({ image: r.json.data[0].b64_json, mime: 'image/png', model, credits }); return; }
           last = r;
           if (/fidelity/i.test(r.msg || '')) { noHiFi = true; continue; }
           if (/background|transparen/i.test(r.msg || '')) { noTransparent = true; continue; }

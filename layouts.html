@@ -203,7 +203,7 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
     const tips=['Looking at the last three months of spending…','Finding the bills that repeat…','Spotting where a little goes a long way…','Almost there…'];let tm=null,run=false;
     const go=()=>{if(run)return;run=true;root.classList.remove('is-done');title.textContent='Building your plan';pip.setState('thinking');let p=0,k=0;fill.style.width='0';clearInterval(tm);
       tm=setInterval(()=>{p=Math.min(100,p+12+Math.random()*10);fill.style.width=p+'%';if(p>k*25+20&&k<tips.length-1){k++;tip.style.opacity=0;setTimeout(()=>{tip.textContent=tips[k];tip.style.opacity=1},300)}
-        if(p>=100){clearInterval(tm);run=false;root.classList.add('is-done');title.textContent='Your plan is ready';tip.textContent='Three small changes could save you about $120 a month.';pip.setState('idle');pip.react('success',2400);pip.say('Done! Take a look.')}},700)};
+        if(p>=100){clearInterval(tm);run=false;root.classList.add('is-done');title.textContent='Your plan is ready';tip.textContent='Three small changes could save you about $120 a month.';pip.setState('idle');pip.react('success',2400);setTimeout(()=>pip.sign?pip.sign('Ready!',2600):pip.say('Done! Take a look.'),1600)}},700)};
     new IntersectionObserver(es=>{if(es[0].isIntersecting&&!tm)setTimeout(go,500)},{threshold:.6}).observe(root);
     root.querySelector('.ck-load__again').addEventListener('click',go)})()</script>
 </section>

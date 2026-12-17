@@ -1028,6 +1028,28 @@ function definePipElement(engine,defaultConfig,painted,origin){
     setState(s){this._m&&this._m.setState(s)} react(s,ms){this._m&&this._m.react(s,ms)} say(t,o){this._m&&this._m.say(t,o)}
     cover(on,peek){this._m&&this._m.cover(on,peek)} lookAt(x,y){this._m&&this._m.lookAt(x,y)} watch(input){this._m&&this._m.watch(input);return this}
     point(el,text){return this.goTo(el,{text})}
+    // Pose-pack moments. Each needs its painted pose (every new mascot gets the pack); without it they fall back to something simpler.
+    sign(text,ms=3400){const g=this._m&&this._m.rig,PR=g&&g.poseRoles||{};if(!g||!PR.sign||!g.poses||!g.poses[PR.sign]){this.say(text);return 0}
+      g.signText=String(text||'').slice(0,60);clearTimeout(this._signT);this._signT=setTimeout(()=>{g.signText=null},ms+300);return g.pose(PR.sign,ms)}
+    thumbsUp(text){this.react('ok',2200);if(text)this.say(text)}
+    sit(el,{ms=7000,text}={}){return this._onEdge(el,'sit',ms,text)}
+    hang(el,{ms=4200,text}={}){return this._onEdge(el,'hang',ms,text)}
+    async _onEdge(el,role,ms,text){const g=this._m&&this._m.rig,PR=g&&g.poseRoles||{},name=PR[role];el=typeof el==='string'?document.querySelector(el):el;
+      if(!g||!name||!g.poses||!g.poses[name]||!this._float||!el||this._hiddenByUser)return 0;
+      const cv=this.shadowRoot.querySelector('canvas[role=img]'),pr=g.poseRect(name);if(!pr||!cv)return 0;
+      if(!this._anchor)this._setAbs(true);clearTimeout(this._homeT);
+      const hr=this.getBoundingClientRect(),cr=cv.getBoundingClientRect(),offX=cr.left-hr.left,offY=cr.top-hr.top,r=el.getBoundingClientRect();
+      // sit: the seat (about two thirds down the pose) on the top edge; hang: the hands (the top of the pose) on the top edge
+      const ay=role==='sit'?pr.y+pr.h*.6:pr.y+pr.h*.03,cx=clamp(r.left+r.width*.74,pr.w/2+6,innerWidth-pr.w/2-6);
+      const x=cx-(offX+pr.x+pr.w/2),y=r.top-(offY+ay);this._perched=el;
+      await this.walkTo(x,y,{ms:520});
+      const d=g.pose(name,ms);if(text)this.say(text);this._homeT=setTimeout(()=>{if(this._perched===el)this.home()},ms+200);return d}
+    // Slide in from the side of the screen, leaning in for a quick "psst"
+    async peekIn({side='right',text,ms=3600}={}){const g=this._m&&(this._m.rig||this._m);if(!this._float||!g||this._hiddenByUser)return 0;
+      if(!this._anchor)this._setAbs(false);clearTimeout(this._homeT);const [w,h]=this._size(),vv=this._view(),R=side!=='left';
+      const x=R?vv.r-w*.5:vv.l-w*.5,y=clamp(vv.t+(vv.b-vv.t)*.45,vv.t+8,vv.b-h-8);this._perched=null;
+      await this.walkTo(x,y,{ms:620});if(g.sideT)g.sideT.t=R?-11:11;g.lookAt&&g.lookAt(R?vv.l:vv.r,y+h*.4);if(text)this.say(text);
+      this._homeT=setTimeout(()=>{if(g.sideT)g.sideT.t=0;this.home()},ms);return ms}
     // Walk people through a screen: [{target:'#plan', text:'Pick a plan'}, …]. Pip points at each, then heads home.
     async tour(steps,{done}={}){const id=this._tour=(this._tour||0)+1;this._touring=true;
       try{for(const s of steps||[]){if(id!==this._tour||!this._m||this._hiddenByUser)return;const el=typeof s.target==='string'?document.querySelector(s.target):s.target;if(!el)continue;
