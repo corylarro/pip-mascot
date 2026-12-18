@@ -318,8 +318,10 @@ class PaintRig{
     if(this.state==='idle'&&!this.focusEl&&now>this.idleLook&&now-this.lastPointer>3500&&now>this.nextGlance){this.look=[(Math.random()-.5)*1.4,(Math.random()-.5)*.8];this.nextGlance=now+1800+Math.random()*2500}
     if(this.base&&this.sleepAfter&&this.state==='idle'&&!this.cover&&!this.focusEl&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping')}
   _frame(now){
-    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
-    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    // Battery: skip drawing while scrolled out of view, and never draw faster than about 60fps (120Hz screens draw every other frame).
+    // Idle stays at full smoothness: dropping to 20fps when settling read as stutter.
+    if(this.paused||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    this._lastDraw=now;
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;
     if(this.state==='confused'&&!P0.confused)this.s.worried.t=.5;
@@ -354,7 +356,7 @@ class PaintRig{
     const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow+this.sideT.step(dt))*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
     // Soft body: the character is drawn into its own layer first, then laid down in thin horizontal slices so the top can lag, bend and jiggle while the feet stay planted
     const MC=this.ctx,M0=MC.getTransform(),L0=this.base.canvas.width;if(!this._oc||this._oc.width!==L0*2){this._oc=canvasOf(L0*2,L0*2);this._ox=this._oc.getContext('2d')}
-    ctx=this._ox;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
+    ctx=this._ox;ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
     // a pose plays when asked for, or stands in for a built-in reaction it was picked for (pointing, thinking, napping…)
     const pnow=performance.now(),PR=this.poseRoles||{};let pn=this.poseNow&&pnow<this.poseNow.until?this.poseNow.name:null;
     if(!pn&&this.poses){const pt=this.pointSide&&pnow<this.pointUntil;if(this.cover&&PR.cover&&this.poses[PR.cover])pn=PR.cover;else if(pt&&this.pointDown&&PR.pointdown&&this.poses[PR.pointdown])pn=PR.pointdown;else if(pt&&PR.point)pn=PR.point;else if(PR[this.state])pn=PR[this.state]}
@@ -364,6 +366,12 @@ class PaintRig{
     this._waveK=!FF.waveA||posed||pointing?0:wvK+((wantWave?1:0)-wvK)*Math.min(1,dt*11);   // ease in and out of the wave
     const wk=this._waveK,waving=wk>.03;
     if(pn!==this._pnName){this._pnName=pn;this._pnT0=pnow}
+    // Switching paintings (a pose, pointing, waving, back to standing) cross-fades instead of cutting: last frame's layer is kept and fades out over the new one
+    {const lk=pn||(pointing?'pt'+this.pointSide:waving?'wave':'base');
+      if(this._lk!==undefined&&lk!==this._lk&&this._ocL===this._oc){if(!this._fc||this._fc.width!==L0*2){this._fc=canvasOf(L0*2,L0*2);this._fx2=this._fc.getContext('2d')}
+        this._fx2.setTransform(1,0,0,1,0,0);this._fx2.clearRect(0,0,L0*2,L0*2);this._fx2.drawImage(this._oc,0,0);this._xf0=pnow}
+      this._lk=lk;this._ocL=this._oc}
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);
     const SQ=posed&&this.poseSeq&&this.poseSeq[pn];
     const TR=posed&&this.poseTrick&&this.poseTrick[pn];
     if(posed){const L=this.base.canvas.width,R=posed.width/L,P2=this.poses2&&this.poses2[pn],ox=-(R-1)/2*L,oy=-(R-1)*L;
@@ -406,6 +414,7 @@ class PaintRig{
       const ym=yawning?(P.oMouth?'o':'a'):this.mouth;
       if(ym==='o'&&P.oMouth)draw(P.oMouth,1);else if(ym==='e'&&P.talkE)draw(P.talkE,1);else if(ym&&P.talk)draw(P.talk,1);else if(!P.talk)draw(P.talk,v.talk);
       draw(P.blink,Math.max(blink,v.blinkHold));ctx.globalAlpha=1}
+    if(this._xf0){const q=(pnow-this._xf0)/190;if(q>=1)this._xf0=0;else{const a=1-q*q*(3-2*q);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;ctx.drawImage(this._fc,0,0);ctx.restore()}}
     ctx=MC;this._softBlit(M0,L0,B,dt,t,v);
     ctx.restore();ctx.globalAlpha=1;
     // a prop held up beside the mascot (any emoji), popping in and out

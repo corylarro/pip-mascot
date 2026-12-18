@@ -24,7 +24,7 @@
     setTimeout(function () { finish(false); }, 1500);
     img.src = 'data:image/webp;base64,UklGRjoCAABXRUJQVlA4WAoAAAAwAAAABwAABwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIDwAAAAEH0MyICAAE4f/bQ0T/QwBWUDggNAAAABACAJ0BKggACAAAwBIloAJ0ugH4AfgAA8gA/vCbQ/9rP84yn8lX/8mO/kx38mO/+SgAAAA=';
   }
-  var el = null, kbTop = null, lastRect = '', target = null, timer = 0;
+  var swapOut = null, el = null, kbTop = null, lastRect = '', target = null, timer = 0;
   var snapAt = 0;
   var busy = function () { return el && (el._touring || Date.now() - (el._goAt || 0) < 3800); };
 
@@ -76,9 +76,17 @@
         var old = el; el = null;
         try { if (old._m && old._m.emote) old._m.emote('smoke'); old.style.transition = 'opacity .28s, transform .28s'; old.style.opacity = '0'; } catch (e) {}
         setTimeout(function () { old.remove(); }, 300);
+      } else if (el && cfg.framing && el.hasAttribute('data-framed')) {
+        // same mascot, new size or framing inside a native layout: keep the old one on screen until the new one is drawn, then fade it out (no blank flash)
+        var prev = el, pr = prev.getBoundingClientRect(); el = null;
+        prev.style.position = 'fixed'; prev.style.left = pr.left + 'px'; prev.style.top = pr.top + 'px'; prev.style.width = pr.width + 'px'; prev.style.margin = '0'; prev.style.zIndex = '2';
+        var gone = false, drop = function () { if (gone) return; gone = true; prev.style.transition = 'opacity .26s ease'; prev.style.opacity = '0'; setTimeout(function () { prev.remove(); }, 300); };
+        swapOut = drop; setTimeout(drop, 2500);
       } else if (el) el.remove();
       el = document.createElement('critter-mascot');
       var framed = cfg.framing === 'face' || cfg.framing === 'head' || cfg.framing === 'body';
+      if (framed) el.setAttribute('data-framed', '');
+      if (swapOut) { var so = swapOut; swapOut = null; el.addEventListener('ready', function () { setTimeout(so, 60); }); }
       if (cfg.framing === 'body') {
         // the whole mascot standing in a native layout (CritterFace(framing: .body)): sized to fit, centered, feet near the bottom
         var H = cfg.height || innerHeight, size = Math.round(Math.min(innerWidth * 0.62, H * 0.86 / 1.12));
@@ -128,6 +136,15 @@
     sit: function (r, opts) { if (el && el.sit) el.sit(stand(r), opts || {}); },
     pointDown: function (r, opts) { if (el && el.pointDown) el.pointDown(stand(r), opts || {}); },
     peekFrom: function (r, opts) { if (el && el.peekFrom) el.peekFrom(stand(r), opts || {}); },
+    // The app view Pip is sitting on, peeking from or pointing at moved (scrolling): ride along with it, or head home once it's scrolled away
+    track: function (r) {
+      if (!el || !target || !r) return;
+      var ox = parseFloat(target.style.left) || 0, oy = parseFloat(target.style.top) || 0;
+      stand(r);
+      if (el._perched !== target && el._peekEl !== target) return;
+      if (r.y + r.h < 0 || r.y > innerHeight) { el.home(); return; }
+      if (el._shift) el._shift(r.x - ox, r.y - oy);
+    },
     tour: function (steps, done) {
       if (!el || !el.tour) return;
       var list = (steps || []).map(function (s) {

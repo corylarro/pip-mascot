@@ -730,8 +730,10 @@ class PaintRig{
     if(this.state==='idle'&&!this.focusEl&&now>this.idleLook&&now-this.lastPointer>3500&&now>this.nextGlance){this.look=[(Math.random()-.5)*1.4,(Math.random()-.5)*.8];this.nextGlance=now+1800+Math.random()*2500}
     if(this.base&&this.sleepAfter&&this.state==='idle'&&!this.cover&&!this.focusEl&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping')}
   _frame(now){
-    // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
-    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    // Battery: skip drawing while scrolled out of view, and never draw faster than about 60fps (120Hz screens draw every other frame).
+    // Idle stays at full smoothness: dropping to 20fps when settling read as stutter.
+    if(this.paused||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    this._lastDraw=now;
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;
     if(this.state==='confused'&&!P0.confused)this.s.worried.t=.5;
@@ -766,7 +768,7 @@ class PaintRig{
     const FX=this._fxNow(performance.now()),gw=this.grow.step(dt);ctx.globalAlpha=this.fadeV;ctx.translate(W/2+shx+dbx+FX.dx,ground+this.jumpY+wb+dby+sinkPx+slump*3+gb);const follow=(this.state==='idle'||this.state==='talking')&&!this.walkDir&&!this.pointSide?v.lookX*4*RM:0;ctx.rotate((v.tilt+giggle+v.lean+wr+drot+gr+follow+this.sideT.step(dt))*Math.PI/180);if(Math.abs(sw)>.001)ctx.transform(1,0,sw,1,0,0);if(FX.rot){const mid=B.h*scale*.5;ctx.translate(0,-mid);ctx.rotate(FX.rot*Math.PI/180);ctx.translate(0,mid)}ctx.scale(sx*(1+.035*slump)*scale*FX.turn*gw,sy*(1-.06*slump)*scale*gw);ctx.translate(-footX,-footY);
     // Soft body: the character is drawn into its own layer first, then laid down in thin horizontal slices so the top can lag, bend and jiggle while the feet stay planted
     const MC=this.ctx,M0=MC.getTransform(),L0=this.base.canvas.width;if(!this._oc||this._oc.width!==L0*2){this._oc=canvasOf(L0*2,L0*2);this._ox=this._oc.getContext('2d')}
-    ctx=this._ox;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
+    ctx=this._ox;ctx.globalAlpha=1;ctx.imageSmoothingQuality='high';
     // a pose plays when asked for, or stands in for a built-in reaction it was picked for (pointing, thinking, napping…)
     const pnow=performance.now(),PR=this.poseRoles||{};let pn=this.poseNow&&pnow<this.poseNow.until?this.poseNow.name:null;
     if(!pn&&this.poses){const pt=this.pointSide&&pnow<this.pointUntil;if(this.cover&&PR.cover&&this.poses[PR.cover])pn=PR.cover;else if(pt&&this.pointDown&&PR.pointdown&&this.poses[PR.pointdown])pn=PR.pointdown;else if(pt&&PR.point)pn=PR.point;else if(PR[this.state])pn=PR[this.state]}
@@ -776,6 +778,12 @@ class PaintRig{
     this._waveK=!FF.waveA||posed||pointing?0:wvK+((wantWave?1:0)-wvK)*Math.min(1,dt*11);   // ease in and out of the wave
     const wk=this._waveK,waving=wk>.03;
     if(pn!==this._pnName){this._pnName=pn;this._pnT0=pnow}
+    // Switching paintings (a pose, pointing, waving, back to standing) cross-fades instead of cutting: last frame's layer is kept and fades out over the new one
+    {const lk=pn||(pointing?'pt'+this.pointSide:waving?'wave':'base');
+      if(this._lk!==undefined&&lk!==this._lk&&this._ocL===this._oc){if(!this._fc||this._fc.width!==L0*2){this._fc=canvasOf(L0*2,L0*2);this._fx2=this._fc.getContext('2d')}
+        this._fx2.setTransform(1,0,0,1,0,0);this._fx2.clearRect(0,0,L0*2,L0*2);this._fx2.drawImage(this._oc,0,0);this._xf0=pnow}
+      this._lk=lk;this._ocL=this._oc}
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,L0*2,L0*2);ctx.setTransform(1,0,0,1,L0/2,L0);
     const SQ=posed&&this.poseSeq&&this.poseSeq[pn];
     const TR=posed&&this.poseTrick&&this.poseTrick[pn];
     if(posed){const L=this.base.canvas.width,R=posed.width/L,P2=this.poses2&&this.poses2[pn],ox=-(R-1)/2*L,oy=-(R-1)*L;
@@ -818,6 +826,7 @@ class PaintRig{
       const ym=yawning?(P.oMouth?'o':'a'):this.mouth;
       if(ym==='o'&&P.oMouth)draw(P.oMouth,1);else if(ym==='e'&&P.talkE)draw(P.talkE,1);else if(ym&&P.talk)draw(P.talk,1);else if(!P.talk)draw(P.talk,v.talk);
       draw(P.blink,Math.max(blink,v.blinkHold));ctx.globalAlpha=1}
+    if(this._xf0){const q=(pnow-this._xf0)/190;if(q>=1)this._xf0=0;else{const a=1-q*q*(3-2*q);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;ctx.drawImage(this._fc,0,0);ctx.restore()}}
     ctx=MC;this._softBlit(M0,L0,B,dt,t,v);
     ctx.restore();ctx.globalAlpha=1;
     // a prop held up beside the mascot (any emoji), popping in and out
@@ -1259,6 +1268,8 @@ var paintedEngine=PipPaintedEngine();
     // Sites sometimes force styles on every element (*{position:relative!important}). Inline !important beats that, so Pip's placement always holds.
     _pin(){if(!this._float)return;for(const p of ['position','left','top','right','bottom','margin','z-index','inset','border','padding','background','overflow','max-width','max-height']){const v=this.style.getPropertyValue(p);if(v)this.style.setProperty(p,v,'important')}
       this.style.setProperty('transition','none','important');this.style.setProperty('animation','none','important')}
+    // The thing it's on moved (an app scrolled under it): move along by the same amount, mid-walk too
+    _shift(dx,dy){if(!dx&&!dy)return;const dr=this._drift||(this._drift=[0,0]);dr[0]+=dx;dr[1]+=dy;if(!this._walking){const p=this._pos;this._setPos(p[0]+dx,p[1]+dy)}}
     _setPos(x,y){this._pos=[x,y];if(this._float)this.style.setProperty('transform',`translate(${this._rel[0]}px,${this._rel[1]}px)`,'important');else this.style.transform=`translate(${this._rel[0]}px,${this._rel[1]}px)`;this._placeBubble()}
     // framing="face" or "head": zoom the painted canvas so the face (or the whole head) fills this element, which the page sizes
     _frame(){const g=this._m&&this._m.rig,cv=this.shadowRoot.querySelector('canvas[role=img]');if(!g||!cv)return;g.lookFromFace=true;
@@ -1339,7 +1350,7 @@ var paintedEngine=PipPaintedEngine();
         this._setPos(x,y0+(y-y0)*p*p);if(p<1)requestAnimationFrame(step);else{m.land();res()}};requestAnimationFrame(step)})}
     walkTo(x,y,{ms,hops=true}={}){
       if(!this._float||!this._m||this._hiddenByUser)return Promise.resolve();const m=this._m,[x0,y0]=this._pos,dist=Math.hypot(x-x0,y-y0);
-      const tok=this._walkTok=(this._walkTok||0)+1;this._docked=false;
+      const tok=this._walkTok=(this._walkTok||0)+1;this._docked=false;const dr=this._drift||(this._drift=[0,0]),d0=[dr[0],dr[1]];
       if(dist<3){this._setPos(x,y);return Promise.resolve()}
       ms=ms||clamp(dist/.6,380,1500);if(RM<1)ms=Math.min(ms,300);this._walking=true;m.lean=Math.sign(x-x0)*9;const gait=!!m.walkStart&&dist>30,hopper=gait&&!!m.stepPhase&&RM===1;let n=1,hh=0;if(gait){m.walkStart(x-x0||1);hops=false}
       if(hopper){const sz=this._size?this._size()[1]:120;n=Math.max(2,Math.round(dist/Math.max(70,sz*.7)));ms=clamp(n*175,380,1300);hh=clamp(sz*.1,7,17)}
@@ -1348,7 +1359,7 @@ var paintedEngine=PipPaintedEngine();
           const p=clamp((now-t0)/ms,0,1);let e,yo=0;{const g=m.rig||m;g._movingAt=now}
           if(hopper){const f=p*n,i=Math.min(Math.floor(f),n-1),q=f-i;e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;e=.35*p+.65*e;yo=-Math.sin(q*Math.PI)*hh*(i===0||i===n-1?.75:1);m.stepPhase(i,q)}
           else e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-          this._setPos(x0+(x-x0)*e,y0+(y-y0)*e+yo);
+          this._setPos(x0+(x-x0)*e+dr[0]-d0[0],y0+(y-y0)*e+yo+dr[1]-d0[1]);
           if(hops&&now-lastHop>300&&p<.85){m.hop(150);lastHop=now}
           if(p<1)requestAnimationFrame(step);else{m.lean=0;if(gait)m.walkStop();this._walking=false;res()}};
         requestAnimationFrame(step)})}
@@ -1431,6 +1442,10 @@ var paintedEngine=PipPaintedEngine();
     // stop any peek in progress and put everything it changed back
     _endPeek(){if(!this._peekEl)return;cancelAnimationFrame(this._clipRaf);const g=this._m&&this._m.rig,cv=this.shadowRoot.querySelector('canvas[role=img]'),bub=this.shadowRoot.querySelector('.bubble');
       if(cv)cv.style.clipPath='';if(bub)bub.style.marginBottom='';if(g){g.sill=0;g.leanX=null;g.leanMaxW=0;g._peer=null;if(g.sideT)g.sideT.t=0}this._peekEl=null;this.style.opacity='';this.style.transition=''}
+    // straight back to the corner with no walk (while faded out), so it can fade back in right away
+    _snapHome(){clearTimeout(this._homeT);this._endPeek();clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return;this._m.unpoint();
+      this._walkTok=(this._walkTok||0)+1;this._walking=false;const k=this._kbSpot&&this._kbSpot();if(this._abs&&!this._anchor)this._setAbs(false);
+      const d=k||this._dock();this._setPos(d[0],d[1]);this._docked=!k}
     home(){clearTimeout(this._homeT);this._endPeek();clearInterval(this._trkT);this._perched=null;if(!this._float||!this._m)return Promise.resolve();this._m.unpoint();
       if(!this._anchor&&this._abs){const p=this._pos;if(p[1]>innerHeight||p[1]<-this._size()[1])this._setAbs(false)}
       const k=this._kbSpot&&this._kbSpot();
@@ -1487,12 +1502,12 @@ var paintedEngine=PipPaintedEngine();
         const lx=clamp(r0.left+r0.width/2,r0.left+40,r0.right-40);await fade(0);this._setPos(lx-(oX+cr.width/2),r0.top+12-(oY+cr.height));edge();g.peer(ms);await new Promise(r=>setTimeout(r,260));this.style.opacity='';const bub=this.shadowRoot.querySelector('.bubble');
         // lift the speech bubble above the leaning head
         if(text)setTimeout(()=>{if(bub&&g.leanBox){const hr2=this.getBoundingClientRect(),leanTop=cv.getBoundingClientRect().top+g.leanBox.top;bub.style.marginBottom=Math.max(0,(hr2.top+hr2.height*.04)-(leanTop-8))+'px'}this.say(text)},520);
-        this._homeT=setTimeout(async()=>{await fade(0);this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms+1100);return ms}
+        this._homeT=setTimeout(async()=>{await fade(0);this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';this._snapHome();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms+1100);return ms}
       await fade(0);let p=pos(r0);this._setPos(...p.hide);clip();this.style.opacity='';await new Promise(r=>setTimeout(r,60));
       p=pos(el.getBoundingClientRect());await this.walkTo(...p.show,{ms:top?520:640,hops:false});if(g.sideT)g.sideT.t=R?12:L?-12:0;
       g.lookAt&&g.lookAt(top?innerWidth/2:(R?innerWidth:0),top?r0.top+120:r0.top+r0.height/2);if(text)this.say(text);
       this._homeT=setTimeout(async()=>{if(g.sideT)g.sideT.t=0;const p2=pos(el.getBoundingClientRect());await this.walkTo(...p2.hide,{ms:420,hops:false});await fade(0);
-        this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';await this.home();this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms);return ms}
+        this._endPeek();this.style.transition='opacity .22s ease';this.style.opacity='0';this._snapHome();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));this.style.opacity='';setTimeout(()=>{this.style.transition=''},260)},ms);return ms}
     // Walk people through a screen: [{target:'#plan', text:'Pick a plan'}, …]. Pip points at each, then heads home.
     async tour(steps,{done}={}){const id=this._tour=(this._tour||0)+1;this._touring=true;
       try{for(const s of steps||[]){if(id!==this._tour||!this._m||this._hiddenByUser)return;const el=typeof s.target==='string'?document.querySelector(s.target):s.target;if(!el)continue;
@@ -1886,7 +1901,7 @@ var paintedEngine=PipPaintedEngine();
     setTimeout(function () { finish(false); }, 1500);
     img.src = 'data:image/webp;base64,UklGRjoCAABXRUJQVlA4WAoAAAAwAAAABwAABwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIDwAAAAEH0MyICAAE4f/bQ0T/QwBWUDggNAAAABACAJ0BKggACAAAwBIloAJ0ugH4AfgAA8gA/vCbQ/9rP84yn8lX/8mO/kx38mO/+SgAAAA=';
   }
-  var el = null, kbTop = null, lastRect = '', target = null, timer = 0;
+  var swapOut = null, el = null, kbTop = null, lastRect = '', target = null, timer = 0;
   var snapAt = 0;
   var busy = function () { return el && (el._touring || Date.now() - (el._goAt || 0) < 3800); };
 
@@ -1938,9 +1953,17 @@ var paintedEngine=PipPaintedEngine();
         var old = el; el = null;
         try { if (old._m && old._m.emote) old._m.emote('smoke'); old.style.transition = 'opacity .28s, transform .28s'; old.style.opacity = '0'; } catch (e) {}
         setTimeout(function () { old.remove(); }, 300);
+      } else if (el && cfg.framing && el.hasAttribute('data-framed')) {
+        // same mascot, new size or framing inside a native layout: keep the old one on screen until the new one is drawn, then fade it out (no blank flash)
+        var prev = el, pr = prev.getBoundingClientRect(); el = null;
+        prev.style.position = 'fixed'; prev.style.left = pr.left + 'px'; prev.style.top = pr.top + 'px'; prev.style.width = pr.width + 'px'; prev.style.margin = '0'; prev.style.zIndex = '2';
+        var gone = false, drop = function () { if (gone) return; gone = true; prev.style.transition = 'opacity .26s ease'; prev.style.opacity = '0'; setTimeout(function () { prev.remove(); }, 300); };
+        swapOut = drop; setTimeout(drop, 2500);
       } else if (el) el.remove();
       el = document.createElement('critter-mascot');
       var framed = cfg.framing === 'face' || cfg.framing === 'head' || cfg.framing === 'body';
+      if (framed) el.setAttribute('data-framed', '');
+      if (swapOut) { var so = swapOut; swapOut = null; el.addEventListener('ready', function () { setTimeout(so, 60); }); }
       if (cfg.framing === 'body') {
         // the whole mascot standing in a native layout (CritterFace(framing: .body)): sized to fit, centered, feet near the bottom
         var H = cfg.height || innerHeight, size = Math.round(Math.min(innerWidth * 0.62, H * 0.86 / 1.12));
@@ -1990,6 +2013,15 @@ var paintedEngine=PipPaintedEngine();
     sit: function (r, opts) { if (el && el.sit) el.sit(stand(r), opts || {}); },
     pointDown: function (r, opts) { if (el && el.pointDown) el.pointDown(stand(r), opts || {}); },
     peekFrom: function (r, opts) { if (el && el.peekFrom) el.peekFrom(stand(r), opts || {}); },
+    // The app view Pip is sitting on, peeking from or pointing at moved (scrolling): ride along with it, or head home once it's scrolled away
+    track: function (r) {
+      if (!el || !target || !r) return;
+      var ox = parseFloat(target.style.left) || 0, oy = parseFloat(target.style.top) || 0;
+      stand(r);
+      if (el._perched !== target && el._peekEl !== target) return;
+      if (r.y + r.h < 0 || r.y > innerHeight) { el.home(); return; }
+      if (el._shift) el._shift(r.x - ox, r.y - oy);
+    },
     tour: function (steps, done) {
       if (!el || !el.tour) return;
       var list = (steps || []).map(function (s) {
