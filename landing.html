@@ -201,8 +201,9 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
   .stage::before{inset:0 6% 52px}
   .stage::after{bottom:52px}
   .stage{--pip-size:200px}.spot{margin-top:22px}#pipPainted.small{--pip-size:104px}
-  .play{position:static;transform:none;margin-top:14px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding:2px 4px;-webkit-overflow-scrolling:touch}.play::-webkit-scrollbar{display:none}
-  .play button{padding:6px 10px;font-size:.85rem}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .play{position:static;transform:none;margin-top:14px;flex-wrap:nowrap;overflow-x:auto;width:100%;justify-self:stretch;justify-content:flex-start;scrollbar-width:none;padding:2px 4px;-webkit-overflow-scrolling:touch}.play::-webkit-scrollbar{display:none}
+  .play button{padding:6px 10px;font-size:.85rem;flex:none;white-space:nowrap}
   .play-label{display:none}
   .mgrid,.steps,.plans{grid-template-columns:1fr}
   .bar nav a:not(.nav-demo):not(.nav-me){display:none}
