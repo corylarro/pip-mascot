@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before you buy · Critterkit</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ECEBFF">
+<link rel="stylesheet" href="/legal.css">
+<style>
+.buy{display:grid;gap:18px}
+.what{font:800 1.5rem/1.15 var(--display);font-stretch:88%;letter-spacing:-.02em;margin:0}
+.price{color:var(--ink-2);margin:4px 0 0}
+.agree{display:flex;gap:12px;align-items:flex-start;padding:16px;border:2px solid var(--ink);border-radius:18px;background:var(--haze);cursor:pointer}
+.agree input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+.go{display:inline-flex;justify-content:center;align-items:center;font:700 1.05rem var(--body);padding:14px 24px;border-radius:999px;border:2px solid var(--ink);background:var(--peach);color:var(--ink);text-decoration:none;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.go[aria-disabled="true"]{background:#E4E2F4;color:var(--ink-2);box-shadow:none;cursor:not-allowed}
+.go:not([aria-disabled="true"]):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.small{color:var(--ink-2);font-size:.93rem;margin:0}
+.away{padding:16px;border-radius:18px;background:#FFF1E8;border:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<header class="bar"><a class="mark" href="/"><i></i>Critterkit</a><nav><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></header>
+<main>
+<h1>Before you buy</h1>
+<div class="buy">
+  <div><p class="what" id="what">Critterkit painted mascot</p><p class="price" id="price"></p></div>
+
+  <div class="away" id="away" hidden>
+    <p style="margin:0"><strong>Critterkit is only available in the United States for now.</strong> It looks like you’re somewhere else, so checkout isn’t open to you yet. If that’s wrong (a VPN, say), turn it off and try again, or write to <a href="mailto:hello@zerotobuild.dev">hello@zerotobuild.dev</a>.</p>
+  </div>
+
+  <div id="form">
+    <label class="agree" for="ok">
+      <input type="checkbox" id="ok">
+      <span>I’m 18 or older, I live in the United States, and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. I understand all sales are final.</span>
+    </label>
+    <p style="margin:18px 0 10px"><a class="go" id="go" href="#" aria-disabled="true">Continue to payment</a></p>
+    <p class="small">Payment is handled by Stripe. Your card details never reach us.</p>
+  </div>
+</div>
+</main>
+<footer><span>Critterkit is a product of Zero to Build LLC, an Oregon limited liability company.</span><span><a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></span></footer>
+<script>
+(() => {
+  const VERSION = '2026-12-21';   // keep in step with TERMS_VERSION in api/checkout.js
+  const PLANS = { painted: ['Critterkit painted mascot', '$19, one time'], done: ['Critterkit done for you', '$99, one time'],
+    credits10: ['10 Critterkit credits', '$9'], credits30: ['30 Critterkit credits', '$19'], credits100: ['100 Critterkit credits', '$49'], credits: ['10 Critterkit credits', '$9'] };
+  const q = new URLSearchParams(location.search), plan = PLANS[q.get('plan')] ? q.get('plan') : 'painted';
+  document.getElementById('what').textContent = PLANS[plan][0];
+  document.getElementById('price').textContent = PLANS[plan][1];
+  if (q.get('where')) { document.getElementById('away').hidden = false; document.getElementById('form').hidden = true; return; }
+  const ok = document.getElementById('ok'), go = document.getElementById('go');
+  const next = new URLSearchParams({ plan, agree: VERSION });
+  ['key', 'ref'].forEach(k => { if (q.get(k)) next.set(k, q.get(k)); });
+  const sync = () => { go.setAttribute('aria-disabled', ok.checked ? 'false' : 'true'); go.href = ok.checked ? '/api/checkout?' + next : '#'; };
+  ok.addEventListener('change', sync); sync();
+  go.addEventListener('click', e => { if (!ok.checked) { e.preventDefault(); ok.focus(); ok.closest('.agree').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); } });
+})();
+</script>
+</body>
+</html>

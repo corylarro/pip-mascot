@@ -204,7 +204,7 @@ export default async function handler(req, res) {
         let type = (extra ? extra.mime : two ? p.mime2 : p.mime) || 'image/png';
         [bytes, type] = await slim(bytes, type, req);
         if (req.query.fmt === 'png' && type !== 'image/png') { try { const sharp = (await import('sharp')).default; bytes = await sharp(bytes).png().toBuffer(); type = 'image/png'; } catch (e) {} }
-        res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.send(bytes); return;
+        res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.setHeader('CDN-Cache-Control', 'public, max-age=86400');   // our CDN keeps pictures a day, so a deleted mascot stops loading within a day res.send(bytes); return;
       }
       if (req.query.img) {
         const close = req.query.img === 'close' && meta.close, lean = req.query.img === 'lean' && meta.lean, atlas = req.query.img === 'atlas' && meta.atlasUrl;
@@ -220,7 +220,7 @@ export default async function handler(req, res) {
         // ?b64=1 returns the image as text (handy for tools that can't read binary)
         if (req.query.b64) { res.setHeader('Cache-Control', 'no-store'); res.json({ type, b64: bytes.toString('base64') }); return; }
         res.setHeader('Content-Type', type);
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.setHeader('CDN-Cache-Control', 'public, max-age=86400');   // our CDN keeps pictures a day, so a deleted mascot stops loading within a day
         res.send(bytes); return;
       }
       const host = req.headers['x-forwarded-host'] || req.headers.host;

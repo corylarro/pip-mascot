@@ -6,6 +6,8 @@
 // Managed Payments is on by default: Stripe sells as merchant of record, so it calculates, collects and files sales
 // tax/VAT and sends receipts and invoices. STRIPE_MANAGED=0 turns it off (then STRIPE_TAX=1 / STRIPE_INVOICES=0 apply).
 const MANAGED = process.env.STRIPE_MANAGED !== '0';
+// The Terms and Privacy Policy a buyer agrees to on /buy (their "last updated" date). /buy sends it back as ?agree=.
+export const TERMS_VERSION = '2026-12-21';
 // Product tax code Stripe uses for tax. Default: AI as a Service, cloud based, business use (eligible for Managed Payments).
 const TAX_CODE = process.env.STRIPE_TAX_CODE || 'txcd_10105002';
 import { readKey, readJson, writeJson, storeConnected } from './_keys.js';
@@ -56,7 +58,9 @@ export default async function handler(req, res) {
       const s = r.json;
       if (s.status !== 'complete') { res.status(409).json({ status: s.status, error: 'This payment didn’t go through, so nothing was charged.' }); return; }
       if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') { res.status(409).json({ status: 'processing', error: 'Your payment is still going through. Try again in a minute.' }); return; }
-      res.json(await fulfil(s));
+      const out = await fulfil(s);
+      if (out.deleted) { res.status(410).json(out); return; }
+      res.json(out);
       return;
     }
 
@@ -72,6 +76,17 @@ export default async function handler(req, res) {
       res.setHeader('X-Robots-Tag', 'noindex'); res.writeHead(303, { Location: '/#pricing' }); res.end(); return;
     }
     if (!p) { res.status(400).json({ error: 'That one isn’t for sale yet.' }); return; }
+    // US only for now, and buyers confirm they're 18+ and agree to the Terms and Privacy Policy on /buy first
+    const back = new URLSearchParams({ plan, ...(q.key ? { key: String(q.key) } : {}), ...(q.ref ? { ref: String(q.ref) } : {}) });
+    const country = String(req.headers['x-vercel-ip-country'] || '').toUpperCase();
+    if (country && country !== 'US') {
+      if (req.method === 'GET') { res.writeHead(303, { Location: '/buy?' + back + '&where=1' }); res.end(); return; }
+      res.status(451).json({ error: 'Critterkit is only available in the United States for now.' }); return;
+    }
+    if (q.agree !== TERMS_VERSION) {
+      if (req.method === 'GET') { res.writeHead(303, { Location: '/buy?' + back }); res.end(); return; }
+      res.status(400).json({ error: 'Confirm you’re 18 or older and agree to the Terms first.', url: '/buy?' + back }); return;
+    }
     const topup = q.key && await readKey(String(q.key)) ? String(q.key) : '';
     if (p.topup && !topup) { res.status(400).json({ error: 'Open this from your mascot page so the credits go on your key.' }); return; }
     const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
@@ -90,6 +105,7 @@ export default async function handler(req, res) {
       ...(plan === 'painted' ? { allow_promotion_codes: 'true' } : {}),   // tester codes only work on the $19 plan
       'metadata[plan]': plan,
       'metadata[source]': source(req),
+      'metadata[agreed_terms]': TERMS_VERSION, 'metadata[age_18_plus]': 'yes', 'metadata[ip_country]': country || 'unknown',
       'payment_intent_data[metadata][plan]': plan,
       ...(topup ? { 'metadata[topup]': topup } : {}),
       ...(p.service ? {   // what we need to make it: their app, and anything they want us to know

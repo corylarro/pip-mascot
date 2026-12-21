@@ -134,6 +134,8 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 .gate{max-width:520px;margin:40px auto 90px;background:var(--white);border:2px solid var(--ink);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px}
 .gate input{font:500 1.05rem var(--body);padding:13px 16px;border-radius:14px;border:2px solid var(--ink);width:100%}
 .err{color:#B4243A;font-weight:600;min-height:1.3em}
+.ghost.warn{border-color:#B4243A;color:#B4243A}.ghost.warn:disabled{opacity:.45;cursor:not-allowed}
+.danger{border-top:2px dashed #E4C9CF}
 @media (max-width:860px){
   .layout{grid-template-columns:1fr;gap:22px}.left{position:static}
   .stage{max-width:340px;margin:0 auto}
@@ -345,6 +347,19 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
           <div class="packs" id="packs" hidden><a class="pack" data-plan="credits10" href="#"><b>10 credits</b><span>$9</span></a><a class="pack pop" data-plan="credits30" href="#"><b>30 credits</b><span>$19 · most popular</span></a><a class="pack" data-plan="credits100" href="#"><b>100 credits</b><span>$49</span></a></div>
           <div class="row" style="margin-top:14px"><a class="ghost" href="/paint">Paint another mascot</a><button class="ghost" id="signOut" type="button">Sign out on this device</button></div>
         </section>
+
+        <section class="step danger" id="delete-step" aria-labelledby="s5">
+          <h2 id="s5">Delete</h2>
+          <p class="sub">Deleting can’t be undone. A deleted mascot stops showing in every app and website that uses it, usually within a minute (some pictures can take up to a day to clear from our servers).</p>
+          <div class="row" style="margin-top:12px"><button class="ghost warn" id="delOne" type="button">Delete this mascot</button></div>
+          <div id="delAllWrap" hidden>
+            <p class="sub" style="margin-top:18px">Delete my account: every mascot saved with this key, the key itself and its unused credits. Unused credits aren’t refunded. Stripe keeps its own record of your payment, as the law requires.</p>
+            <label for="delConfirm" class="hint" style="display:block">Type DELETE to confirm</label>
+            <div class="row" style="margin-top:6px"><input id="delConfirm" autocomplete="off" spellcheck="false" autocapitalize="characters" style="max-width:170px;font:600 1rem var(--body);padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--white);color:var(--ink)"><button class="ghost warn" id="delAll" type="button" disabled>Delete my account</button></div>
+          </div>
+          <p class="err" id="delMsg" aria-live="polite"></p>
+          <p class="hint">Can’t sign in? Email <a href="mailto:hello@zerotobuild.dev">hello@zerotobuild.dev</a> from the address you paid with and we’ll delete everything for you.</p>
+        </section>
       </div>
     </div>
   </main>
@@ -353,6 +368,8 @@ pre{margin:0 0 12px;background:var(--ink);color:#F2F0FF;border-radius:16px;paddi
 <script src="/critter.js"></script>
 <script src="/painted.js"></script>
 <script src="/snippets.js"></script>
+<footer class="ck-legal" style="max-width:1100px;margin:28px auto 36px;padding:0 20px;font:400 .9rem/1.5 system-ui,-apple-system,sans-serif;color:#4A4570;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a></span></footer>
+
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -405,7 +422,7 @@ function showCredits(info) {
   if (info.owner) { $('credits').textContent = 'Signed in with the owner passcode.'; ownerStats(); return; }
   const n = info.credits;
   $('credits').textContent = `${n} credit${n === 1 ? '' : 's'}. A custom pose uses 1, a new mascot uses 5.`;
-  $('keyline').hidden = false; $('packs').hidden = false;
+  $('keyline').hidden = false; $('packs').hidden = false; $('delAllWrap').hidden = false;
   document.querySelectorAll('.pack').forEach(a => { a.href = `/api/checkout?plan=${a.dataset.plan}&key=${encodeURIComponent(key)}`; });
 }
 
@@ -1006,6 +1023,35 @@ $('poseKeep').addEventListener('click', async () => {
 // key
 $('showKey').addEventListener('click', () => { const sh = $('showKey').textContent === 'Show'; $('keyText').textContent = sh ? key : 'ck_••••••••••••'; $('showKey').textContent = sh ? 'Hide' : 'Show'; });
 $('copyKey').addEventListener('click', async () => { try { await navigator.clipboard.writeText(key); $('copyKey').textContent = 'Copied'; setTimeout(() => { $('copyKey').textContent = 'Copy'; }, 1600); } catch (e) {} });
+// Deleting: one mascot, or the whole account (needs the typed confirmation)
+async function del(q) {
+  const r = await fetch('/api/me?' + q, { method: 'DELETE', headers: { 'x-pip-pass': key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'That didn’t work. Try again.');
+  return j;
+}
+$('delOne').addEventListener('click', async () => {
+  if (!cur) return;
+  if (!key) { $('delMsg').textContent = 'Sign in with your key above to delete this mascot.'; return; }
+  if (!confirm(`Delete “${cur.name || 'this mascot'}” for good? It stops showing everywhere it’s installed.`)) return;
+  $('delOne').disabled = true; $('delMsg').textContent = 'Deleting…';
+  try {
+    await del('mascot=' + encodeURIComponent(cur.id));
+    if (get('pip-painted-id') === cur.id) { set('pip-painted-id', ''); set('pip-painted-name', ''); }
+    location.href = '/mascots';
+  } catch (e) { $('delMsg').textContent = e.message; $('delOne').disabled = false; }
+});
+$('delConfirm').addEventListener('input', () => { $('delAll').disabled = $('delConfirm').value.trim() !== 'DELETE'; });
+$('delAll').addEventListener('click', async () => {
+  if ($('delConfirm').value.trim() !== 'DELETE') return;
+  $('delAll').disabled = true; $('delMsg').textContent = 'Deleting everything…';
+  try {
+    await del('all=1');
+    ['pip-pass', 'pip-painted-id', 'pip-painted-name'].forEach(k => set(k, ''));
+    try { indexedDB.deleteDatabase('pip-paint'); } catch (e) {}
+    document.body.innerHTML = '<div class="wrap"><section class="gate"><h1 style="font-size:2.2rem">All deleted</h1><p class="sub">Your mascots, key and credits are gone, and this browser has forgotten them too.</p><a class="btn" href="/">Back to Critterkit</a></section></div>';
+  } catch (e) { $('delMsg').textContent = e.message; $('delAll').disabled = false; }
+});
 $('signOut').addEventListener('click', () => { set('pip-pass', ''); set('pip-painted-id', ''); set('pip-painted-name', ''); location.href = '/mascots'; });
 $('gateForm').addEventListener('submit', async e => {
   e.preventDefault(); const k = $('gateKey').value.trim(); $('gateErr').textContent = '';

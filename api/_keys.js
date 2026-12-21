@@ -21,7 +21,7 @@ export async function readJson(path) {
 }
 export async function writeJson(path, data) {
   if (!(REDIS_URL() && REDIS_TOKEN())) throw new Error('Storage isn’t connected (Redis).');
-  const ttl = /^(usage|rate)\//.test(path) ? ['EX', 60 * 60 * 24 * 3] : [];   // counters tidy themselves up
+  const ttl = /^(usage|rate)\//.test(path) ? ['EX', 60 * 60 * 24 * 3] : /^fails\//.test(path) ? ['EX', 60 * 60 * 2] : [];   // counters tidy themselves up
   await redis(['SET', 'ck:' + path, JSON.stringify(data), ...ttl]);
   return { pathname: path };
 }
@@ -29,6 +29,10 @@ export async function writeJson(path, data) {
 // Credits: a new mascot uses 5, a custom pose uses 1. Keys made before credits held "paints" (one per mascot): 1 paint = 5 credits.
 export const MASCOT_COST = 5;
 // which store small data lives in, and whether it answers (for the owner's check)
+export async function deleteJson(path) {
+  if (!(REDIS_URL() && REDIS_TOKEN())) throw new Error('Storage isn’t connected (Redis).');
+  await redis(['DEL', 'ck:' + path]);
+}
 export const storeConnected = () => !!(REDIS_URL() && REDIS_TOKEN());
 export const storeName = () => (REDIS_URL() && REDIS_TOKEN() ? 'redis' : 'none');
 export async function storeStatus() { if (!(REDIS_URL() && REDIS_TOKEN())) return 'none'; try { return (await redis(['PING'])) === 'PONG' ? 'redis' : 'redis-error'; } catch (e) { return 'redis-error'; } }
@@ -78,5 +82,6 @@ export async function spend(who, n = 1) {
 
 // A list of every mascot, newest first, kept in Redis so the owner's "My mascots" never has to list Blob.
 export async function indexMascot(id, when = Date.now()) { if (REDIS_URL() && REDIS_TOKEN()) await redis(['ZADD', 'ck:index:mascots', String(when), id]).catch(() => {}); }
+export async function unindexMascot(id) { if (REDIS_URL() && REDIS_TOKEN()) await redis(['ZREM', 'ck:index:mascots', id]).catch(() => {}); }
 export async function indexBuilt(set) { if (!(REDIS_URL() && REDIS_TOKEN())) return false; try { return set ? await redis(['SET', 'ck:index:built', '1']) : !!(await redis(['GET', 'ck:index:built'])); } catch (e) { return false; } }
 export async function indexedMascots(n = 60) { if (!(REDIS_URL() && REDIS_TOKEN())) return null; try { return await redis(['ZREVRANGE', 'ck:index:mascots', '0', String(n - 1)]); } catch (e) { return null; } }

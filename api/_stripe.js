@@ -19,6 +19,7 @@ export async function stripe(method, path, form) {
 // the session id is recorded, so the webhook and the buyer's return visit can't both add paints.
 export async function fulfil(s) {
   const done = await findCheckout(s.id);
+  if (done && done.deleted) return { error: 'This purchase’s account was deleted at the owner’s request.', deleted: true };
   if (done && done.key) { const rec = await readKey(done.key); return { key: done.key, credits: rec ? rec.credits : null, already: true }; }
   const meta = s.metadata || {}, plan = CREDITS[meta.plan] ? meta.plan : 'painted';
   let key = null, rec = null;
