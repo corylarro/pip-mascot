@@ -3,7 +3,7 @@
 //   GET  /api/mascot?id=ID           -> mascot JSON (with an image URL that has CORS enabled)
 //   GET  /api/mascot?id=ID&img=1     -> the painting itself
 import { saveFile, loadFile, filesStore } from './_files.js';
-import { whoIs, refuse, readKey, writeKey, readJson, writeJson, storeName, indexMascot } from './_keys.js';
+import { whoIs, refuse, readKey, writeKey, readJson, writeJson, storeName, indexMascot, storeConnected } from './_keys.js';
 import { sanitize, clean } from './_steps.js';
 
 // No-code moments: "when this happens on my site, do that". Saved on the mascot, read by critter.js.
@@ -59,7 +59,7 @@ async function slim(bytes, type, req) {
 export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
-  if (!process.env.BLOB_READ_WRITE_TOKEN && filesStore() !== 'r2') { res.status(500).json({ error: 'Mascot storage isn’t connected yet. Create a Blob store in Vercel and connect it to this project.' }); return; }
+  if (filesStore() !== 'r2' || !storeConnected()) { res.status(500).json({ error: 'Mascot storage isn’t connected yet. Add the R2 keys and connect Redis in Vercel.' }); return; }
 
   try {
     if (req.method === 'POST') {

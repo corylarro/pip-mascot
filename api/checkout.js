@@ -8,7 +8,7 @@
 const MANAGED = process.env.STRIPE_MANAGED !== '0';
 // Product tax code Stripe uses for tax. Default: AI as a Service, cloud based, business use (eligible for Managed Payments).
 const TAX_CODE = process.env.STRIPE_TAX_CODE || 'txcd_10105002';
-import { readKey, readJson, writeJson } from './_keys.js';
+import { readKey, readJson, writeJson, storeConnected } from './_keys.js';
 import { stripe, fulfil } from './_stripe.js';
 
 const pack = (n, cents) => ({ cents, name: `Critterkit ${n} credits`, desc: `Adds ${n} credits to your Critterkit key. A custom pose uses 1, a new mascot uses 5.`, topup: true });
@@ -45,7 +45,7 @@ async function tally(kind, plan, src) {
 
 export default async function handler(req, res) {
   if (!process.env.STRIPE_SECRET_KEY) { res.status(500).json({ error: 'Checkout isn’t connected yet. Add STRIPE_SECRET_KEY in Vercel.' }); return; }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) { res.status(500).json({ error: 'Storage isn’t connected yet.' }); return; }
+  if (!storeConnected()) { res.status(500).json({ error: 'Storage isn’t connected yet.' }); return; }
   const q = req.query || {};
   try {
     if (q.redeem) {

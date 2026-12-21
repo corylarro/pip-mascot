@@ -1,7 +1,7 @@
 // "It's live": the mascot reports which website it loaded on, so its owner can see the install worked.
 //   POST /api/seen?id=ID       sent by critter.js, at most once a day per browser. The site comes from the Origin header.
 //   GET  /api/seen?id=ID       the sites it has been seen on. Needs the key that saved it (x-pip-pass), or the owner passcode.
-import { readJson, writeJson, whoIs, refuse } from './_keys.js';
+import { readJson, writeJson, whoIs, refuse, storeConnected } from './_keys.js';
 
 const ID = /^[a-z0-9]{6,24}$/;
 const OURS = /(^|\.)critterkit\.com$|\.vercel\.app$|^localhost$|^127\.|^0\.0\.0\.0$|^\[::1\]$/;
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-pip-pass');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   const id = String(req.query.id || '');
-  if (!ID.test(id) || !process.env.BLOB_READ_WRITE_TOKEN) { res.status(400).json({ error: 'Unknown mascot id.' }); return; }
+  if (!ID.test(id) || !storeConnected()) { res.status(400).json({ error: 'Unknown mascot id.' }); return; }
   const path = `seen/${id}.json`;
 
   if (req.method === 'POST') {

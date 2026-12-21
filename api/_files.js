@@ -1,7 +1,6 @@
 // Where mascot pictures live. Cloudflare R2 when its keys are set in Vercel (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-// R2_SECRET_ACCESS_KEY, R2_BUCKET), otherwise Vercel Blob. Pictures saved to R2 are stored as "r2:<path>" and always
-// served through /api/mascot, so the bucket stays private. Pictures already in Blob keep working from their Blob address.
-import { put } from '@vercel/blob';
+// R2_SECRET_ACCESS_KEY, R2_BUCKET), Pictures saved to R2 are stored as "r2:<path>" and always
+// served through /api/mascot, so the bucket stays private.
 import crypto from 'node:crypto';
 
 const R2 = () => {
@@ -9,7 +8,7 @@ const R2 = () => {
   return e.R2_ACCOUNT_ID && e.R2_ACCESS_KEY_ID && e.R2_SECRET_ACCESS_KEY && e.R2_BUCKET
     ? { host: `${e.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, bucket: e.R2_BUCKET, id: e.R2_ACCESS_KEY_ID, secret: e.R2_SECRET_ACCESS_KEY } : null;
 };
-export const filesStore = () => (R2() ? 'r2' : 'blob');
+export const filesStore = () => (R2() ? 'r2' : 'none');
 
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const hmac = (k, s) => crypto.createHmac('sha256', k).update(s).digest();
@@ -36,8 +35,7 @@ export async function saveFile(path, bytes, type) {
     if (!r.ok) throw new Error('R2 save failed: ' + r.status);
     return { url: 'r2:' + path };
   }
-  const b = await put(path, bytes, { access: 'public', contentType: type, addRandomSuffix: false, allowOverwrite: true });
-  return { url: b.url };
+  throw new Error('Picture storage isn’t connected. Add the R2 keys in Vercel.');
 }
 
 // Load a saved picture as bytes (or null). `url` is what saveFile returned.

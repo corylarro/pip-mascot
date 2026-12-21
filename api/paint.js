@@ -84,7 +84,6 @@ async function counted(who, kind) {
   }
 }
 import { moderate } from './_moderate.js';
-import { list } from '@vercel/blob';
 import { loadFile } from './_files.js';
 
 // Custom pose: the same character, painted in a new pose. The reference is the mascot's own neutral frame.

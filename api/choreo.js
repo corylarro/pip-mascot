@@ -2,7 +2,7 @@
 // POST /api/choreo { text } -> { steps: [...] }
 // The AI can only pick from the moves below, so the result is always safe to run.
 import { moderate } from './_moderate.js';
-import { readJson, writeJson, ipTag } from './_keys.js';
+import { readJson, writeJson, ipTag, storeConnected } from './_keys.js';
 import { STATES, EMOTES, MOVES, POOF, clean, sanitize } from './_steps.js';
 
 const MODELS = () => [...new Set([process.env.OPENAI_TEXT_MODEL, 'gpt-5-mini', 'gpt-4.1-mini', 'gpt-4o-mini'].filter(Boolean))];
@@ -43,7 +43,7 @@ function ensureProp(text, steps) {
 const textOf = j => !j ? '' : typeof j.output_text === 'string' ? j.output_text : (j.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('');
 
 async function overLimit(req) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return false;
+  if (!storeConnected()) return false;
   const hour = Math.floor(Date.now() / 3600000), path = `rate/choreo/${ipTag(req)}-${hour}.json`;
   try {
     const rec = (await readJson(path)) || { n: 0 };
