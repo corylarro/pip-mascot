@@ -194,6 +194,14 @@ export default async function handler(req, res) {
       if (!ID.test(id)) { res.status(400).json({ error: 'Unknown mascot id.' }); return; }
       const meta = await findData(id);
       if (!meta) { res.status(404).json({ error: 'Mascot not found.' }); return; }
+      // ?where=1: which store each picture lives in (r2 or blob). Just the store names, no addresses.
+      if (req.query.where) {
+        const k = u => !u ? null : String(u).startsWith('r2:') ? 'r2' : /vercel-storage\.com/.test(String(u)) ? 'blob' : 'other';
+        const list = [k(meta.imageUrl), k(meta.atlasUrl), meta.lean && k(meta.lean.url), meta.close && k(meta.close.url)];
+        for (const p of meta.poses || []) list.push(k(p.url), k(p.url2), p.prop && k(p.prop.url), ...(p.more || []).map(m => k(m.url)));
+        const n = { r2: 0, blob: 0, other: 0 }; list.filter(Boolean).forEach(x => n[x]++);
+        res.setHeader('Cache-Control', 'no-store'); res.json(n); return;
+      }
       if (req.query.img === 'pose') {
         const p = (meta.poses || []).find(x => x.name === String(req.query.name || ''));
         if (!p) { res.status(404).json({ error: 'No pose with that name.' }); return; }
