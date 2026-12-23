@@ -200,7 +200,32 @@ export default async function handler(req, res) {
         const list = [k(meta.imageUrl), k(meta.atlasUrl), meta.lean && k(meta.lean.url), meta.close && k(meta.close.url)];
         for (const p of meta.poses || []) list.push(k(p.url), k(p.url2), p.prop && k(p.prop.url), ...(p.more || []).map(m => k(m.url)));
         const n = { r2: 0, blob: 0, other: 0 }; list.filter(Boolean).forEach(x => n[x]++);
-        res.setHeader('Cache-Control', 'no-store'); res.json(n); return;
+        res.setHeader('Cache-Control', 'no-store');
+        // &move=1: copy any pictures still in Vercel Blob into R2 and point the mascot at the copies (safe to repeat)
+        if (req.query.move && n.blob) {
+          const isBlob = u => u && /vercel-storage\.com/.test(String(u)), stamp = Date.now().toString(36);
+          let i = 0;
+          const move = async (u, mime) => {
+            const bytes = await loadFile(String(u));
+            if (!bytes) throw new Error('Could not read a picture from Blob.');
+            const type = mime || 'image/webp', ext = (type.split('/')[1] || 'webp').replace('jpeg', 'jpg');
+            return (await saveFile(`mascots/${id}/moved-${stamp}-${i++}.${ext}`, bytes, type)).url;
+          };
+          try {
+            if (isBlob(meta.imageUrl)) meta.imageUrl = await move(meta.imageUrl, meta.mime);
+            if (isBlob(meta.atlasUrl)) meta.atlasUrl = await move(meta.atlasUrl, meta.atlasMime);
+            for (const k of ['lean', 'close']) if (meta[k] && isBlob(meta[k].url)) meta[k].url = await move(meta[k].url, meta[k].mime);
+            for (const p of meta.poses || []) {
+              if (isBlob(p.url)) p.url = await move(p.url, p.mime);
+              if (isBlob(p.url2)) p.url2 = await move(p.url2, p.mime2);
+              if (p.prop && isBlob(p.prop.url)) p.prop.url = await move(p.prop.url, p.prop.mime);
+              for (const m of p.more || []) if (isBlob(m.url)) m.url = await move(m.url, m.mime);
+            }
+            await writeJson(`mascots/${id}/data.json`, meta);
+          } catch (e) { res.status(502).json({ error: e.message, moved: i }); return; }
+          res.json({ moved: i }); return;
+        }
+        res.json(n); return;
       }
       if (req.query.img === 'pose') {
         const p = (meta.poses || []).find(x => x.name === String(req.query.name || ''));
