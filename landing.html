@@ -219,6 +219,7 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Critterkit", "url": "https://www.critterkit.com", "description": "Describe a mascot and Critterkit paints it, brings it to life, and adds it to your web or iOS app with two lines of code. It reacts to your app on its own.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web, iOS", "offers": {"@type": "Offer", "price": "19", "priceCurrency": "USD", "description": "One payment, hosting included."}, "publisher": {"@type": "Organization", "name": "Zero to Build LLC", "url": "https://www.critterkit.com"}}</script>
+<script src="/a11y.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -282,10 +283,10 @@ pre .t{color:var(--butter)}pre .a{color:#9EE6C2}
       <p>Greeting headers, empty states, wins, an assistant that thinks while it types. Ready-made layouts where the mascot already knows what to do. Restyle them like any HTML.</p></div>
   </div>
   <div class="screens-row" tabindex="0" aria-label="Example screens, scroll sideways for more">
-    <figure><div class="phone"><iframe loading="lazy" title="Greeting header with the mascot peeking up" data-src="/layouts?embed=t-hello"></iframe></div><figcaption>Greeting header</figcaption></figure>
-    <figure><div class="phone"><iframe loading="lazy" title="Empty state with the mascot peeking over a card" data-src="/layouts?embed=t-empty"></iframe></div><figcaption>Empty state</figcaption></figure>
-    <figure><div class="phone"><iframe loading="lazy" title="Assistant chat with a mascot avatar" data-src="/layouts?embed=t-chat"></iframe></div><figcaption>Assistant chat</figcaption></figure>
-    <figure><div class="phone"><iframe loading="lazy" title="Success screen with the mascot celebrating" data-src="/layouts?embed=t-win"></iframe></div><figcaption>Success</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" tabindex="-1" title="Greeting header with the mascot peeking up" data-src="/layouts?embed=t-hello"></iframe></div><figcaption>Greeting header</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" tabindex="-1" title="Empty state with the mascot peeking over a card" data-src="/layouts?embed=t-empty"></iframe></div><figcaption>Empty state</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" tabindex="-1" title="Assistant chat with a mascot avatar" data-src="/layouts?embed=t-chat"></iframe></div><figcaption>Assistant chat</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" tabindex="-1" title="Success screen with the mascot celebrating" data-src="/layouts?embed=t-win"></iframe></div><figcaption>Success</figcaption></figure>
   </div>
   <div class="wrap"><a class="screens-all" href="/layouts">See all six layouts and copy the code</a></div>
 </section>
@@ -388,7 +389,7 @@ pip.play([
   <div class="ctas"><a class="btn" href="/get">Create your mascot · $19</a><a class="btn ghost try-cta" href="/builder">Try it free</a></div>
 </section>
 
-<footer><span>Critterkit is a product of Zero to Build LLC. </span><span><a href="/docs">Docs</a> · <a href="/guides">Guides</a> · <a href="/demo">Live demo</a> · <a href="/builder">Builder</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></span></footer>
+<footer><span>Critterkit is a product of Zero to Build LLC. </span><span><a href="/docs">Docs</a> · <a href="/guides">Guides</a> · <a href="/demo">Live demo</a> · <a href="/builder">Builder</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> · <a href="mailto:hello@zerotobuild.dev">Contact</a> · <button type="button" class="ck-motion" data-motion-toggle>Pause animation</button></span></footer>
 </div>
 
 <style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
@@ -587,5 +588,14 @@ else { document.querySelectorAll('.try-cta').forEach(a => { a.textContent = 'See
 </script>
 <script>(()=>{const fr=[...document.querySelectorAll('.screens iframe[data-src]')];if(!fr.length)return;const go=f=>{if(!f.src)f.src=f.dataset.src};
   if(!('IntersectionObserver' in window)){fr.forEach(go);return}const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){go(e.target);io.unobserve(e.target)}}),{rootMargin:'200px 400px'});fr.forEach(f=>io.observe(f))})()</script>
+<script>
+// Dragging isn't the only way (WCAG 2.5.7): copy the bookmark's address instead
+(() => { const a = document.getElementById('tryLink'), note = document.getElementById('tryNote'); if (!a || matchMedia('(pointer: coarse)').matches) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Copy it instead'; b.style.marginTop = '4px';
+  a.insertAdjacentElement('afterend', b); note.setAttribute('aria-live', 'polite');
+  b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(a.href); note.textContent = 'Copied. Make a new bookmark and paste this as its address (URL), then click it on your own site.'; note.classList.add('ok'); }
+    catch (e) { note.textContent = 'Your browser blocked copying. Right-click “Try Pip here” and choose Copy link instead.'; } });
+})();
+</script>
 </body>
 </html>

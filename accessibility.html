@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accessibility · Critterkit</title>
+<meta name="description" content="How Critterkit meets WCAG 2.2 AA, what to do if something doesn't work for you, and how to make your own mascot accessible.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ECEBFF">
+<link rel="stylesheet" href="/legal.css">
+<script src="/a11y.js" defer></script>
+</head>
+<body>
+<header class="bar"><a class="mark" href="/"><i aria-hidden="true"></i>Critterkit</a><nav aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></header>
+<main>
+<h1>Accessibility</h1>
+<p class="meta">Last updated December 24, 2026</p>
+
+<p>We want everyone to be able to use Critterkit, and everyone who meets a Critterkit mascot in someone’s app to be able to use that app. critterkit.com aims to meet the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines (WCAG) 2.2</a> at level AA, the latest finished version of the standard.</p>
+
+<h2>What we’ve done</h2>
+<ul>
+<li>Every page works with a keyboard, has a “Skip to content” link, and shows where your focus is.</li>
+<li>Text and controls meet WCAG contrast levels, and pages reflow to a 320-pixel-wide screen without sideways scrolling.</li>
+<li>Buttons, links and form fields have names screen readers can announce, and what the mascot says is announced politely.</li>
+<li>Touch targets are at least 24 by 24 pixels, and nothing needs dragging. The bookmark you can drag also has a “Copy it instead” button.</li>
+<li>Help is in the same place on every page: the footer links to this page and to our email.</li>
+</ul>
+
+<h2>Motion</h2>
+<ul>
+<li><strong>Pause animation:</strong> the button at the bottom of every page stops the mascots and the site’s own animations, and it stays off on this site in your browser until you turn it back on.</li>
+<li>If your device is set to reduce motion, mascots tone everything down: smaller, quicker moves, no soft wobble, and no seasonal effects.</li>
+<li>Nothing on the site flashes.</li>
+<li>A floating mascot fades out of the way when it would cover the button or field you’ve moved to with your keyboard. You can also hide it with its small “Hide the mascot” button, and it stays hidden on that site.</li>
+</ul>
+
+<h2>Known limits</h2>
+<ul>
+<li>The mascot is a picture that moves. Screen readers announce it by its name and hear what it says, but not every expression it makes. Nothing you need to use the site is shown only by the mascot.</li>
+<li>The painter and the studio make visual things. You can use every control with a keyboard or a screen reader, but judging how a painting looks still takes sight.</li>
+<li>We test with automated checks and by hand with a keyboard and zoom. That doesn’t catch everything, so please tell us what we missed.</li>
+</ul>
+
+<h2>Something not working for you?</h2>
+<p>Email <a href="mailto:hello@zerotobuild.dev">hello@zerotobuild.dev</a> with the page and what happened. We’ll reply within 3 business days, and if we can’t fix it quickly, we’ll help you get done what you came to do another way.</p>
+
+<h2>Using a mascot in your own app</h2>
+<p>Your app’s accessibility is yours (see the <a href="/terms">Terms</a>), but Critterkit gives you these to work with:</p>
+<ul>
+<li><code>CritterMotion.pause()</code> and <code>CritterMotion.play()</code> stop and start every mascot on the page, remembered per site, so you can put a pause control in your own settings.</li>
+<li>Floating mascots come with a Hide button. Leave it on (don’t add <code>no-hide</code>) unless your app has its own way to turn the mascot off.</li>
+<li>Don’t put anything people need only in the mascot’s speech bubble. Use it to add warmth to your own messages, not to replace them.</li>
+<li>On iPhone, CritterKit follows Reduce Motion, and <code>Critter.hide()</code> takes the mascot away.</li>
+</ul>
+
+<p>Zero to Build LLC · Oregon, United States · <a href="mailto:hello@zerotobuild.dev">hello@zerotobuild.dev</a></p>
+</main>
+<footer><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> · <a href="mailto:hello@zerotobuild.dev">Contact</a> · <button type="button" class="ck-motion" data-motion-toggle>Pause animation</button></span></footer>
+</body>
+</html>

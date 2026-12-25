@@ -99,6 +99,7 @@ footer{padding:0 0 40px;color:var(--ink-2);font-size:.9rem;text-align:center}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 .maker{max-width:640px;margin:0 auto;padding:8px 0 40px}.maker p{background:var(--white);border:2px solid var(--ink);border-radius:20px;padding:18px 22px;color:var(--ink-2);margin:0}.maker b{color:var(--ink)}.maker a{color:var(--ink);font-weight:700}
 </style>
+<script src="/a11y.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -211,7 +212,7 @@ footer{padding:0 0 40px;color:var(--ink-2);font-size:.9rem;text-align:center}
       <p class="fine">Secure checkout with Stripe.</p>
     </div>
   </main>
-  <footer>Critterkit is a product of Zero to Build LLC · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+  <footer>Critterkit is a product of Zero to Build LLC · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> · <a href="mailto:hello@zerotobuild.dev">Contact</a> · <button type="button" class="ck-motion" data-motion-toggle>Pause animation</button></footer>
 </div>
 
 <critter-mascot id="pip" mascot="e5vy2ewhmfk2" greeting="Hi! I'm Pip." autopilot seasonal="off" no-ping></critter-mascot>
@@ -259,6 +260,15 @@ document.getElementById('tourBtn').addEventListener('click', () => { if (pip.tou
   a.href = "javascript:(function(){var s=document.createElement('script');s.src='https://www.critterkit.com/try.js?v='+Date.now();s.onerror=function(){alert('This site blocks add-ons, so Pip can\\'t join here. Try it on your own app or localhost.')};document.body.appendChild(s)})()";
   if (matchMedia('(pointer: coarse)').matches) { note.textContent = 'This one works on a computer. Open critterkit.com/get on your laptop to try it.'; }
   a.addEventListener('click', e => { e.preventDefault(); note.textContent = 'Drag it to your bookmarks bar first, then click it on your own site.'; try { pip.react('wave', 1600); } catch (er) {} });
+})();
+</script>
+<script>
+// Dragging isn't the only way (WCAG 2.5.7): copy the bookmark's address instead
+(() => { const a = document.getElementById('tryLink'), note = document.getElementById('tryNote'); if (!a || matchMedia('(pointer: coarse)').matches) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Copy it instead'; b.style.marginTop = '4px';
+  a.insertAdjacentElement('afterend', b); note.setAttribute('aria-live', 'polite');
+  b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(a.href); note.textContent = 'Copied. Make a new bookmark and paste this as its address (URL), then click it on your own site.'; note.classList.add('ok'); }
+    catch (e) { note.textContent = 'Your browser blocked copying. Right-click “Try Pip here” and choose Copy link instead.'; } });
 })();
 </script>
 </body>

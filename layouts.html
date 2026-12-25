@@ -23,7 +23,7 @@ a{color:inherit}
 .intro p{max-width:56ch;margin:0;color:var(--ink-2);font-size:19px}
 .idrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:24px;font-size:15px;color:var(--ink-2)}
 .idrow input{font:500 15px ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:170px}
-.idrow input:focus{border-color:var(--ink);outline:none}
+.idrow input:focus{border-color:var(--ink);outline:3px solid var(--ink);outline-offset:2px}
 .list{max-width:1120px;margin:0 auto;padding:40px 24px 80px;display:grid;gap:72px}
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:56px;align-items:center}
 .lay:nth-child(even){grid-template-columns:390px minmax(0,1fr)}.lay:nth-child(even) .copy{order:2}
@@ -43,6 +43,7 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
 @media (max-width:900px){.lay,.lay:nth-child(even){grid-template-columns:1fr;gap:28px}.lay:nth-child(even) .copy{order:0}.screen{margin:0 auto}}
 @media (max-width:430px){.screen{width:100%;height:560px;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 30px 60px -36px rgba(34,30,63,.45)}}
 </style>
+<script src="/a11y.js" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="/">Critterkit</a><nav><a href="/demo">Live demo</a><a href="/docs">Docs</a><a href="/paint">Paint a mascot</a></nav></header>
@@ -52,7 +53,7 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
   <label class="idrow">Preview with your mascot <input id="mid" value="e5vy2ewhmfk2" spellcheck="false" autocomplete="off" aria-label="Mascot ID"></label>
 </section>
 <main class="list" id="list"></main>
-<p class="foot">Each layout needs the Critterkit script once on the page: <code>&lt;script src="https://critterkit.com/critter.js" defer&gt;&lt;/script&gt;</code>. The close-ups in the header and chat look sharpest after you paint a close-up on your mascot's page.</p>
+<p class="foot" style="overflow-wrap:anywhere">Each layout needs the Critterkit script once on the page: <code>&lt;script src="https://critterkit.com/critter.js" defer&gt;&lt;/script&gt;</code>. The close-ups in the header and chat look sharpest after you paint a close-up on your mascot's page.</p>
 
 <!-- 1. Greeting header -->
 <template id="t-hello" data-swift="CritterGreetingHeader(title: &quot;Ready for a quiet ten minutes?&quot;,
@@ -291,7 +292,7 @@ body.embed{background:transparent}body.embed>:not(.solo):not(script):not(templat
   let tm;mid.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(/^[a-z0-9]{6,24}$/.test(mid.value.trim()))list.querySelectorAll('.lay').forEach(s=>s._render())},500)});
 })();
 </script>
-<footer class="ck-legal" style="max-width:1100px;margin:28px auto 36px;padding:0 20px;font:400 .9rem/1.5 system-ui,-apple-system,sans-serif;color:#4A4570;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a></span></footer>
+<footer class="ck-legal" style="max-width:1100px;margin:28px auto 36px;padding:0 20px;font:400 .9rem/1.5 system-ui,-apple-system,sans-serif;color:#4A4570;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/accessibility">Accessibility</a> · <a href="mailto:hello@zerotobuild.dev">Contact</a> · <button type="button" class="ck-motion" data-motion-toggle>Pause animation</button></span></footer>
 
 <script src="/critter.js"></script>
 </body>

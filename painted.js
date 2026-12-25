@@ -320,7 +320,7 @@ class PaintRig{
   _frame(now){
     // Battery: skip drawing while scrolled out of view, and never draw faster than about 60fps (120Hz screens draw every other frame).
     // Idle stays at full smoothness: dropping to 20fps when settling read as stutter.
-    if(this.paused||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    if((this.paused&&!(this._snapUntil>now))||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     this._lastDraw=now;
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;

@@ -339,7 +339,7 @@ class Mascot{
     if(this.sleepAfter&&this.state==='idle'&&!this.focusEl&&!this.coverOn&&!(this.bubble&&this.bubble.classList.contains('show'))&&now-this.lastAct>this.sleepAfter)this._enter('sleeping','auto')}
   _frame(now){
     // Battery: when nothing is happening (idle or asleep, no particles, not hopping or walking) draw every third frame (~20fps), and skip drawing while scrolled out of view
-    if(this.paused||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    if(this(this.paused&&!(this._snapUntil>performance.now()))||((this._fi=((this._fi||0)+1)%3)!==0&&(this.state==='idle'||this.state==='sleeping')&&!this.parts.length&&!this.jumpY&&now-(this.lastAct||0)>1200&&now-(this._movingAt||0)>600)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,g=this.g,E=this.E;
     const S=STATES[this.state],tg=Object.assign({},BASE,S),sleeping=this.state==='sleeping',cover=this.coverOn&&!sleeping;
     if(cover)Object.assign(tg,{curve:this.peekOn?.75:.35,blush:.95,browY:-3});
@@ -732,7 +732,7 @@ class PaintRig{
   _frame(now){
     // Battery: skip drawing while scrolled out of view, and never draw faster than about 60fps (120Hz screens draw every other frame).
     // Idle stays at full smoothness: dropping to 20fps when settling read as stutter.
-    if(this.paused||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
+    if((this.paused&&!(this._snapUntil>now))||(this._lastDraw&&now-this._lastDraw<14.5)){this._raf=requestAnimationFrame(this._frame.bind(this));return}
     this._lastDraw=now;
     const dt=Math.min((now-this._last)/1000,.05);this._last=now;this.t+=dt;const t=this.t,S=STATES[this.state]||{};
     const P0=this.patches||{};for(const k of ['happy','worried','surprised','confused'])this.s[k].t=S[k]||0;
@@ -1129,7 +1129,13 @@ var paintedEngine=PipPaintedEngine();
       x.globalAlpha=1;raf=requestAnimationFrame(frame)};
     raf=requestAnimationFrame(frame);const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(size):null;if(ro)ro.observe(cv);
     return ()=>{stop=true;cancelAnimationFrame(raf);if(ro)ro.disconnect();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height)}}
-  class PipMascot extends HTMLElement{
+  // Pause all mascot motion on this site (WCAG 2.2.2): CritterMotion.pause() / .play(). Remembered per site.
+const ckPaused=()=>{if(window.__ckMotion)return window.__ckMotion==='paused';try{return localStorage.getItem('ck-motion')==='paused'}catch(e){return false}};
+if(!window.CritterMotion){window.CritterMotion={get paused(){return ckPaused()},
+  pause(){this._set('paused')},play(){this._set('')},toggle(){ckPaused()?this.play():this.pause();return ckPaused()},
+  _set(v){window.__ckMotion=v||'playing';try{v?localStorage.setItem('ck-motion',v):localStorage.removeItem('ck-motion')}catch(e){}
+    document.querySelectorAll('critter-mascot,pip-mascot').forEach(e=>e._applyMotion&&e._applyMotion());document.dispatchEvent(new CustomEvent('critter:motion',{detail:{paused:ckPaused()}}))}}}
+class PipMascot extends HTMLElement{
     static get observedAttributes(){return ['state','position','offset','size','mobile-size','seasonal']}
     connectedCallback(){
       if(this._m)return;const root=this.shadowRoot||this.attachShadow({mode:'open'});
@@ -1160,6 +1166,7 @@ var paintedEngine=PipPaintedEngine();
         :host([data-left]) .hide{right:auto;left:-2px}:host([data-left]) .peek{right:auto;left:4px}
         .peek{position:absolute;right:4px;bottom:4px;width:46px;height:46px;box-shadow:0 3px 0 #2A2140;pointer-events:auto}
         :host([data-hidden]){pointer-events:none}
+        :host([data-yield]){opacity:.12!important;pointer-events:none!important;transition:opacity .18s}
         :host([data-hidden]) .peek{display:grid}
         :host([data-hidden]) canvas,:host([data-hidden]) svg[role=img],:host([data-hidden]) .bubble,:host([data-hidden]) .hide{visibility:hidden}
         :host([framing]){display:block;overflow:hidden;width:100%;height:auto;aspect-ratio:1;vertical-align:top;contain:paint}
@@ -1178,10 +1185,13 @@ var paintedEngine=PipPaintedEngine();
       const sleepAfter=sa===null?20000:Number(sa)*1000;let m;
       if(isPainted){if(this._framing)this.setAttribute('framing',this._framing);const rig=new painted.PaintRig(root.querySelector('canvas[role=img]'),{bubble:root.querySelector('.bubble'),fit:.94,pad:.4,padTop:.45,hit:this,sleepAfter,onState});m=this._m=adapt(rig);
         this._ready=fetch(`${this.getAttribute('api')||origin}/api/mascot?id=${encodeURIComponent(mid)}`).then(r=>{if(!r.ok)throw new Error('Mascot not found');return r.json()})
-          .then(d=>{this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(d.lean&&(this._float||this.hasAttribute('peer'))){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{rig.leanImg=im};im.src=d.lean}
-          if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
-      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();
+          .then(d=>{{const cv=root.querySelector('canvas[role=img]');if(cv&&d.name)cv.setAttribute('aria-label',`${d.name}, an animated mascot`)}this._rules=Array.isArray(d.rules)?d.rules:[];this._remoteReacts=Array.isArray(d.reacts)?d.reacts:null;if(d.lean&&(this._float||this.hasAttribute('peer'))){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{rig.leanImg=im};im.src=d.lean}
+          if(this._framing&&d.close&&d.close.atlas){this._close=true;d={...d,...d.close,mode:'sheet',poses:[]}}return painted.mountMascot(rig,d)}).then(()=>{if(this._framing)this._frame();this._applyMotion();this.dispatchEvent(new CustomEvent('ready'));this._seen(mid);this._startRules(mid)}).catch(e=>{console.warn('critter-mascot:',e);this.dispatchEvent(new CustomEvent('error',{detail:String(e)}))})}
+      else{m=this._m=new engine.Mascot(root.querySelector('svg'),cfg,{bubble:root.querySelector('.bubble'),sleepAfter,onState});this._ready=Promise.resolve()}this._watchView();this._applyMotion();
       const say=m.say.bind(m);m.say=(t,o)=>{this._placeBubble();return say(t,o)};
+      // paused motion still shows a new expression or line: draw for a moment, then hold still
+      const snap=()=>{const g=m.rig||m;if(ckPaused())g._snapUntil=performance.now()+700};
+      for(const k of ['react','setState','pose']){if(typeof m[k]==='function'){const f=m[k].bind(m);m[k]=(...a)=>{const r=f(...a);snap();return r}}}
       const st=this.getAttribute('state');if(st)m.setState(st);
       // Visitors can hide a floating mascot; the choice is remembered on this site. Opt out with the no-hide attribute.
       if(this._float&&!this._anchor&&!this.hasAttribute('no-hide')){
@@ -1196,6 +1206,10 @@ var paintedEngine=PipPaintedEngine();
         pb.addEventListener('pointerdown',e=>e.stopPropagation());pb.addEventListener('click',e=>{e.stopPropagation();this.showMascot()});
         this.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;hb.classList.add('on');clearTimeout(xT);xT=setTimeout(()=>hb.classList.remove('on'),3500)});
         try{if(localStorage.getItem(KEY)==='1'){this._hiddenByUser=true;this.setAttribute('data-hidden','')}}catch(e){}}
+      if(this._float&&!this._focusOff){const onF=e=>{const t=e.composedPath?e.composedPath()[0]:e.target;if(!t||!t.getBoundingClientRect||this.contains(t)||(this.shadowRoot&&this.shadowRoot.contains(t))){this.removeAttribute('data-yield');return}
+          const a=t.getBoundingClientRect(),b=this.getBoundingClientRect(),over=a.right>b.left+8&&a.left<b.right-8&&a.bottom>b.top+8&&a.top<b.bottom-8;this.toggleAttribute('data-yield',over)};
+        const onO=()=>setTimeout(()=>{if(!document.activeElement||document.activeElement===document.body)this.removeAttribute('data-yield')},0);
+        document.addEventListener('focusin',onF,true);document.addEventListener('focusout',onO,true);this._focusOff=()=>{document.removeEventListener('focusin',onF,true);document.removeEventListener('focusout',onO,true);this._focusOff=null}}
       const greet=()=>this._ready.then(()=>{if(this.hasAttribute('greet')&&this._m){m.react('wave',2400);m.say(this.getAttribute('greeting')||m.cfg.greeting,{hold:2600})}});
       if(this._float){
         // With a home spot on the page, ride along with the page (absolute) so scrolling never lags; otherwise float over the screen (fixed).
@@ -1215,11 +1229,11 @@ var paintedEngine=PipPaintedEngine();
       }else setTimeout(greet,500);
       if(this.hasAttribute('autopilot'))this._ap=autopilot(this);
     }
-    disconnectedCallback(){if(this._vio){this._vio.disconnect();this._vio=null}clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
+    disconnectedCallback(){if(this._focusOff)this._focusOff();if(this._vio){this._vio.disconnect();this._vio=null}clearInterval(this._trkT);if(this._mdT){clearInterval(this._mdT);this._mdT=null}if(this._rulesStop){this._rulesStop();this._rulesStop=null}if(this._seasonStop){this._seasonStop();this._seasonStop=null}if(this._ap){this._ap();this._ap=null}if(this._m){this._m.destroy();this._m=null}
       clearInterval(this._avT);if(this._onResize){removeEventListener('resize',this._onResize);removeEventListener('scroll',this._onResize)}if(this._aro)this._aro.disconnect();clearTimeout(this._homeT);this._walkTok=(this._walkTok||0)+1}
     _season(){if(this._seasonStop){this._seasonStop();this._seasonStop=null}const cv=this.shadowRoot&&this.shadowRoot.querySelector('.season');if(!cv)return;
       // off unless asked for: seasonal (or seasonal="auto") picks by date, seasonal="snow" etc. forces one
-      const raw=this.getAttribute('seasonal'),a=(raw===null?'off':raw===''?'auto':raw).trim().toLowerCase();if(['off','false','none','no'].includes(a)||RM<1)return;
+      const raw=this.getAttribute('seasonal'),a=(raw===null?'off':raw===''?'auto':raw).trim().toLowerCase();if(['off','false','none','no'].includes(a)||RM<1||ckPaused())return;
       const kind=a==='auto'||a==='on'||a==='true'?seasonFor(new Date()):a;if(SEASONS.includes(kind))this._seasonStop=runSeason(cv,kind,this)}
     attributeChangedCallback(n,o,v){if(n==='seasonal'){if(this._m)this._season();return}if(this._m&&n==='state'&&v)return this._m.setState(v);
       if(!this._m||o===v)return;if(n==='size'||n==='mobile-size')this._applySize();if(n==='position')this.toggleAttribute('data-left',this._place().h==='left');
@@ -1351,7 +1365,7 @@ var paintedEngine=PipPaintedEngine();
     walkTo(x,y,{ms,hops=true}={}){
       if(!this._float||!this._m||this._hiddenByUser)return Promise.resolve();const m=this._m,[x0,y0]=this._pos,dist=Math.hypot(x-x0,y-y0);
       const tok=this._walkTok=(this._walkTok||0)+1;this._docked=false;const dr=this._drift||(this._drift=[0,0]),d0=[dr[0],dr[1]];
-      if(dist<3){this._setPos(x,y);return Promise.resolve()}
+      if(dist<3||ckPaused()){this._setPos(x,y);return Promise.resolve()}
       ms=ms||clamp(dist/.6,380,1500);if(RM<1)ms=Math.min(ms,300);this._walking=true;m.lean=Math.sign(x-x0)*9;const gait=!!m.walkStart&&dist>30,hopper=gait&&!!m.stepPhase&&RM===1;let n=1,hh=0;if(gait){m.walkStart(x-x0||1);hops=false}
       if(hopper){const sz=this._size?this._size()[1]:120;n=Math.max(2,Math.round(dist/Math.max(70,sz*.7)));ms=clamp(n*175,380,1300);hh=clamp(sz*.1,7,17)}
       return new Promise(res=>{const t0=performance.now();let lastHop=-1e9;
@@ -1428,7 +1442,9 @@ var paintedEngine=PipPaintedEngine();
     // A plain autopilot attribute follows the switches saved on the My mascot page; a value written in code always wins.
     reacts(k){const v=(this.getAttribute('autopilot')||'').trim().toLowerCase();if(this._reactsKey!==v+'|'+(this._remoteReacts||'')){this._reactsKey=v+'|'+(this._remoteReacts||'');this._reactSet=parseReacts(v,this._remoteReacts)}return this._reactSet.has(k)}
     // Stop drawing while the mascot is scrolled out of view (inline mascots on long pages)
-    _watchView(){if(this._vio||typeof IntersectionObserver==='undefined')return;this._vio=new IntersectionObserver(es=>{const g=this._m&&(this._m.rig||this._m);if(g)g.paused=!es[es.length-1].isIntersecting});this._vio.observe(this)}
+    _watchView(){if(this._vio||typeof IntersectionObserver==='undefined')return;this._vio=new IntersectionObserver(es=>{this._inView=es[es.length-1].isIntersecting;this._applyMotion()});this._vio.observe(this)}
+    _applyMotion(){const g=this._m&&(this._m.rig||this._m),p=ckPaused();if(g){g.paused=this._inView===false||p;if(p)g._snapUntil=performance.now()+900}
+      if(p){if(this._seasonStop){this._seasonStop();this._seasonStop=null}}else if(!this._seasonStop&&this.shadowRoot)this._season()}
     _setAbs(abs){if(!!this._abs===abs)return;const p=this._pos;this._abs=abs;this.style.setProperty('position',abs?'absolute':'fixed','important');this._setPos(p[0],p[1])}
     _perch(el){if(this._hiddenByUser||!this._float||!this._m||!el||!el.isConnected)return Promise.resolve();
       // While perched, ride along with the page so the keyboard sliding things around can't knock the mascot off the field

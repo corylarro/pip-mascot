@@ -71,10 +71,11 @@ pre{margin:0;background:var(--ink);color:#F2F0FF;border-radius:18px;padding:16px
 .describe textarea{min-height:76px}
 .go[disabled]{opacity:.45;cursor:default}
 @media (min-width:861px){.stage{position:sticky;top:20px}}
-@media (max-width:860px){main{display:flex;flex-direction:column}.stage{order:-1;position:sticky;top:0;z-index:2;max-height:34vh;aspect-ratio:auto;height:34vh;border-radius:0 0 28px 28px;border-top:0;margin:0 -24px;width:auto;align-self:stretch}}
+@media (max-width:860px){main{display:flex;flex-direction:column}main>*{min-width:0;max-width:100%}.chips{flex-wrap:wrap}.stage{order:-1;position:sticky;top:0;z-index:2;max-height:34vh;aspect-ratio:auto;height:34vh;border-radius:0 0 28px 28px;border-top:0;margin:0 -24px;width:auto;align-self:stretch}}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script src="/a11y.js" defer></script>
 </head>
 <body>
 <header class="bar"><a class="mark" href="/"><i></i>Critterkit</a><nav><a href="/docs">Docs</a><a href="/builder">Builder</a></nav></header>
@@ -102,7 +103,7 @@ pre{margin:0;background:var(--ink);color:#F2F0FF;border-radius:18px;padding:16px
     <details class="describe" id="describe">
       <summary>Or describe it and let AI build the sequence</summary>
       <div class="ask">
-        <textarea id="text" maxlength="200" placeholder="the order ships: big jump, hold up a pizza, dance and say On its way!"></textarea>
+        <textarea id="text" maxlength="200" aria-label="Describe the sequence" placeholder="the order ships: big jump, hold up a pizza, dance and say On its way!"></textarea>
         <div class="ideas" aria-label="Ideas to try">
           <button type="button">the user levels up, backflip, dance and say you reached level {level}</button>
           <button type="button">the order ships, celebrate with a pizza</button>
@@ -135,7 +136,7 @@ pre{margin:0;background:var(--ink);color:#F2F0FF;border-radius:18px;padding:16px
   </script>
 </main>
 <script src="/critter.js"></script>
-<footer class="ck-legal" style="max-width:1100px;margin:28px auto 36px;padding:0 20px;font:400 .9rem/1.5 system-ui,-apple-system,sans-serif;color:#4A4570;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a></span></footer>
+<footer class="ck-legal" style="max-width:1100px;margin:28px auto 36px;padding:0 20px;font:400 .9rem/1.5 system-ui,-apple-system,sans-serif;color:#4A4570;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><span>Critterkit is a product of Zero to Build LLC.</span><span><a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/accessibility">Accessibility</a> · <a href="mailto:hello@zerotobuild.dev">Contact</a> · <button type="button" class="ck-motion" data-motion-toggle>Pause animation</button></span></footer>
 
 <script>
 const $=id=>document.getElementById(id),pip=$('pip');
